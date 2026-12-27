@@ -114,3 +114,8 @@
     transition: none !important;
   }
 }
+
+/* While the phone keyboard is open (Keyboard.tsx). */
+html[data-typing] .at-bottom {
+  display: none;
+}

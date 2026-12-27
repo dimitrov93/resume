@@ -7,6 +7,7 @@ import type { Session } from '@supabase/supabase-js'
 import { StoreProvider, useStore } from '@/lib/store'
 import { hasSavedSession, supabase } from '@/lib/supabase'
 import { Icon, type IconName } from './Icon'
+import { Keyboard } from './Keyboard'
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/', label: 'Начало', icon: 'home' },
@@ -72,7 +73,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <StoreProvider key={session.user.id} session={session}>
       {children}
       <Toast />
-      <nav aria-label="Основно меню" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <Keyboard />
+      <nav aria-label="Основно меню" className="at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto grid h-[76px] max-w-[520px] grid-cols-5 px-2 pt-2">
           {TABS.map((t) => {
             const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
