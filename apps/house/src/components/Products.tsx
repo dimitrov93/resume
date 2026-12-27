@@ -63,7 +63,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
-  const { amountOf, unitIn, setAmount, settled } = useCounts(listId)
+  const { rowOf, setAmount } = useCounts(listId)
   const { settle, switchUnit } = useProductSettings()
   const [editing, setEditing] = useState<{ product: Product; unit: Unit; price: number | null } | null>(null)
   const words = searchWords(q)
@@ -84,10 +84,11 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
     const storePrice = priceNow(p) ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
     const { unit, price, isOwn: isSet } = settle(p.key, unitOf(p), storePrice)
     const about = isSet && price !== storePrice ? 'твоя цена ' : p.category === 0 ? 'около ' : p.chains.length > 1 ? 'от ' : ''
+    const chosen = rowOf(p.key)
     const promo = !!p.offer && price === p.offer
     const card = p.card_price && p.card_price < (p.offer ?? p.price ?? Infinity) ? `${showMoney(p.card_price)} с ${p.card_chain === 'lidl' ? 'Lidl Plus' : 'Kaufland Card'}` : ''
     return (
-      <li key={p.key} className="flex min-h-[60px] items-center gap-3 py-1.5">
+      <li key={p.key} className={`flex min-h-[60px] items-center gap-3 py-1.5 ${chosen ? '-mx-1.5 my-0.5 -ml-2.5 rounded-[18px] bg-leaf-tint pr-1.5 pl-2.5' : ''}`}>
         <button aria-label={`Мярка и цена: ${p.title}`} onClick={() => setEditing({ product: p, unit: unitOf(p), price: storePrice })} className="press min-h-11 min-w-0 flex-1 text-left">
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
           <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft"><span className="min-w-0">
@@ -95,7 +96,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
               {card && <span className="font-bold text-honey-ink">{(promo || (price !== null && price !== p.card_price)) && ', '}{card}</span>}
             </span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
-        <Stepper name={p.title} amount={amountOf(p.key)} unit={unitIn(p.key) ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => void settled(p.key).then(() => switchUnit(p.key, p.title, u))} />
+        <Stepper name={p.title} amount={chosen?.amount ?? 0} unit={chosen?.unit ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => void switchUnit(p.key, p.title, u)} />
       </li>
     )
   }

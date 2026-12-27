@@ -55,11 +55,14 @@ export function useProductSettings() {
     const fits = (unit: Unit) => UNITS[unit].per === UNITS[to].per
     const ownPrice = own && fits(own.unit) ? own.price : null
     const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
-    const price = ownPrice ?? (fits(usual) && rows.some((s) => !fits(s.unit)) ? await storePrice(key, title, usual) : null)
+    void Promise.all(rows.map((s) => edit('shopping', s.id, { unit: to, amount: convert(s.amount, s.unit, to), price: fits(s.unit) ? s.price : ownPrice })))
 
-    if (to !== usual || ownPrice !== null) await (own ? edit('product_settings', own.id, { unit: to, price: ownPrice }) : add('product_settings', { product_key: key, unit: to, price: null }))
-    else if (own) await remove('product_settings', own.id)
-    await Promise.all(rows.map((s) => edit('shopping', s.id, { unit: to, amount: convert(s.amount, s.unit, to), price: fits(s.unit) ? s.price : price })))
+    if (to !== usual || ownPrice !== null) void (own ? edit('product_settings', own.id, { unit: to, price: ownPrice }) : add('product_settings', { product_key: key, unit: to, price: null }))
+    else if (own) void remove('product_settings', own.id)
+    const lost = rows.filter((s) => !fits(s.unit))
+    if (ownPrice !== null || !fits(usual) || !lost.length) return
+    const price = await storePrice(key, title, usual)
+    if (price !== null) await Promise.all(lost.map((s) => edit('shopping', s.id, { price })))
   }
   /** After an item on a list was edited: keep its new unit or price for the next time. */
   const learn = async (item: ShoppingItem, unit: Unit, price: number | null) => {

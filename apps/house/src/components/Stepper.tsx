@@ -1,6 +1,3 @@
-'use client'
-
-import { useEffect, useRef, useState } from 'react'
 import { UNITS, less, more, showAmount, type Unit } from '@/lib/units'
 import { Icon } from './Icon'
 
@@ -27,36 +24,4 @@ export function Stepper({ name, amount, unit, onChange, onUnit }: Props & { onCh
       <button aria-label={`Увеличи ${name}`} onClick={() => onChange(more(amount, unit))} className="press grid h-11 w-10 place-items-center"><Icon name="plus" size={20} weight={3} /></button>
     </span>
   )
-}
-
-/** A stepper that shows every tap at once and saves only the last amount, half a second later. */
-export function SavedStepper({ name, amount, unit, save, saveUnit }: Props & { save: (amount: number) => Promise<unknown>; saveUnit: (unit: Unit) => Promise<unknown> }) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const job = useRef<{ timer: ReturnType<typeof setTimeout>; run: () => void } | null>(null)
-  useEffect(() => () => {
-    if (!job.current) return
-    clearTimeout(job.current.timer)
-    job.current.run()
-  }, [])
-  const change = (next: number) => {
-    if (job.current) clearTimeout(job.current.timer)
-    setDraft(next)
-    const run = () => {
-      job.current = null
-      void save(next).then(() => job.current || setDraft(null))
-    }
-    job.current = { timer: setTimeout(run, next ? 500 : 0), run }
-  }
-  const pickUnit = async (next: Unit) => {
-    // Save an amount that is still waiting first, because the new unit converts it.
-    if (job.current) {
-      clearTimeout(job.current.timer)
-      job.current = null
-      await save(draft ?? amount)
-      await new Promise((done) => setTimeout(done, 30))
-    }
-    await saveUnit(next)
-    setDraft(null)
-  }
-  return <Stepper name={name} amount={draft ?? amount} unit={unit} onChange={change} onUnit={(u) => void pickUnit(u)} />
 }
