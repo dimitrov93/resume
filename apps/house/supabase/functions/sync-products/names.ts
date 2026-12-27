@@ -20,7 +20,7 @@ export function tidy(raw: string, chain: string) {
     s = s.replace(/^(\d[\d.,х x*]*\s*(?:кг|гр|г|мл|л|l|ml|g|kg)\.?)\s+(.+)$/i, '$2 $1')
   }
   s = s.replace(/(\d)\s*(?:гр|г)(?![а-я])\.?/gi, '$1 г').replace(/(\d)\s*кг(?![а-я])\.?/gi, '$1 кг').replace(/(\d)\s*мл(?![а-я])\.?/gi, '$1 мл').replace(/(\d)\s*л(?![а-я])\.?/gi, '$1 л')
-  s = s.replace(/\s+(?:на\s+)?кг$/i, ' на кг').replace(/\s+/g, ' ').trim()
+  s = s.replace(/([^\d\s])\s+(?:на\s+)?кг$/i, '$1 на кг').replace(/\s+/g, ' ').trim()
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
