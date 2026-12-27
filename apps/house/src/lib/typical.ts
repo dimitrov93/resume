@@ -2,19 +2,20 @@ import { UNITS, type Unit } from './units.ts'
 
 /**
  * Prices for everyday products that the store data does not have, checked on 27.12.2026.
- * Name, price of the pack, how much is in it, what that is measured in, where the price is from.
+ * Name, price of the pack, how much is in it (0 = not known), what that is measured in, where the price is from.
+ * 'loose' is sold by weight, so there is no price for one piece. "борсата" is the wholesale market, the high end of its range.
  */
-const TYPICAL: [string, number, number, 'kg' | 'l', string][] = [
+const TYPICAL: [string, number, number, 'kg' | 'l' | 'loose', string][] = [
   ['Ядково мляко', 3.83, 1, 'l', 'eBag'],
   ['Растително мляко', 3.83, 1, 'l', 'eBag'],
   ['Рикота', 2.55, 0.25, 'kg', 'eBag'],
   // The offer does not say the weight; the usual cup is 250 g.
   ['Кварк', 0.99, 0.25, 'kg', 'Lidl'],
-  ['Бадеми', 15.33, 1, 'kg', 'Kaufland'],
+  ['Бадеми', 15.33, 1, 'loose', 'Kaufland'],
   ['Орехи', 3.57, 0.2, 'kg', 'Kaufland'],
   ['Лешници', 3.79, 0.2, 'kg', 'Lidl'],
   ['Кедрови ядки', 3.06, 0.045, 'kg', 'eBag'],
-  ['Пекан', 23.5, 1, 'kg', 'topnuts.bg'],
+  ['Пекан', 23.5, 1, 'loose', 'topnuts.bg'],
   ['Макадамия', 2.45, 0.06, 'kg', 'Метро'],
   ['Протеин на прах', 39, 1, 'kg', 'sportensklad.bg'],
   ['Тахан', 3.76, 0.3, 'kg', 'bhouse.eu'],
@@ -47,7 +48,106 @@ const TYPICAL: [string, number, number, 'kg' | 'l', string][] = [
   ['Босилек', 1.49, 0.02, 'kg', 'eBag'],
   // Sold in bunches of about 200 g.
   ['Репички', 1, 0.2, 'kg', 'борсата'],
-  ['Червено зеле', 1.4, 1, 'kg', 'борсата'],
+  ['Червено зеле', 1.4, 1, 'loose', 'борсата'],
+  // Fruit and vegetables
+  ['Маруля', 0.8, 0, 'kg', 'борсата'],
+  ['Копър', 0.5, 0, 'kg', 'борсата'],
+  ['Мента', 1, 0, 'kg', 'борсата'],
+  ['Патладжан', 2.1, 1, 'loose', 'борсата'],
+  ['Карфиол', 1.7, 1, 'loose', 'борсата'],
+  ['Праз', 1.4, 1, 'loose', 'борсата'],
+  ['Червено цвекло', 1.1, 1, 'loose', 'борсата'],
+  ['Люти чушки', 4.6, 1, 'loose', 'борсата'],
+  ['Джинджифил', 4, 1, 'loose', 'борсата'],
+  ['Лайм', 7, 1, 'loose', 'борсата'],
+  ['Нар', 3, 1, 'loose', 'борсата'],
+  ['Райска ябълка', 3, 1, 'loose', 'борсата'],
+  ['Праскови', 2.4, 1, 'loose', 'борсата'],
+  ['Нектарини', 2.4, 1, 'loose', 'борсата'],
+  ['Сливи', 2.1, 1, 'loose', 'борсата'],
+  // Dairy, meat and bread
+  ['Айран', 0.92, 0.5, 'l', 'eBag'],
+  ['Пармезан', 5.36, 0.15, 'kg', 'eBag'],
+  ['Протеиново мляко', 2.75, 1, 'l', 'eBag'],
+  ['Сметана за кафе', 1.51, 0.14, 'kg', 'eBag'],
+  ['Кебапчета', 3.59, 0, 'kg', 'eBag'],
+  ['Кюфтета', 4.6, 0.48, 'kg', 'eBag'],
+  ['Свински ребра', 11.59, 1, 'loose', 'eBag'],
+  ['Хумус', 10.2, 1, 'loose', 'eBag'],
+  ['Тофу', 2.85, 0.25, 'kg', 'eBag'],
+  ['Бутер тесто', 4.09, 0.8, 'kg', 'eBag'],
+  ['Тортила', 1.99, 0.36, 'kg', 'eBag'],
+  ['Хлебчета за бургер', 0.59, 0.08, 'kg', 'eBag'],
+  ['Хлебчета за хотдог', 0.54, 0.08, 'kg', 'eBag'],
+  ['Козунак', 6.39, 0, 'kg', 'eBag'],
+  ['Сухари', 2.7, 0, 'kg', 'eBag'],
+  // Pantry
+  ['Консерва домати', 1.48, 0.4, 'kg', 'eBag'],
+  ['Горчица', 1.3, 0.27, 'kg', 'superbagplovdiv.bg'],
+  ['Черен пипер', 1.33, 0.017, 'kg', 'ogimarket.bg'],
+  ['Чубрица', 0.92, 0.015, 'kg', 'eBag'],
+  ['Червен пипер', 1.04, 0.04, 'kg', 'ogimarket.bg'],
+  ['Бакпулвер', 0.31, 0.05, 'kg', 'oblizancho.com'],
+  ['Мед', 8.43, 0.9, 'kg', 'eBag'],
+  ['Конфитюр', 3.32, 0.32, 'kg', 'eBag'],
+  ['Булгур', 0.99, 0.5, 'kg', 'eBag'],
+  ['Грис', 1, 0.5, 'kg', 'eBag'],
+  ['Кафява захар', 1.49, 0.5, 'kg', 'eBag'],
+  ['Подсладител', 3.57, 0.125, 'kg', 'eBag'],
+  ['Мая', 1, 0.028, 'kg', 'eBag'],
+  ['Сода бикарбонат', 0.23, 0.05, 'kg', 'eBag'],
+  ['Ванилия', 0.15, 0, 'kg', 'eBag'],
+  ['Канела', 0.35, 0.01, 'kg', 'eBag'],
+  ['Дафинов лист', 0.92, 0.004, 'kg', 'eBag'],
+  ['Консервирани гъби', 2.04, 0.23, 'kg', 'eBag'],
+  ['Соев сос', 2.52, 0.15, 'l', 'ogimarket.bg'],
+  ['Лют сос', 1.53, 0.295, 'kg', 'superbagplovdiv.bg'],
+  ['Стафиди', 2.19, 0.2, 'kg', 'savly.app'],
+  // Frozen, sweets, snacks and drinks
+  ['Замразена пица', 3.57, 0.33, 'kg', 'supermag.bg'],
+  ['Рибни пръчици', 2.35, 0.25, 'kg', 'eBag'],
+  ['Замразена риба', 1.48, 0.5, 'kg', 'eBag'],
+  ['Замразени плодове', 4.95, 0.5, 'kg', 'eBag'],
+  ['Солети', 0.23, 0, 'kg', 'eBag'],
+  ['Корнфлейкс', 1.78, 0.3, 'kg', 'eBag'],
+  ['Фъстъци', 1.26, 0.16, 'kg', 'eBag'],
+  ['Слънчоглед', 1.17, 0.2, 'kg', 'eBag'],
+  ['Халва', 1.74, 0.25, 'kg', 'eBag'],
+  ['Крекери', 0.89, 0, 'kg', 'eBag'],
+  ['Зелен чай', 5.62, 0, 'kg', 'eBag'],
+  ['Кола', 1.62, 1.5, 'l', 'eBag'],
+  ['Лимонада', 0.92, 0, 'l', 'eBag'],
+  ['Портокалов сок', 2.3, 1, 'l', 'eBag'],
+  ['Джин', 12.01, 0.7, 'l', 'eBag'],
+  // Home, hygiene and baby
+  ['Таблетки за миялна', 14.5, 0, 'kg', 'cleanmarket.bg'],
+  ['Препарат за баня', 2.45, 0, 'l', 'eBag'],
+  ['Препарат за тоалетна', 2.3, 0, 'l', 'eBag'],
+  ['Препарат за варовик', 3.42, 0, 'l', 'eBag'],
+  ['Препарат за стъкло', 3.73, 0.58, 'l', 'ivclean.bg'],
+  ['Белина', 1.05, 0.95, 'l', 'optima.bg'],
+  ['Сол за миялна', 2.99, 1.5, 'kg', 'eBag'],
+  ['Гланц за миялна', 4.5, 0.4, 'l', 'cleanmarket.bg'],
+  ['Гъби за съдове', 1.2, 0, 'kg', 'chistichko.bg'],
+  ['Торби за смет', 1.31, 0, 'kg', 'eBag'],
+  ['Фолио', 1.94, 0, 'kg', 'eBag'],
+  ['Хартия за печене', 2.3, 0, 'kg', 'eBag'],
+  ['Пликове за фризер', 3.57, 0, 'kg', 'eBag'],
+  ['Батерии', 5.21, 0, 'kg', 'eBag'],
+  ['Крушки', 1.49, 0, 'kg', 'eBag'],
+  ['Универсални кърпи', 0.87, 0, 'kg', 'ednokratni.bg'],
+  ['Гумени ръкавици', 0.79, 0, 'kg', 'ednokratni.bg'],
+  ['Самобръсначки', 4.99, 0, 'kg', 'eBag'],
+  ['Дамски превръзки', 3.88, 0, 'kg', 'eBag'],
+  ['Дневни превръзки', 2.99, 0, 'kg', 'eBag'],
+  ['Тампони', 2.04, 0, 'kg', 'eMAG'],
+  ['Клечки за уши', 1, 0, 'kg', 'dm'],
+  ['Памук', 0.9, 0, 'kg', 'dm'],
+  ['Крем за ръце', 1.25, 0.1, 'l', 'dm'],
+  ['Памперси', 13.8, 0, 'kg', 'eBag'],
+  ['Бебешко пюре', 1.09, 0.19, 'kg', 'eBag'],
+  ['Бебешки мокри кърпи', 3.11, 0, 'kg', 'aptekamedea.bg'],
+  ['Бебешки шампоан', 5, 0, 'l', 'epharm.bg'],
 ]
 const byName = new Map(TYPICAL.map((t) => [t[0].toLowerCase(), t]))
 
@@ -57,6 +157,6 @@ export function typicalPrice(name: string, unit: Unit) {
   if (!found) return null
   const [, price, size, per, shop] = found
   const wanted = UNITS[unit].per
-  if (wanted !== 'pc' && wanted !== per) return null
+  if (wanted === 'pc' ? per === 'loose' : !size || wanted !== (per === 'loose' ? 'kg' : per)) return null
   return { price: wanted === 'pc' ? price : Math.round((price / size) * 100) / 100, shop }
 }

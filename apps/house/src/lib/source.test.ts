@@ -38,3 +38,10 @@ test('a word made from the name is another product', () => {
   assert.equal(usualProduct('Какао', 'g', [p('Плод в какаова глазура 100 г', 2)]), null)
   assert.equal(usualProduct('Домати', 'g', [p('Доматено пюре 100 г', 2), p('Домати 500 г', 1)])?.product.title, 'Домати 500 г')
 })
+
+test('loose goods and packs of unknown weight have only one kind of price', () => {
+  assert.equal(typicalPrice('Патладжан', 'pc'), null)
+  assert.equal(typicalPrice('Патладжан', 'kg')?.price, 2.1)
+  assert.equal(typicalPrice('Копър', 'pc')?.price, 0.5)
+  assert.equal(typicalPrice('Копър', 'g'), null)
+})

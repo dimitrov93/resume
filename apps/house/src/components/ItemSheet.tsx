@@ -6,6 +6,7 @@ import { useStore } from '@/lib/store'
 import { AISLES, type Aisle, type RecipeItem, type ShoppingItem } from '@/lib/types'
 import { UNITS, convert, readNumber, showNumber, type Unit } from '@/lib/units'
 import { useProductSettings } from '@/lib/useProductSettings'
+import { useReprice } from '@/lib/useReprice'
 import { Chips, Field, Sheet, SheetForm } from './ui'
 import { PriceField, UnitChips } from './UnitPrice'
 
@@ -16,6 +17,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
   const table = 'recipe_id' in item ? 'recipe_items' : 'shopping'
   const { data, edit, remove, say } = useStore()
   const { learn } = useProductSettings()
+  const reprice = useReprice('shopping')
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(item.qty)
   const [amount, setAmount] = useState(showNumber(item.amount))
@@ -37,8 +39,13 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
       return false
     }
     const inRecipe = table === 'recipe_items'
+    const moved = 'list_id' in item && item.list_id !== list
+    const store = moved ? (data.shopping.find((s) => !s.bought_at && s.list_id === list)?.store ?? null) : 'store' in item ? (item.store ?? null) : null
     if (!inRecipe && !(await learn(item, unit, cost))) return false
-    return edit(table, item.id, { amount: much, unit, price: cost, price_from: cost === null ? null : unchanged(cost) ? (item.price_from ?? null) : OWN, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list }) })
+    const saved = await edit(table, item.id, { amount: much, unit, price: cost, price_from: cost === null ? null : unchanged(cost) ? (item.price_from ?? null) : OWN, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list, store }) })
+    // The other list may be for another store.
+    if (saved && moved && 'store' in item && store !== (item.store ?? null)) void reprice([{ ...item, name: cap(clean), unit, price: cost, price_from: unchanged(cost) ? (item.price_from ?? null) : OWN }], store)
+    return saved
   }
   const pickUnit = (next: Unit) => {
     setAmount(showNumber(convert(readNumber(amount) ?? UNITS[unit].first, unit, next)))

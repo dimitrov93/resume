@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon'
 import { ItemSheet } from '@/components/ItemSheet'
 import { PazarTabs } from '@/components/PazarTabs'
 import { Products, SearchBar, SearchField, ToList } from '@/components/Products'
+import { Compare } from '@/components/Compare'
 import { Bar, Field, Segmented, Sheet, SheetForm } from '@/components/ui'
 import { STORES } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
@@ -54,7 +55,7 @@ function Shopping() {
   const listParam = useSearchParams().get('list')
   const list = data.shopping_lists.find((l) => l.id === listParam)
   const listId = list?.id ?? null
-  const [sheet, setSheet] = useState<ShoppingItem | 'list' | 'new-list' | null>(null)
+  const [sheet, setSheet] = useState<ShoppingItem | 'list' | 'new-list' | 'compare' | null>(null)
 
   const [q, setQ] = useState('')
   const searching = !!q.trim()
@@ -166,6 +167,7 @@ function Shopping() {
 
           <h2 className="mx-1 mt-4 mb-2 text-[17px]!">Откъде ще пазаруваш?</h2>
           <Segmented label="Откъде ще пазаруваш" options={STORES} value={store} onPick={(next) => void pick(next)} />
+          {items.length > 0 && <button onClick={() => setSheet('compare')} className="press mt-2 h-11 w-full rounded-2xl bg-mist text-[16px] font-extrabold text-pine">Сравни веригите</button>}
 
           {items.length > 0 ? (
             <Chosen title="Избрани" items={items}>
@@ -183,6 +185,7 @@ function Shopping() {
         <Products key={listId} target={{ list: listId, store }} q={q} onStore={(next) => void pick(next)} />
       </div>
       {(searching || deep) && <ToList count={items.length} total={aboutTotal(items)} onClick={toList} />}
+      {sheet === 'compare' && <Compare items={items} store={store} onPick={(next) => void pick(next)} onClose={() => setSheet(null)} />}
       {sheet === 'new-list' && <ListSheet onOpen={open} onClose={() => setSheet(null)} />}
       {sheet === 'list' && list && <ListSheet list={list} onOpen={open} onClose={() => setSheet(null)} />}
       {sheet && typeof sheet === 'object' && <ItemSheet item={sheet} onClose={() => setSheet(null)} />}
