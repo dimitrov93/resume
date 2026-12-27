@@ -49,6 +49,15 @@ export function dueLabel(due: string | null, today = todayIso()) {
   return n < 7 ? `${cap(WEEKDAYS[parse(due).getDay()])}, ${shortDate(due, today)}` : shortDate(due, today)
 }
 
+/** `at` is a timestamp in UTC; the day and hour shown are local. */
+export function doneLabel(at: string, today = todayIso()) {
+  const d = new Date(at)
+  const day = toIso(d)
+  if (day === today) return `Свършена в ${d.getHours()}:${pad(d.getMinutes())}`
+  return day === addDays(today, -1) ? 'Свършена вчера' : `Свършена на ${shortDate(day, today)}`
+}
+export const isToday = (at: string, today = todayIso()) => toIso(new Date(at)) === today
+
 export function inDays(iso: string, today = todayIso()) {
   const n = daysUntil(iso, today)
   if (n < 0) return 'изтекла'

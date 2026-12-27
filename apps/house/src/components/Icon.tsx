@@ -12,6 +12,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l5 5L19 7.5',
+  down: 'M6 9l6 6 6-6',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
 } as const
 export type IconName = keyof typeof PATHS

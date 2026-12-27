@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-import { TaskRow } from '@/components/TaskRow'
+import { DoneTasks, TaskRow } from '@/components/TaskRow'
 import { TaskSheet } from '@/components/TaskSheet'
 import { AddButton, Segmented } from '@/components/ui'
 import { daysUntil } from '@/lib/dates'
@@ -27,7 +27,6 @@ function Tasks() {
     { title: 'Днес', items: open.filter((t) => day(t) === 0) },
     { title: 'Предстоят', items: open.filter((t) => t.due && day(t)! > 0) },
     { title: 'Без дата', items: open.filter((t) => !t.due) },
-    { title: 'Свършени скоро', items: shown.filter((t) => t.done_at) },
   ].filter((g) => g.items.length)
 
   return (
@@ -56,6 +55,7 @@ function Tasks() {
         </section>
       ))}
       {!groups.length && <p className="mx-1 mt-6 text-soft">Тук няма задачи. С плюса долу добавяте нова.</p>}
+      <DoneTasks title="Свършени скоро" tasks={shown.filter((t) => t.done_at)} onOpen={setSheet} />
       <AddButton label="Нова задача" onClick={() => setSheet('new')} />
       {sheet && <TaskSheet task={sheet === 'new' ? undefined : sheet} onClose={() => setSheet(null)} />}
     </main>

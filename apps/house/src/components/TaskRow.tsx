@@ -1,6 +1,6 @@
 'use client'
 
-import { daysUntil, dueLabel, shortDate } from '@/lib/dates'
+import { daysUntil, doneLabel, dueLabel, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
 import { Icon } from './Icon'
@@ -12,29 +12,45 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => 
   const late = !done && left !== null && left < 0
   const who = task.assignee === null ? 'заедно' : task.assignee === me ? 'аз' : (data.members.find((m) => m.user_id === task.assignee)?.name ?? '')
   const tint = task.assignee === null ? 'bg-leaf-tint' : task.assignee === me ? 'bg-sky-tint' : 'bg-coral-tint'
-  const details = [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
+  const details = done ? '' : [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
 
   const toggle = () => {
     void setDone(task.id, !done)
     if (!done) say('Готово!', () => void setDone(task.id, false))
   }
   return (
-    <li className="flex items-center">
+    <li className="flex items-center" data-done={done || undefined}>
       <button aria-label={`${done ? 'Върни' : 'Отметни'}: ${task.title}`} aria-pressed={done} onClick={toggle} className="press grid size-12 shrink-0 place-items-center">
-        <span className={`grid size-[30px] place-items-center rounded-[11px] border-[2.5px] ${done ? 'border-sun bg-sun' : 'border-edge bg-white'}`}>
+        <span className={`grid size-[30px] place-items-center rounded-[11px] border-[2.5px] ${done ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge bg-white'}`}>
           {done && <Icon name="check" size={20} weight={3.4} className="pop" />}
         </span>
       </button>
-      <button onClick={() => onOpen(task)} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-1 text-left">
+      <button onClick={() => onOpen(task)} className={`press flex ${done ? 'min-h-14' : 'min-h-16'} min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-1 text-left`}>
         <span className="min-w-0 flex-1">
-          <span className={`block font-extrabold break-words ${done ? 'text-soft line-through' : ''}`}>{task.title}</span>
+          <span className={`block font-extrabold break-words ${done ? 'text-soft line-through decoration-2' : ''}`}>{task.title}</span>
           <span className="block text-[15px] leading-5 break-words text-soft">
-            <span className={`font-extrabold ${late ? 'text-late' : left === 0 ? 'text-pine' : ''}`}>{dueLabel(task.due)}</span>
+            <span className={`font-extrabold ${done ? 'text-leaf-ink' : late ? 'text-late' : left === 0 ? 'text-pine' : ''}`}>{done ? doneLabel(task.done_at!) : dueLabel(task.due)}</span>
             {details && `. ${details}`}
           </span>
         </span>
-        <span className={`max-w-[96px] shrink-0 truncate rounded-xl px-2.5 py-1 text-[14px] leading-[18px] font-extrabold ${tint}`}>{who}</span>
+        <span className={`max-w-[96px] shrink-0 truncate rounded-xl px-2.5 py-1 text-[14px] leading-[18px] font-extrabold ${done ? 'text-soft' : tint}`}>{who}</span>
       </button>
     </li>
+  )
+}
+
+/** Finished tasks sit apart from the open ones: no white card, folded unless `open`. */
+export function DoneTasks({ title, tasks, onOpen, open = false }: { title: string; tasks: Task[]; onOpen: (task: Task) => void; open?: boolean }) {
+  if (!tasks.length) return null
+  return (
+    <details open={open} className="group mt-5 rounded-[24px] border-2 border-line px-1.5 py-1">
+      <summary className="flex h-12 cursor-pointer list-none items-center gap-3 px-2 font-extrabold text-leaf-ink [&::-webkit-details-marker]:hidden">
+        <Icon name="check" size={22} weight={3} />
+        <span className="flex-1">{title}</span>
+        <span>{tasks.length}</span>
+        <Icon name="down" size={20} weight={2.6} className="transition-transform group-open:rotate-180" />
+      </summary>
+      <ul className="pr-1.5 pb-1">{tasks.map((t) => <TaskRow key={t.id} task={t} onOpen={onOpen} />)}</ul>
+    </details>
   )
 }
