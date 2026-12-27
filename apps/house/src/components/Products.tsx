@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CHAINS, GROUPS, aisleOf, basicKey, basicsOf, groupOf, hasUsualPrice, latin, onlyIn, rank, searchWords, unitOf, type Chain, type Product } from '@/lib/catalog'
+import { CHAINS, GROUPS, OFFERS, PRODUCT_FIELDS, aisleOf, basicKey, basicsOf, groupOf, hasUsualPrice, latin, onlyIn, priceNow, rank, searchWords, unitOf, type Chain, type Product } from '@/lib/catalog'
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { supabase } from '@/lib/supabase'
@@ -23,12 +23,13 @@ function useProducts(groupId: string, chain: Chain | 'all', search: string): Res
   useEffect(() => {
     let stale = false
     const timer = setTimeout(async () => {
-      let query = supabase.from('products').select('key, title, chains, price, category, seen_on')
+      let query = supabase.from('products').select(PRODUCT_FIELDS)
       // The key is in Latin letters, so "милка" also finds "Milka".
       if (search) for (const w of search.split(' ')) query = query.or(`title.ilike.%${w}%,key.ilike.%${latin(w)}%`)
+      else if (groupId === OFFERS) query = query.not('offer', 'is', null)
       else query = query.in('category', GROUPS.find((g) => g.id === groupId)!.categories)
-      if (chain !== 'all') query = query.contains('chains', [chain])
-      const { data, error } = await query.order('title').limit(1000)
+      if (chain !== 'all') query = groupId === OFFERS && !search ? query.eq('offer_chain', chain) : query.contains('chains', [chain])
+      const { data, error } = await (groupId === OFFERS && !search ? query.order('category') : query).order('title').limit(1000)
       if (stale) return
       const items = (data ?? []) as Product[]
       setResult({ for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error })
@@ -71,7 +72,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
 
   const view = [groupId, chain, search].join('|')
   const shown = PAGE * (more.for === view ? more.pages : 1)
-  const basics = search ? rank(GROUPS.flatMap(basicsOf).filter((p) => words.every((w) => p.title.toLowerCase().includes(w))), words) : basicsOf(GROUPS.find((g) => g.id === groupId)!)
+  const basics = search ? rank(GROUPS.flatMap(basicsOf).filter((p) => words.every((w) => p.title.toLowerCase().includes(w))), words) : GROUPS.filter((g) => g.id === groupId).flatMap(basicsOf)
   const typed = q.trim().replace(/\s+/g, ' ').slice(0, 120)
   const own: Product = { key: basicKey(typed), title: typed.charAt(0).toUpperCase() + typed.slice(1), chains: [], price: null, category: 0 }
   const showOwn = search && !basics.some((p) => p.key === own.key)
@@ -80,14 +81,19 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const row = (p: Product, isOwn = false) => {
     const only = onlyIn(p.chains)
     const categories = groupOf(p)?.categories ?? []
-    const storePrice = p.price ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
+    const storePrice = priceNow(p) ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
     const { unit, price, isOwn: isSet } = settle(p.key, unitOf(p), storePrice)
     const about = isSet && price !== storePrice ? 'твоя цена ' : p.category === 0 ? 'около ' : p.chains.length > 1 ? 'от ' : ''
+    const promo = !!p.offer && price === p.offer
+    const card = p.card_price && p.card_price < (p.offer ?? p.price ?? Infinity) ? `${showMoney(p.card_price)} с ${p.card_chain === 'lidl' ? 'Lidl Plus' : 'Kaufland Card'}` : ''
     return (
       <li key={p.key} className="flex min-h-[60px] items-center gap-3 py-1.5">
         <button aria-label={`Мярка и цена: ${p.title}`} onClick={() => setEditing({ product: p, unit: unitOf(p), price: storePrice })} className="press min-h-11 min-w-0 flex-1 text-left">
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
-          <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft">{price !== null ? about + showPrice(price, unit) : isOwn ? 'Както го написа' : 'без цена'}<Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
+          <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft"><span className="min-w-0">
+              {promo ? <><b className="text-leaf-ink">{showPrice(price!, unit)}</b> <s aria-label={`преди ${showMoney(p.price!)}`}>{showMoney(p.price!)}</s>{p.chains.length > 1 && ` в ${CHAINS[p.offer_chain!]}`}{p.offer_until && ` до ${shortDate(p.offer_until)}`}</> : price !== null && !(card && price === p.card_price) ? about + showPrice(price, unit) : isOwn ? 'Както го написа' : !card && 'без цена'}
+              {card && <span className="font-bold text-honey-ink">{(promo || (price !== null && price !== p.card_price)) && ', '}{card}</span>}
+            </span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
         <Stepper name={p.title} amount={amountOf(p.key)} unit={unitIn(p.key) ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => void settled(p.key).then(() => switchUnit(p.key, p.title, u))} />
       </li>
@@ -112,7 +118,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
       ) : result.items.length ? (
         <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">{result.items.slice(0, shown).map((p) => row(p))}</ul>
       ) : (
-        <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : basics.length ? 'За това магазините не подават цени. Добави го от „Обикновени“.' : 'Няма го в данните на магазините. Добави го, както си го написал.'}</p>
+        <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : basics.length ? 'Магазините не дават цени за това. Добави го от „Обикновени“.' : 'Няма го в данните на магазините. Добави го, както си го написал.'}</p>
       )}
       {result && result.items.length > shown && (
         <button onClick={() => setMore({ for: view, pages: shown / PAGE + 1 })} className="press mt-3 h-12 w-full rounded-2xl bg-mist font-extrabold text-pine">Покажи още</button>
@@ -132,7 +138,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
       </div>
       {!search && (
         <div role="group" aria-label="Група" className="-mx-[18px] mt-3 flex gap-2 overflow-x-auto px-[18px] pb-1 [scrollbar-width:none]">
-          {GROUPS.map((g) => (
+          {[{ id: OFFERS, name: 'Промоции' }, ...GROUPS].map((g) => (
             <button key={g.id} aria-pressed={g.id === groupId} onClick={(e) => { setGroupId(g.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }} className="press h-11 shrink-0 rounded-2xl bg-white px-4 text-[16px] font-extrabold whitespace-nowrap aria-pressed:bg-pine aria-pressed:text-white">
               {g.name}
             </button>
@@ -142,7 +148,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
       {/* With a store picked, its own products go first. */}
       {chain === 'all' || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
       <p className="mx-1 mt-5 pb-16 text-[14px] leading-5 text-soft">
-        Продукти и цени: Комисия за защита на потребителите, „Колко струва“{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
+        Продукти и цени: Комисия за защита на потребителите, „Колко струва“, и офертите на kaufland.bg и lidl.bg{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
       </p>
       {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
     </>
