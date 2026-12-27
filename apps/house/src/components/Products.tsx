@@ -157,7 +157,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
 
 /** The yellow button above the tabs. */
 export const ToList = ({ count, total, onClick }: { count: number; total: number; onClick: () => void }) => (
-  <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
+  <div className="at-bottom pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
     <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">Към списъка ({count}){total > 0 && ` – около ${showMoney(total)}`}</button>
   </div>
 )
