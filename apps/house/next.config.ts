@@ -4,6 +4,9 @@ import type { NextConfig } from 'next'
 const config: NextConfig = {
   turbopack: { root: path.join(import.meta.dirname, '../..') },
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
+  async redirects() {
+    return [{ source: '/pazar/katalog', destination: '/pazar', permanent: false }]
+  },
   async headers() {
     return [
       {

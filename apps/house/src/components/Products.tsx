@@ -55,7 +55,8 @@ export const SearchBar = ({ children }: { children: React.ReactNode }) => (
   <div className="sticky top-0 z-20 -mx-[18px] flex items-center gap-3 bg-ground px-[18px] pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5">{children}</div>
 )
 
-export function Products({ listId, q, groupId = GROUPS[0].id, children }: { listId: string | null; q: string; groupId?: string; children?: React.ReactNode }) {
+export function Products({ listId, q }: { listId: string | null; q: string }) {
+  const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
   const { countOf, setCount } = useCounts(listId)
@@ -95,7 +96,15 @@ export function Products({ listId, q, groupId = GROUPS[0].id, children }: { list
           onPick={setChain}
         />
       </div>
-      {children}
+      {!search && (
+        <div role="group" aria-label="Група" className="-mx-[18px] mt-3 flex gap-2 overflow-x-auto px-[18px] pb-1 [scrollbar-width:none]">
+          {GROUPS.map((g) => (
+            <button key={g.id} aria-pressed={g.id === groupId} onClick={(e) => { setGroupId(g.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }} className="press h-11 shrink-0 rounded-2xl bg-white px-4 text-[16px] font-extrabold whitespace-nowrap aria-pressed:bg-pine aria-pressed:text-white">
+              {g.name}
+            </button>
+          ))}
+        </div>
+      )}
       {(basics.length > 0 || showOwn) && (
         <section>
           <h2 className="mx-1 mt-5 mb-2">Без марка</h2>
@@ -126,7 +135,8 @@ export function Products({ listId, q, groupId = GROUPS[0].id, children }: { list
 }
 
 /** The yellow button above the tabs. */
-export const TO_LIST = 'press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]'
-export const ToList = ({ children }: { children: React.ReactNode }) => (
-  <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>{children}</div>
+export const ToList = ({ count, onClick }: { count: number; onClick: () => void }) => (
+  <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
+    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">Към списъка ({count})</button>
+  </div>
 )
