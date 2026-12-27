@@ -15,7 +15,6 @@ export type Task = {
   repeat: Repeat | null
   last_done: string | null
   done_at: string | null
-  spawned_from?: string | null
 }
 export type ShoppingItem = {
   id: string

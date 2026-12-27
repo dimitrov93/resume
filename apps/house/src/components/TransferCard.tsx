@@ -6,8 +6,8 @@ import { countPending, putAside, transfer } from '@/lib/transfer'
 
 /** After the first sign-in: asks whether to bring along what was written without an account. */
 export function TransferCard() {
-  const { data, me, local, say, refresh } = useStore()
-  const [count, setCount] = useState(() => (local ? 0 : countPending()))
+  const { data, me, say, refresh } = useStore()
+  const [count, setCount] = useState(countPending)
   const [busy, setBusy] = useState(false)
   if (!count) return null
 
