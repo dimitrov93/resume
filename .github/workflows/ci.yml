@@ -1,6 +1,6 @@
 name: CI
 
-# Lint, type-check and build every PR and every push to main.
+# Lint, type-check, test and build every app on every PR and every push to main.
 # Vercel only builds; this also fails on lint and TypeScript errors.
 on:
   pull_request:
@@ -18,5 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build

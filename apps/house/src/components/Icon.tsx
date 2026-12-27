@@ -1,0 +1,25 @@
+const PATHS = {
+  home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM10 20v-5h4v5',
+  tasks: 'M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 17h7',
+  basket: 'M4 10h16l-1.5 9h-13zM8 10l3-6M16 10l-3-6',
+  car: 'M4 17v-5l2-5h12l2 5v5zM4 12h16M7 17v2M17 17v2M7.5 14.5h.1M16.5 14.5h.1',
+  shelf: 'M5 4h14v16H5zM5 12h14M10 8h4M10 16h4',
+  broom: 'M12 3v9M7 12h10l2 8H5zM10 16v4M14 16v4',
+  bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  ruler: 'M3 15L15 3l6 6L9 21zM8 10l2 2M11 7l2 2',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  phone: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
+  plus: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12.5l5 5L19 7.5',
+  pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+} as const
+export type IconName = keyof typeof PATHS
+
+export function Icon({ name, size = 24, weight = 2.2, className }: { name: IconName; size?: number; weight?: number; className?: string }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

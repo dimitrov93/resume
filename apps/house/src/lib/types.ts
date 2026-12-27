@@ -1,0 +1,79 @@
+export type ListId = 'house' | 'home' | 'cars'
+export type Repeat = 'week' | 'month' | 'quarter' | 'half' | 'year'
+export type Aisle = 'produce' | 'fridge' | 'pantry' | 'home' | 'other'
+export type Shelf = 'sizes' | 'people' | 'readings'
+export type Paint = 'light' | 'red' | 'blue' | 'dark' | 'amber'
+
+export type Member = { user_id: string; household_id: string; name: string }
+export type Task = {
+  id: string
+  title: string
+  note: string
+  list: ListId
+  due: string | null
+  assignee: string | null
+  repeat: Repeat | null
+  last_done: string | null
+  done_at: string | null
+}
+export type ShoppingItem = {
+  id: string
+  name: string
+  qty: string
+  aisle: Aisle
+  in_cart: boolean
+  bought_at: string | null
+}
+export type Car = {
+  id: string
+  name: string
+  info: string
+  paint: Paint
+  km: number | null
+  oil_due_km: number | null
+  oil_interval_km: number
+  vignette_due: string | null
+  insurance_due: string | null
+  inspection_due: string | null
+  tires: string
+  oil_spec: string
+  spare_tires: string
+}
+export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
+export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null }
+export type Doc = {
+  id: string
+  household_id: string
+  title: string
+  path: string
+  mime: string
+  size: number
+  expires_on: string | null
+}
+
+export type Tables = {
+  members: Member
+  tasks: Task
+  shopping: ShoppingItem
+  cars: Car
+  car_log: CarLog
+  notes: Note
+  documents: Doc
+}
+export type TableName = keyof Tables
+
+export const LISTS: Record<ListId, string> = { house: 'Къща', home: 'Домакинство', cars: 'Коли' }
+export const REPEATS: Record<Repeat, string> = {
+  week: 'Седмица',
+  month: 'Месец',
+  quarter: '3 месеца',
+  half: '6 месеца',
+  year: 'Година',
+}
+export const AISLES: Record<Aisle, string> = {
+  produce: 'Плод и зеленчук',
+  fridge: 'Хладилник',
+  pantry: 'Шкаф',
+  home: 'За къщата',
+  other: 'Друго',
+}

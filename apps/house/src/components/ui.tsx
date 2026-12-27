@@ -1,0 +1,126 @@
+'use client'
+
+import { useEffect, useId, useRef } from 'react'
+import { Icon } from './Icon'
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+  return (
+    <dialog ref={ref} className="sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id={id} className="text-[24px]! leading-[30px]!">{title}</h2>
+        <button type="button" aria-label="Затвори" className="press grid size-11 shrink-0 place-items-center rounded-2xl bg-ground" onClick={() => ref.current?.close()}>
+          <Icon name="close" size={20} weight={2.6} />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+/** Form in a sheet: blocks double submits and closes only when saving worked. */
+export function SheetForm({ save, remove, children }: { save: () => Promise<boolean>; remove?: () => Promise<boolean>; children: React.ReactNode }) {
+  const busy = useRef(false)
+  const run = (el: HTMLElement, job: () => Promise<boolean>) => {
+    if (busy.current) return
+    busy.current = true
+    void job()
+      .then((ok) => ok && el.closest('dialog')?.close())
+      .finally(() => (busy.current = false))
+  }
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        run(e.currentTarget, save)
+      }}
+    >
+      {children}
+      <button className="main-btn">Запиши</button>
+      {remove && (
+        <button
+          type="button"
+          className="press h-11 font-extrabold text-late"
+          onClick={(e) => confirm('Да го изтрия ли? Това не може да се върне.') && run(e.currentTarget, remove)}
+        >
+          Изтрий
+        </button>
+      )}
+    </form>
+  )
+}
+
+export function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="grid min-w-0 gap-1.5">
+      <span className="text-[15px] font-extrabold">{label}</span>
+      <input autoComplete="off" {...input} className="field min-w-0" />
+    </label>
+  )
+}
+
+export type Option<T> = { value: T; label: string }
+
+export function Chips<T>({ label, options, value, onPick }: { label: string; options: Option<T>[]; value: T; onPick: (value: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onPick(o.value)}
+          className="press h-11 rounded-2xl bg-[#dfeae6] px-3.5 text-[16px] font-extrabold aria-pressed:bg-pine aria-pressed:text-white"
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Segmented<T>({ label, options, value, onPick }: { label: string; options: Option<T>[]; value: T; onPick: (value: T) => void }) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value))
+  return (
+    <div role="group" aria-label={label} className="relative flex h-12 rounded-[18px] bg-line p-1">
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-[14px] bg-white transition-transform duration-300 ease-spring"
+        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
+      />
+      {options.map((o) => (
+        <button key={o.label} type="button" aria-pressed={o.value === value} onClick={() => onPick(o.value)} className="relative min-w-0 flex-1 truncate px-1 text-[16px] font-extrabold">
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function AddButton({ label, onClick, floating = true }: { label: string; onClick: () => void; floating?: boolean }) {
+  const button = (
+    <button aria-label={label} onClick={onClick} className={`press pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-[22px] bg-sun ${floating ? 'shadow-[0_6px_16px_rgb(18_48_43/0.24)]' : ''}`}>
+      <Icon name="plus" size={30} weight={3} />
+    </button>
+  )
+  if (!floating) return button
+  return (
+    <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[520px] justify-end px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 94px)' }}>
+      {button}
+    </div>
+  )
+}
+
+export function Bar({ value, color }: { value: number; color: string }) {
+  return (
+    <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
+      <div className="h-full rounded-full transition-transform duration-500 ease-out" style={{ background: color, transform: `translateX(${Math.min(100, Math.max(0, value * 100)) - 100}%)` }} />
+    </div>
+  )
+}
