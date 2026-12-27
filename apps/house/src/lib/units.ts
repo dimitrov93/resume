@@ -39,11 +39,16 @@ export const aboutTotal = (items: Priced[]) => (fairTotal(items) ? `${items.some
 
 const SIZE = /(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|г|gr|g|мл|ml|л|l)(?![a-zа-я])/i
 
+const COUNTER = new Set([6, 9, 10, 11, 12, 13, 14, 27, 28])
 /** Loose fruit, vegetables and fresh meat are priced per kilogram; everything in a package is a piece. */
 export function unitOfTitle(title: string, category: number): Unit {
   // "~300 г" is about the size of one piece; its price is for a kilogram.
   if (/~\s*\d/.test(title)) return 'g'
   if (/(^|[^а-яa-z])кг(?![а-яa-z\d])/i.test(title.replace(/\d\s*кг/gi, '')) || /гастро/i.test(title)) return 'kg'
+  // Olives, cheese and cold cuts from the counter: "Маслини 10 кг" is the size of the tin and the price is for a kilogram.
+  const size = title.match(SIZE)
+  const grams = size && /^(кг|kg|г|g)/i.test(size[2]) ? Number(size[1].replace(',', '.')) * (/^(кг|kg)$/i.test(size[2]) ? 1000 : 1) : 0
+  if (category === 62 ? !grams || grams > 1500 : COUNTER.has(category) && grams > 1500) return 'kg'
   const loose = (category >= 15 && category <= 26) || (category >= 50 && category <= 61)
   return loose && !SIZE.test(title) && !/мрежа|\d ?бр/i.test(title) ? 'kg' : 'pc'
 }

@@ -33,7 +33,11 @@ export function useAddToList() {
       // "1 бр" flour and "200 г" flour can't be added up, so the second becomes a note.
       else saved.push(await editMany('shopping', [old.id], { qty: [old.qty, `${showAmount(item.amount, item.unit)} за ${from}`].filter(Boolean).join(', ').slice(0, 60), in_cart: false }))
     }
-    const priced = await Promise.all(fresh.map(async (i) => ({ ...i, ...(store && i.price_from !== OWN ? await storePrice(keyOfItem(i), i.name, i.unit, store) : null) })))
+    const priced = await Promise.all(fresh.map(async (i) => ({
+      ...i,
+      // Old shopping and recipes keep the price of their day.
+      ...(i.price_from !== OWN ? await storePrice(keyOfItem(i), i.name, i.unit, store) : null),
+    })))
     if (fresh.length) saved.push(await addMany('shopping', priced.map(({ name, qty, aisle, amount, unit, price, price_from, product_key, chains }) => ({ name, qty, aisle, amount, unit, price, price_from: price_from ?? null, product_key, chains, store, list_id: listId }))))
     return saved.every(Boolean) ? listId : undefined
   }

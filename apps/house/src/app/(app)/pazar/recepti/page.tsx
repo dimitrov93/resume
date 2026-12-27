@@ -16,6 +16,7 @@ import { MEALS, type Meal, type Recipe, type RecipeItem } from '@/lib/types'
 import { aboutTotal, fairTotal, showMoney } from '@/lib/units'
 import { useCatalogScroll } from '@/lib/useCatalogScroll'
 import { useProductSettings } from '@/lib/useProductSettings'
+import { useDailyPrices, useReprice } from '@/lib/useReprice'
 
 const products = (n: number) => `${n} ${n === 1 ? 'продукт' : 'продукта'}`
 const portions = (n: number) => `${n} ${n === 1 ? 'порция' : 'порции'}`
@@ -64,6 +65,8 @@ function RecipePage({ recipe }: { recipe: Recipe }) {
   const [sheet, setSheet] = useState<RecipeItem | 'list' | null>(null)
   const items = data.recipe_items.filter((i) => i.recipe_id === recipe.id)
   const searching = !!q.trim()
+  const reprice = useReprice('recipe_items')
+  useDailyPrices(`recipe-${recipe.id}`, items.length > 0, () => reprice(items, null))
 
   const setAmount = (item: RecipeItem, amount: number) => {
     if (amount) return editSoon('recipe_items', item.id, { amount })
