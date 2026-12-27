@@ -6,7 +6,7 @@ import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { supabase } from '@/lib/supabase'
 import { showMoney, showPrice, usualPrice, type Unit } from '@/lib/units'
-import { useCounts } from '@/lib/useCounts'
+import { useCounts, type Target } from '@/lib/useCounts'
 import { useProductSettings } from '@/lib/useProductSettings'
 import { Icon } from './Icon'
 import { Stepper } from './Stepper'
@@ -59,12 +59,12 @@ export const SearchBar = ({ children }: { children: React.ReactNode }) => (
   <div className="sticky top-0 z-20 -mx-[18px] flex items-center gap-3 bg-ground px-[18px] pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5">{children}</div>
 )
 
-export function Products({ listId, q }: { listId: string | null; q: string }) {
+export function Products({ target, q }: { target: Target; q: string }) {
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
-  const { rowOf, setAmount } = useCounts(listId)
-  const { settle, switchUnit } = useProductSettings()
+  const { rowOf, setAmount, setUnit } = useCounts(target)
+  const { settle } = useProductSettings()
   const [editing, setEditing] = useState<{ product: Product; unit: Unit; price: number | null } | null>(null)
   const words = searchWords(q)
   const search = words.join(' ')
@@ -96,7 +96,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
               {card && <span className="font-bold text-honey-ink">{(promo || (price !== null && price !== p.card_price)) && ', '}{card}</span>}
             </span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
-        <Stepper name={p.title} amount={chosen?.amount ?? 0} unit={chosen?.unit ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => void switchUnit(p.key, p.title, u)} />
+        <Stepper name={p.title} amount={chosen?.amount ?? 0} unit={chosen?.unit ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => setUnit(p, u)} />
       </li>
     )
   }
@@ -157,8 +157,8 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
 }
 
 /** The yellow button above the tabs. */
-export const ToList = ({ count, total, onClick }: { count: number; total: number; onClick: () => void }) => (
+export const ToList = ({ count, total, label = 'Към списъка', onClick }: { count: number; label?: string; total: number; onClick: () => void }) => (
   <div className="at-bottom pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
-    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">Към списъка ({count}){total > 0 && ` – около ${showMoney(total)}`}</button>
+    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">{label} ({count}){total > 0 && ` – около ${showMoney(total)}`}</button>
   </div>
 )

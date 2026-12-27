@@ -18,14 +18,12 @@ export type Task = {
   last_done: string | null
   done_at: string | null
 }
-export type ShoppingItem = {
+/** A product with an amount, on a shopping list or in a recipe. */
+export type Item = {
   id: string
   name: string
   qty: string
   aisle: Aisle
-  in_cart: boolean
-  bought_at: string | null
-  list_id: string | null
   amount: number
   unit: Unit
   /** For 1 piece, 1 kg or 1 l; null when not known. */
@@ -33,6 +31,11 @@ export type ShoppingItem = {
   product_key: string | null
   chains: string[]
 }
+export type ShoppingItem = Item & { in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
+export type RecipeItem = Item & { recipe_id: string }
+export type Recipe = { id: string; name: string; servings: number; notes: string }
+/** One finished shopping. */
+export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null }
 export type ShoppingList = { id: string; name: string }
 export type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
 export type Car = {
@@ -68,6 +71,9 @@ export type Tables = {
   shopping: ShoppingItem
   shopping_lists: ShoppingList
   product_settings: ProductSetting
+  shopping_trips: Trip
+  recipes: Recipe
+  recipe_items: RecipeItem
   cars: Car
   car_log: CarLog
   notes: Note

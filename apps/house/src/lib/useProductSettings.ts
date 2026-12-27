@@ -4,10 +4,10 @@ import { useEffect, useRef } from 'react'
 import { basicKey, unitOf } from './catalog'
 import { useStore } from './store'
 import { storePrice } from './storePrice'
-import type { ShoppingItem } from './types'
+import type { Item } from './types'
 import { UNITS, convert, type Unit } from './units'
 
-export const keyOfItem = (s: ShoppingItem) => s.product_key ?? basicKey(s.name)
+export const keyOfItem = (s: Item) => s.product_key ?? basicKey(s.name)
 /** The unit a product on a list would have if nobody had changed it. Store keys start with the category number. */
 const usualUnit = (key: string, title: string) => unitOf({ title, category: key.startsWith('basic:') ? 0 : Number(key.split(':')[0]) || 0 })
 
@@ -60,17 +60,24 @@ export function useProductSettings() {
     if (to !== usual || ownPrice !== null) void (own ? edit('product_settings', own.id, { unit: to, price: ownPrice }) : add('product_settings', { product_key: key, unit: to, price: null }))
     else if (own) void remove('product_settings', own.id)
     const lost = rows.filter((s) => !fits(s.unit))
-    if (ownPrice !== null || !fits(usual) || !lost.length) return
-    const price = await storePrice(key, title, usual)
+    if (ownPrice !== null || !lost.length) return
+    const price = await storePrice(key, title, to)
     if (price !== null) await Promise.all(lost.map((s) => edit('shopping', s.id, { price })))
   }
+  /** In a recipe the unit is only for the recipe: "200 г" flour there says nothing about how flour is bought. */
+  const switchRecipeUnit = async (item: Item, to: Unit) => {
+    const fits = UNITS[item.unit].per === UNITS[to].per
+    void edit('recipe_items', item.id, { unit: to, amount: convert(item.amount, item.unit, to), price: fits ? item.price : null })
+    const price = fits ? null : await storePrice(keyOfItem(item), item.name, to)
+    if (price !== null) await edit('recipe_items', item.id, { price })
+  }
   /** After an item on a list was edited: keep its new unit or price for the next time. */
-  const learn = async (item: ShoppingItem, unit: Unit, price: number | null) => {
+  const learn = async (item: Item, unit: Unit, price: number | null) => {
     if (unit === item.unit && price === item.price) return true
     const key = keyOfItem(item)
     const same = UNITS[unit].per === UNITS[usualUnit(key, item.name)].per
     // An unchanged price stays the store's, so it keeps following the store.
     return remember(key, unit, price === item.price && same ? (find(key)?.price ?? null) : price)
   }
-  return { settle, change, forget, learn, switchUnit }
+  return { settle, change, forget, learn, switchUnit, switchRecipeUnit }
 }
