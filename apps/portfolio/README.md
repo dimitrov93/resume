@@ -1,5 +1,7 @@
 # Tsvetomir Dimitrov — Portfolio
 
+Part of the [apps monorepo](../../README.md).
+
 Live: https://dimitrov93.eu
 
 ## CV builder (themes / colors)
