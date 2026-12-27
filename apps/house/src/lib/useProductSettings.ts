@@ -1,17 +1,24 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { basicKey, unitOf } from './catalog'
 import { useStore } from './store'
+import { storePrice } from './storePrice'
 import type { ShoppingItem } from './types'
 import { UNITS, convert, type Unit } from './units'
 
-const keyOfItem = (s: ShoppingItem) => s.product_key ?? basicKey(s.name)
+export const keyOfItem = (s: ShoppingItem) => s.product_key ?? basicKey(s.name)
 /** The unit a product on a list would have if nobody had changed it. Store keys start with the category number. */
 const usualUnit = (key: string, title: string) => unitOf({ title, category: key.startsWith('basic:') ? 0 : Number(key.split(':')[0]) || 0 })
 
 /** The unit and price the household has set by hand for a product, remembered for the next time. */
 export function useProductSettings() {
-  const { data, add, edit, remove } = useStore()
+  const store = useStore()
+  const { data, add, edit, remove } = store
+  const latest = useRef(store)
+  useEffect(() => {
+    latest.current = store
+  }, [store])
   const find = (key: string) => data.product_settings.find((s) => s.product_key === key)
 
   /** What to use for a product: the household's choice first, then the store data. */
@@ -40,6 +47,20 @@ export function useProductSettings() {
     const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), price })))
     return saved.every(Boolean)
   }
+  /** A quick change of the unit alone. The price stays when it fits the new unit and comes from the stores when they have it. */
+  const switchUnit = async (key: string, title: string, to: Unit) => {
+    const { data } = latest.current
+    const own = data.product_settings.find((s) => s.product_key === key)
+    const usual = usualUnit(key, title)
+    const fits = (unit: Unit) => UNITS[unit].per === UNITS[to].per
+    const ownPrice = own && fits(own.unit) ? own.price : null
+    const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
+    const price = ownPrice ?? (fits(usual) && rows.some((s) => !fits(s.unit)) ? await storePrice(key, title, usual) : null)
+
+    if (to !== usual || ownPrice !== null) await (own ? edit('product_settings', own.id, { unit: to, price: ownPrice }) : add('product_settings', { product_key: key, unit: to, price: null }))
+    else if (own) await remove('product_settings', own.id)
+    await Promise.all(rows.map((s) => edit('shopping', s.id, { unit: to, amount: convert(s.amount, s.unit, to), price: fits(s.unit) ? s.price : price })))
+  }
   /** After an item on a list was edited: keep its new unit or price for the next time. */
   const learn = async (item: ShoppingItem, unit: Unit, price: number | null) => {
     if (unit === item.unit && price === item.price) return true
@@ -48,5 +69,5 @@ export function useProductSettings() {
     // An unchanged price stays the store's, so it keeps following the store.
     return remember(key, unit, price === item.price && same ? (find(key)?.price ?? null) : price)
   }
-  return { settle, change, forget, learn }
+  return { settle, change, forget, learn, switchUnit }
 }

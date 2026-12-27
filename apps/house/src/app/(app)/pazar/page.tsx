@@ -9,7 +9,7 @@ import { PriceField, UnitChips } from '@/components/UnitPrice'
 import { Bar, Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { onlyIn } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
-import { useProductSettings } from '@/lib/useProductSettings'
+import { keyOfItem, useProductSettings } from '@/lib/useProductSettings'
 import { UNITS, convert, costOf, readNumber, showAmount, showMoney, showNumber, totalOf, type Unit } from '@/lib/units'
 import { AISLES, type Aisle, type ShoppingItem, type ShoppingList } from '@/lib/types'
 
@@ -94,6 +94,7 @@ function ListSheet({ list, onOpen, onClose }: { list?: ShoppingList; onOpen: (id
 
 function Shopping() {
   const { data, add, edit, editMany, remove, say } = useStore()
+  const { switchUnit } = useProductSettings()
   const router = useRouter()
   const listParam = useSearchParams().get('list')
   const list = data.shopping_lists.find((l) => l.id === listParam)
@@ -166,7 +167,7 @@ function Shopping() {
           <span className={`block font-extrabold break-words ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>{s.name}{only && <span className={s.in_cart ? '' : 'text-coral-ink'}> – {only}</span>}</span>
           <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft"><span className="min-w-0 break-words">{[s.qty, cost === null ? 'без цена' : showMoney(cost)].filter(Boolean).join(', ')}</span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
-        {s.in_cart ? <span className="px-3 font-black whitespace-nowrap text-soft">{showAmount(s.amount, s.unit)}</span> : <SavedStepper name={s.name} amount={s.amount} unit={s.unit} save={(n) => setAmount(s, n)} />}
+        {s.in_cart ? <span className="px-3 font-black whitespace-nowrap text-soft">{showAmount(s.amount, s.unit)}</span> : <SavedStepper name={s.name} amount={s.amount} unit={s.unit} save={(n) => setAmount(s, n)} saveUnit={(u) => switchUnit(keyOfItem(s), s.name, u)} />}
       </li>
     )
   }

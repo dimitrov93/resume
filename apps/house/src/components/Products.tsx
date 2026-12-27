@@ -62,8 +62,8 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
-  const { amountOf, unitIn, setAmount } = useCounts(listId)
-  const { settle } = useProductSettings()
+  const { amountOf, unitIn, setAmount, settled } = useCounts(listId)
+  const { settle, switchUnit } = useProductSettings()
   const [editing, setEditing] = useState<{ product: Product; unit: Unit; price: number | null } | null>(null)
   const words = searchWords(q)
   const search = words.join(' ')
@@ -89,7 +89,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
           <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft">{price !== null ? about + showPrice(price, unit) : isOwn ? 'Както го написа' : 'без цена'}<Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
-        <Stepper name={p.title} amount={amountOf(p.key)} unit={unitIn(p.key) ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} />
+        <Stepper name={p.title} amount={amountOf(p.key)} unit={unitIn(p.key) ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} onUnit={(u) => void settled(p.key).then(() => switchUnit(p.key, p.title, u))} />
       </li>
     )
   }
