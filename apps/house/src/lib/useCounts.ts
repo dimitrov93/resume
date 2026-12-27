@@ -53,5 +53,15 @@ export function useCounts(listId: string | null) {
     waiting.current.set(key, { timer: setTimeout(run, 500), run })
   }, [listId])
 
-  return { amountOf, unitIn, setAmount }
+  /** Saves an amount that is still waiting; the promise ends when the list has it. */
+  const settled = (key: string) => {
+    const job = waiting.current.get(key)
+    if (job) {
+      clearTimeout(job.timer)
+      job.run()
+    }
+    return saving.current
+  }
+
+  return { amountOf, unitIn, setAmount, settled }
 }
