@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { STORES, type Chain } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
 import type { Item } from '@/lib/types'
 import { scale, showAmount } from '@/lib/units'
@@ -26,12 +27,13 @@ export function AddToList({ name, items, servings, onClose }: { name: string; it
   const scaled = items.map((i) => ({ ...i, amount: scale(i.amount, i.unit, factor) }))
   const wanted = scaled.filter((i) => !skipped.includes(i.id))
 
+  const [store, setStore] = useState<Chain | null>(null)
   const save = async () => {
     if (!wanted.length) {
       say('Избери поне един продукт.')
       return false
     }
-    const id = await addToList(list === NEW ? { name: name.slice(0, 40) } : { id: list }, wanted, name)
+    const id = await addToList(list === NEW ? { name: name.slice(0, 40), store } : { id: list }, wanted, name)
     if (id === undefined) return false
     router.push(id ? `/pazar?list=${id}` : '/pazar')
     return true
@@ -40,6 +42,7 @@ export function AddToList({ name, items, servings, onClose }: { name: string; it
     <Sheet title="Към списък" onClose={onClose}>
       <SheetForm save={save} label={`Добави ${wanted.length} ${wanted.length === 1 ? 'продукт' : 'продукта'}`}>
         <Chips label="Списък" options={[...(same === undefined ? [{ value: NEW as string | null, label: `+ Нов: ${name}` }] : []), { value: null, label: 'Пазар' }, ...data.shopping_lists.map((l) => ({ value: l.id as string | null, label: l.name }))]} value={list} onPick={setList} />
+        {list === NEW && <div><p className="mb-2 font-extrabold">Откъде ще пазаруваш?</p><Chips label="Откъде ще пазаруваш" options={STORES} value={store} onPick={setStore} /></div>}
         {servings && (
           <div className="flex items-center justify-between gap-3">
             <span className="font-extrabold">За колко порции</span>

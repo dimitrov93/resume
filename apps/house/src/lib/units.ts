@@ -32,6 +32,10 @@ export function readNumber(text: string) {
 type Priced = { amount: number; unit: Unit; price: number | null }
 export const costOf = (i: Priced) => (i.price === null ? null : i.price * i.amount * UNITS[i.unit].factor)
 export const totalOf = (items: Priced[]) => items.reduce((sum, i) => sum + (costOf(i) ?? 0), 0)
+/** The sum, or 0 when half or more of the products have no price and it would mislead. */
+export const fairTotal = (items: Priced[]) => (items.filter((i) => i.price !== null).length * 2 > items.length ? totalOf(items) : 0)
+/** "около 4,52 €", or "поне 3,10 €" when some prices are missing. Empty when there is nothing honest to show. */
+export const aboutTotal = (items: Priced[]) => (fairTotal(items) ? `${items.some((i) => i.price === null) ? 'поне' : 'около'} ${showMoney(fairTotal(items))}` : '')
 
 const SIZE = /(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|г|gr|g|мл|ml|л|l)(?![a-zа-я])/i
 
@@ -59,25 +63,32 @@ export function priceFor(p: Sold, unit: Unit) {
   return n >= 0.05 ? Math.round((p.price / n) * 100) / 100 : null
 }
 
-/** A usual price for a plain product: the middle price of the store products that have all its words. */
-export function usualPrice(name: string, unit: Unit, products: Sold[]) {
-  // The stores call it "маслиново масло".
-  const stems = (/^зехтин$/i.test(name) ? 'маслиново масло' : name.toLowerCase()).split(' ').map((w) => (w.length > 4 ? w.slice(0, -1) : w))
-  const prices = products
+/** What the stores call some plain products. */
+const ALIASES: Record<string, string> = { зехтин: 'маслиново масло', 'пилешки бутчета': 'пилешко бутче' }
+/** The words of a plain name without their endings, to find it in the store titles. */
+export const stemsOf = (name: string) => (ALIASES[name.toLowerCase()] ?? name.toLowerCase()).split(' ').map((w) => (w.length > 4 ? w.slice(0, -1) : w))
+
+/** The usual store product for a plain name: the one with the middle price among those that have all its words. */
+export function usualProduct<T extends Sold>(name: string, unit: Unit, products: T[]) {
+  const stems = stemsOf(name)
+  const found = products
     .filter((p) => {
       // "Chocolate with almonds" is not the price of almonds.
       const parts = p.title.toLowerCase().split(/ (?:с|със|и) |[&+]/)[0].split(/[^a-zа-я0-9]+/)
-      return stems.every((s) => parts.some((x) => (s.length > 3 ? x.startsWith(s) : x === s)))
+      // One letter more than the name at most: "домати" is not "доматен", "какао" is not "какаова".
+      return stems.every((s) => parts.some((x) => (s.length > 3 ? x.startsWith(s) && x.length <= s.length + 2 : x === s)))
     })
     .map((p) => {
       const price = priceFor(p, unit)
       // Eggs are counted one by one, and the stores write the size of the box as "10 бр" or "M10".
-      return price !== null && EGGS.test(name) && unit === 'pc' ? Math.round((price / Number(p.title.match(/(?:^|\D)(6|10|12|15|20|30)(?!\d)/)?.[1] ?? 10)) * 100) / 100 : price
+      const each = price !== null && EGGS.test(name) && unit === 'pc' ? Math.round((price / Number(p.title.match(/(?:^|\D)(6|10|12|15|20|30)(?!\d)/)?.[1] ?? 10)) * 100) / 100 : price
+      return each === null ? null : { price: each, product: p }
     })
-    .filter((n) => n !== null)
-    .sort((a, b) => a - b)
-  return prices.length ? prices[Math.floor((prices.length - 1) / 2)] : null
+    .filter((x) => x !== null)
+    .sort((a, b) => a.price - b.price)
+  return found.length ? found[Math.floor((found.length - 1) / 2)] : null
 }
+export const usualPrice = (name: string, unit: Unit, products: Sold[]) => usualProduct(name, unit, products)?.price ?? null
 
 /** An amount for more or fewer portions, in steps that can be bought or measured. */
 export function scale(amount: number, unit: Unit, factor: number) {

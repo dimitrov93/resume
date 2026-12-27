@@ -1,3 +1,4 @@
+import type { Chain } from './catalog'
 import type { Unit } from './units'
 
 export type ListId = 'house' | 'home' | 'cars'
@@ -28,10 +29,12 @@ export type Item = {
   unit: Unit
   /** For 1 piece, 1 kg or 1 l; null when not known. */
   price: number | null
+  /** Where the price is from, see source.ts. */
+  price_from?: string | null
   product_key: string | null
   chains: string[]
 }
-export type ShoppingItem = Item & { in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
+export type ShoppingItem = Item & { /** Where the whole list will be bought; null = anywhere. */ store?: Chain | null; in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
 export type RecipeItem = Item & { recipe_id: string }
 export type Recipe = { id: string; name: string; servings: number; notes: string; meal: Meal | null }
 export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'

@@ -3,8 +3,9 @@
 import { useEffect, useRef } from 'react'
 import { basicKey, unitOf } from './catalog'
 import { useStore } from './store'
-import { storePrice } from './storePrice'
-import type { Item } from './types'
+import { OWN } from './source'
+import { storePrice, type Found } from './storePrice'
+import type { Item, ShoppingItem } from './types'
 import { UNITS, convert, type Unit } from './units'
 
 export const keyOfItem = (s: Item) => s.product_key ?? basicKey(s.name)
@@ -33,18 +34,19 @@ export function useProductSettings() {
     return own ? edit('product_settings', own.id, { unit, price }) : !!(await add('product_settings', { product_key: key, unit, price }))
   }
 
-  /** Remembers the choice and puts it on every open list that has the product. `price` is what the lists show. */
-  const change = async (key: string, unit: Unit, ownPrice: number | null, price: number | null) => {
+  const NONE = { price: null, price_from: null }
+  /** Remembers the choice and puts it on every open list that has the product. `found` is the store's price for that unit. */
+  const change = async (key: string, unit: Unit, ownPrice: number | null, found: Found | null) => {
     if (!(await remember(key, unit, ownPrice))) return false
     const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
-    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), price })))
+    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), ...(ownPrice !== null ? { price: ownPrice, price_from: OWN } : (found ?? NONE)) })))
     return saved.every(Boolean)
   }
-  const forget = async (key: string, unit: Unit, price: number | null) => {
+  const forget = async (key: string, unit: Unit, found: Found | null) => {
     const own = find(key)
     if (own && !(await remove('product_settings', own.id))) return false
     const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
-    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), price })))
+    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), ...(found ?? NONE) })))
     return saved.every(Boolean)
   }
   /** A quick change of the unit alone. The price stays when it fits the new unit and comes from the stores when they have it. */
@@ -55,21 +57,23 @@ export function useProductSettings() {
     const fits = (unit: Unit) => UNITS[unit].per === UNITS[to].per
     const ownPrice = own && fits(own.unit) ? own.price : null
     const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
-    void Promise.all(rows.map((s) => edit('shopping', s.id, { unit: to, amount: convert(s.amount, s.unit, to), price: fits(s.unit) ? s.price : ownPrice })))
+    void Promise.all(rows.map((s) => edit('shopping', s.id, { unit: to, amount: convert(s.amount, s.unit, to), ...(fits(s.unit) ? {} : ownPrice === null ? NONE : { price: ownPrice, price_from: OWN }) })))
 
     if (to !== usual || ownPrice !== null) void (own ? edit('product_settings', own.id, { unit: to, price: ownPrice }) : add('product_settings', { product_key: key, unit: to, price: null }))
     else if (own) void remove('product_settings', own.id)
     const lost = rows.filter((s) => !fits(s.unit))
     if (ownPrice !== null || !lost.length) return
-    const price = await storePrice(key, title, to)
-    if (price !== null) await Promise.all(lost.map((s) => edit('shopping', s.id, { price })))
+    await Promise.all(lost.map(async (s: ShoppingItem) => {
+      const found = await storePrice(key, title, to, s.store ?? null)
+      if (found) await edit('shopping', s.id, found)
+    }))
   }
   /** In a recipe the unit is only for the recipe: "200 г" flour there says nothing about how flour is bought. */
   const switchRecipeUnit = async (item: Item, to: Unit) => {
     const fits = UNITS[item.unit].per === UNITS[to].per
-    void edit('recipe_items', item.id, { unit: to, amount: convert(item.amount, item.unit, to), price: fits ? item.price : null })
-    const price = fits ? null : await storePrice(keyOfItem(item), item.name, to)
-    if (price !== null) await edit('recipe_items', item.id, { price })
+    void edit('recipe_items', item.id, { unit: to, amount: convert(item.amount, item.unit, to), ...(fits ? {} : NONE) })
+    const found = fits ? null : await storePrice(keyOfItem(item), item.name, to, null)
+    if (found) await edit('recipe_items', item.id, found)
   }
   /** After an item on a list was edited: keep its new unit or price for the next time. */
   const learn = async (item: Item, unit: Unit, price: number | null) => {

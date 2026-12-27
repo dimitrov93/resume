@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { daysUntil, inDays } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import { LISTS, type ListId } from '@/lib/types'
-import { showMoney, totalOf } from '@/lib/units'
+import { aboutTotal } from '@/lib/units'
 import { Icon, type IconName } from './Icon'
 import { Bar } from './ui'
 
@@ -46,10 +46,9 @@ export function ShoppingLists() {
         {lists.map((l) => {
           const left = l.items.filter((s) => !s.in_cart)
           const inCart = l.items.length - left.length
-          const total = totalOf(l.items)
           const note = left.length ? left.map((s) => s.name).join(', ') : l.items.length ? 'Всичко е в количката' : 'Празен, добави продукти'
           return (
-            <Row key={l.id ?? 'main'} href={l.id ? `/pazar?list=${l.id}` : '/pazar'} icon="basket" tint="bg-coral-tint text-coral-ink" name={l.name} note={note} right={l.items.length ? many(l.items.length, 'продукт', 'продукта') : ''} under={total > 0 ? `около ${showMoney(total)}` : undefined}>
+            <Row key={l.id ?? 'main'} href={l.id ? `/pazar?list=${l.id}` : '/pazar'} icon="basket" tint="bg-coral-tint text-coral-ink" name={l.name} note={note} right={l.items.length ? many(l.items.length, 'продукт', 'продукта') : ''} under={aboutTotal(l.items) || undefined}>
               {inCart > 0 && (
                 <span className="mt-1.5 flex items-center gap-2.5">
                   <Bar value={inCart / l.items.length} color="#1d9a70" />

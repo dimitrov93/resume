@@ -12,14 +12,12 @@ import { PazarTabs } from '@/components/PazarTabs'
 import { Products, SearchBar, SearchField, ToList } from '@/components/Products'
 import { AddButton, Area, Chips } from '@/components/ui'
 import { useStore } from '@/lib/store'
-import { MEALS, type Item, type Meal, type Recipe, type RecipeItem } from '@/lib/types'
-import { showMoney, totalOf } from '@/lib/units'
+import { MEALS, type Meal, type Recipe, type RecipeItem } from '@/lib/types'
+import { aboutTotal, fairTotal, showMoney } from '@/lib/units'
 import { useCatalogScroll } from '@/lib/useCatalogScroll'
 import { useProductSettings } from '@/lib/useProductSettings'
 
 const products = (n: number) => `${n} ${n === 1 ? 'продукт' : 'продукта'}`
-/** The cost, unless most of the products have no price and the sum would mislead. */
-const costly = (items: Item[]) => (items.filter((i) => i.price !== null).length * 2 > items.length ? totalOf(items) : 0)
 const portions = (n: number) => `${n} ${n === 1 ? 'порция' : 'порции'}`
 
 /** A recipe is saved from the first moment, so products can be added at once; the name can come later. */
@@ -65,7 +63,6 @@ function RecipePage({ recipe }: { recipe: Recipe }) {
   const [q, setQ] = useState('')
   const [sheet, setSheet] = useState<RecipeItem | 'list' | null>(null)
   const items = data.recipe_items.filter((i) => i.recipe_id === recipe.id)
-  const total = totalOf(items)
   const searching = !!q.trim()
 
   const setAmount = (item: RecipeItem, amount: number) => {
@@ -92,7 +89,7 @@ function RecipePage({ recipe }: { recipe: Recipe }) {
           <div className="mt-3 ml-1 flex items-center justify-between gap-3">
             <span>
               <span className="block font-extrabold">{portions(recipe.servings)}</span>
-              {costly(items) > 0 && <span className="block text-[15px] leading-5 text-soft">около {showMoney(costly(items) / recipe.servings)} на порция</span>}
+              {fairTotal(items) > 0 && <span className="block text-[15px] leading-5 text-soft">около {showMoney(fairTotal(items) / recipe.servings)} на порция</span>}
             </span>
             <Portions value={recipe.servings} onChange={setServings} />
           </div>
@@ -113,7 +110,7 @@ function RecipePage({ recipe }: { recipe: Recipe }) {
         <Products target={{ recipe: recipe.id }} q={q} />
       </div>
       {!searching && <button onClick={() => void drop()} className="press mb-16 h-11 w-full font-extrabold text-late">Изтрий рецептата</button>}
-      {(searching || deep) && <ToList label="Към рецептата" count={items.length} total={total} onClick={() => { setQ(''); toTop(!searching) }} />}
+      {(searching || deep) && <ToList label="Към рецептата" count={items.length} total={aboutTotal(items)} onClick={() => { setQ(''); toTop(!searching) }} />}
       {sheet === 'list' && <AddToList name={recipe.name} items={items} servings={recipe.servings} onClose={() => setSheet(null)} />}
       {sheet && typeof sheet === 'object' && <ItemSheet item={sheet} onClose={() => setSheet(null)} />}
     </main>
@@ -169,12 +166,11 @@ function Recipes() {
               <ul className="mt-2 grid gap-2.5">
                 {recipes.map((r) => {
                   const items = itemsOf(r)
-                  const total = costly(items)
                   return (
                     <li key={r.id} className="flex items-center gap-2 rounded-[24px] bg-white p-2 pl-4">
                       <Link href={`/pazar/recepti?id=${r.id}`} className="press min-w-0 flex-1 py-2">
                         <span className="block text-[18px] leading-6 font-extrabold break-words">{r.name}</span>
-                        <span className="block text-[15px] leading-5 text-soft">{[portions(r.servings), items.length ? products(items.length) : 'няма продукти', total > 0 && `около ${showMoney(total)}`].filter(Boolean).join(', ')}</span>
+                        <span className="block text-[15px] leading-5 text-soft">{[portions(r.servings), items.length ? products(items.length) : 'няма продукти', aboutTotal(items)].filter(Boolean).join(', ')}</span>
                       </Link>
                       {items.length > 0 && <button aria-label={`Направи списък от ${r.name}`} onClick={() => setSheet(r)} className="press flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-sun px-3.5 text-[16px] font-black"><Icon name="basket" size={20} />Списък</button>}
                     </li>
