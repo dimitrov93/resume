@@ -1,0 +1,52 @@
+'use client'
+
+import { basicKey, unitOf } from './catalog'
+import { useStore } from './store'
+import type { ShoppingItem } from './types'
+import { UNITS, convert, type Unit } from './units'
+
+const keyOfItem = (s: ShoppingItem) => s.product_key ?? basicKey(s.name)
+/** The unit a product on a list would have if nobody had changed it. Store keys start with the category number. */
+const usualUnit = (key: string, title: string) => unitOf({ title, category: key.startsWith('basic:') ? 0 : Number(key.split(':')[0]) || 0 })
+
+/** The unit and price the household has set by hand for a product, remembered for the next time. */
+export function useProductSettings() {
+  const { data, add, edit, remove } = useStore()
+  const find = (key: string) => data.product_settings.find((s) => s.product_key === key)
+
+  /** What to use for a product: the household's choice first, then the store data. */
+  const settle = (key: string, unit: Unit, price: number | null) => {
+    const own = find(key)
+    if (!own) return { unit, price, isOwn: false }
+    return { unit: own.unit, price: own.price ?? (UNITS[own.unit].per === UNITS[unit].per ? price : null), isOwn: true }
+  }
+
+  const remember = async (key: string, unit: Unit, price: number | null) => {
+    const own = find(key)
+    return own ? edit('product_settings', own.id, { unit, price }) : !!(await add('product_settings', { product_key: key, unit, price }))
+  }
+
+  /** Remembers the choice and puts it on every open list that has the product. `price` is what the lists show. */
+  const change = async (key: string, unit: Unit, ownPrice: number | null, price: number | null) => {
+    if (!(await remember(key, unit, ownPrice))) return false
+    const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
+    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), price })))
+    return saved.every(Boolean)
+  }
+  const forget = async (key: string, unit: Unit, price: number | null) => {
+    const own = find(key)
+    if (own && !(await remove('product_settings', own.id))) return false
+    const rows = data.shopping.filter((s) => !s.bought_at && keyOfItem(s) === key)
+    const saved = await Promise.all(rows.map((s) => edit('shopping', s.id, { unit, amount: convert(s.amount, s.unit, unit), price })))
+    return saved.every(Boolean)
+  }
+  /** After an item on a list was edited: keep its new unit or price for the next time. */
+  const learn = async (item: ShoppingItem, unit: Unit, price: number | null) => {
+    if (unit === item.unit && price === item.price) return true
+    const key = keyOfItem(item)
+    const same = UNITS[unit].per === UNITS[usualUnit(key, item.name)].per
+    // An unchanged price stays the store's, so it keeps following the store.
+    return remember(key, unit, price === item.price && same ? (find(key)?.price ?? null) : price)
+  }
+  return { settle, change, forget, learn }
+}

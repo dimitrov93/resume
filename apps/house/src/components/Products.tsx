@@ -5,11 +5,13 @@ import { CHAINS, GROUPS, aisleOf, basicKey, basicsOf, groupOf, hasUsualPrice, la
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { supabase } from '@/lib/supabase'
-import { showMoney, showPrice, usualPrice } from '@/lib/units'
+import { showMoney, showPrice, usualPrice, type Unit } from '@/lib/units'
 import { useCounts } from '@/lib/useCounts'
+import { useProductSettings } from '@/lib/useProductSettings'
 import { Icon } from './Icon'
 import { Stepper } from './Stepper'
 import { Segmented } from './ui'
+import { ProductSheet } from './UnitPrice'
 
 const PAGE = 60
 type Result = { for: string; items: Product[]; failed: boolean }
@@ -61,6 +63,8 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
   const { amountOf, unitIn, setAmount } = useCounts(listId)
+  const { settle } = useProductSettings()
+  const [editing, setEditing] = useState<{ product: Product; unit: Unit; price: number | null } | null>(null)
   const words = searchWords(q)
   const search = words.join(' ')
   const result = useProducts(groupId, chain, search)
@@ -75,18 +79,17 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
 
   const row = (p: Product, isOwn = false) => {
     const only = onlyIn(p.chains)
-    const unit = unitIn(p)
     const categories = groupOf(p)?.categories ?? []
-    const price = p.price ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
-    const about = p.category === 0 ? 'около ' : p.chains.length > 1 ? 'от ' : ''
+    const storePrice = p.price ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
+    const { unit, price, isOwn: isSet } = settle(p.key, unitOf(p), storePrice)
+    const about = isSet && price !== storePrice ? 'твоя цена ' : p.category === 0 ? 'около ' : p.chains.length > 1 ? 'от ' : ''
     return (
       <li key={p.key} className="flex min-h-[60px] items-center gap-3 py-1.5">
-        <span className="min-w-0 flex-1">
+        <button aria-label={`Мярка и цена: ${p.title}`} onClick={() => setEditing({ product: p, unit: unitOf(p), price: storePrice })} className="press min-h-11 min-w-0 flex-1 text-left">
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
-          {price !== null && <span className="block text-[15px] leading-5 text-soft">{about}{showPrice(price, unitOf(p))}</span>}
-          {isOwn && <span className="block text-[15px] leading-5 text-soft">Както го написа</span>}
-        </span>
-        <Stepper name={p.title} amount={amountOf(p.key)} unit={unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), price)} />
+          <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft">{price !== null ? about + showPrice(price, unit) : isOwn ? 'Както го написа' : 'без цена'}<Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
+        </button>
+        <Stepper name={p.title} amount={amountOf(p.key)} unit={unitIn(p.key) ?? unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), unit, price)} />
       </li>
     )
   }
@@ -141,6 +144,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
       <p className="mx-1 mt-5 pb-16 text-[14px] leading-5 text-soft">
         Продукти и цени: Комисия за защита на потребителите, „Колко струва“{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
       </p>
+      {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
     </>
   )
 }

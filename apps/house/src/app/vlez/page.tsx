@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { finishGoogle, showGoogleButton } from '@/lib/google'
+import { hasSavedSession } from '@/lib/supabase'
 
 export default function SignInPage() {
   const router = useRouter()
@@ -18,6 +19,7 @@ export default function SignInPage() {
     const run = async () => {
       const hash = new URLSearchParams(window.location.hash.slice(1))
       const token = hash.get('google')
+      if (!token && hasSavedSession()) return router.replace('/')
       if (window.location.hash) window.history.replaceState(null, '', '/vlez')
       if (hash.has('noaccess')) setError('Този профил няма достъп до дома.')
       else if (hash.has('error')) setError('Влизането с Google не стана. Опитай пак.')

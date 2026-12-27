@@ -34,6 +34,7 @@ export type ShoppingItem = {
   chains: string[]
 }
 export type ShoppingList = { id: string; name: string }
+export type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
 export type Car = {
   id: string
   name: string
@@ -66,6 +67,7 @@ export type Tables = {
   tasks: Task
   shopping: ShoppingItem
   shopping_lists: ShoppingList
+  product_settings: ProductSetting
   cars: Car
   car_log: CarLog
   notes: Note

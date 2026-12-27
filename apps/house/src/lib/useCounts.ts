@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { basicKey, unitOf, type Product } from './catalog'
+import { basicKey, type Product } from './catalog'
 import { useStore } from './store'
 import type { Aisle, ShoppingItem } from './types'
 import { UNITS, type Unit } from './units'
@@ -30,9 +30,9 @@ export function useCounts(listId: string | null) {
   }, [])
 
   const amountOf = (key: string) => draft[key] ?? find(store.data.shopping, key, listId)?.amount ?? 0
-  const unitIn = (p: Product): Unit => find(store.data.shopping, p.key, listId)?.unit ?? unitOf(p)
+  const unitIn = (key: string) => find(store.data.shopping, key, listId)?.unit
 
-  const setAmount = useCallback((product: Product, next: number, aisle: Aisle, price: number | null) => {
+  const setAmount = useCallback((product: Product, next: number, aisle: Aisle, unit: Unit, price: number | null) => {
     const { key } = product
     setDraft((d) => ({ ...d, [key]: next }))
     const run = () => {
@@ -41,7 +41,6 @@ export function useCounts(listId: string | null) {
       saving.current = saving.current.then(async () => {
         const { data, add, edit, remove } = latest.current
         const row = find(data.shopping, key, listId)
-        const unit = unitOf(product)
         if (row && next) await edit('shopping', row.id, { amount: next, in_cart: false, ...(row.price === null && UNITS[row.unit].per === UNITS[unit].per ? { price } : {}) })
         else if (row) await remove('shopping', row.id)
         else if (next) await add('shopping', { name: product.title, aisle, amount: next, unit, price, product_key: key, chains: product.chains.length === 3 ? [] : product.chains, list_id: listId })
