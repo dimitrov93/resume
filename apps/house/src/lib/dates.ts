@@ -1,0 +1,59 @@
+const WEEKDAYS = ['неделя', 'понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота']
+const MONTHS = ['яну', 'фев', 'март', 'апр', 'май', 'юни', 'юли', 'авг', 'септ', 'окт', 'ное', 'дек']
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export const todayIso = () => toIso(new Date())
+
+/** Noon keeps the arithmetic safe across daylight saving changes. */
+const parse = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`)
+
+export function addDays(iso: string, days: number) {
+  const d = parse(iso)
+  d.setDate(d.getDate() + days)
+  return toIso(d)
+}
+
+export const daysUntil = (iso: string, today = todayIso()) =>
+  Math.round((parse(iso).getTime() - parse(today).getTime()) / 864e5)
+
+export function shortDate(iso: string, today = todayIso()) {
+  const d = parse(iso)
+  const year = d.getFullYear() === parse(today).getFullYear() || Math.abs(daysUntil(iso, today)) < 180 ? '' : ` ${d.getFullYear()}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${year}`
+}
+
+export function longToday(today = todayIso()) {
+  const d = parse(today)
+  return cap(d.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' }))
+}
+
+export function dueLabel(due: string | null, today = todayIso()) {
+  if (!due) return 'Без дата'
+  const n = daysUntil(due, today)
+  if (n === 0) return 'Днес'
+  if (n === 1) return 'Утре'
+  if (n < 0) return `${shortDate(due, today)}, закъсняла`
+  return n < 7 ? `${cap(WEEKDAYS[parse(due).getDay()])}, ${shortDate(due, today)}` : shortDate(due, today)
+}
+
+export function inDays(iso: string, today = todayIso()) {
+  const n = daysUntil(iso, today)
+  if (n < 0) return 'изтекла'
+  if (n === 0) return 'днес'
+  return n === 1 ? '1 ден' : `${n} дни`
+}
+
+/** "масло в сряда" -> { title: "Масло", due: next Wednesday }. No day word -> due is undefined. */
+export function readDay(text: string, today = todayIso()): { title: string; due?: string } {
+  const words = ['днес', 'утре', ...WEEKDAYS]
+  const match = text.match(new RegExp(`(^|\\s)(?:в(?:ъв)?\\s+)?(${words.join('|')})(?=$|[\\s.,!])`, 'i'))
+  if (!match) return { title: cap(text.trim()) }
+  const word = match[2].toLowerCase()
+  const offset =
+    word === 'днес' ? 0 : word === 'утре' ? 1 : (WEEKDAYS.indexOf(word) - parse(today).getDay() + 7) % 7 || 7
+  const title = text.replace(match[0], ' ').replace(/\s+/g, ' ').trim()
+  return { title: cap(title), due: addDays(today, offset) }
+}

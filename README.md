@@ -1,38 +1,21 @@
-# Tsvetomir Dimitrov — Portfolio
+# dimitrov93.eu apps
 
-Live: https://dimitrov93.eu
+One repo, one folder per app. Each app is its own Vercel project with its own Root Directory, so apps deploy and break independently.
 
-## CV builder (themes / colors)
-
-The CV PDFs are generated from a hidden page with a theme picker (Classic, Noir, Executive, Crimson, Ocean, …):
-
-- Live: https://dimitrov93.eu/build-cv-hidden
-- Local: http://localhost:3000/build-cv-hidden (`npm run dev`)
-
-Source: `src/pages/cv/CvPage.tsx`, themes in `src/pages/cv/cvHelpers.ts` (`THEMES`).
-
-To regenerate the downloadable CVs after changing the content:
-
-1. Open `/build-cv-hidden`, pick **🎨 Theme → Classic**, click **🖨 Print / PDF** (A4, margins none, background graphics on) and save as `public/cv-classic.pdf`.
-2. Repeat with **Noir** → `public/cv-noir.pdf`.
-
-The site serves `cv-classic.pdf` in light mode and `cv-noir.pdf` in dark mode (`src/hooks/useCvPdf.ts`).
-
-Edits made in **✏️ Edit Mode** are saved only in the browser's `localStorage`. Click **↺ Reset** before printing so the PDF matches the source code.
-
-## Development
-
-React 19 + TypeScript + Vite, Tailwind CSS v4, Framer Motion, React Router. EN/BG translations in `src/data/translations.ts`.
+| App | Folder | Live | Stack |
+|---|---|---|---|
+| Portfolio | [`apps/portfolio`](apps/portfolio) | https://www.dimitrov93.eu | React, Vite, Tailwind |
+| House | [`apps/house`](apps/house) | https://house.dimitrov93.eu | Next.js, Supabase, Tailwind |
 
 ```bash
-npm install
-npm run dev      # http://localhost:3000
-npm run lint
-npm run build
+npm install                # once, at the root
+npm run dev:portfolio      # http://localhost:3000
+npm run dev:house          # http://localhost:3001
+npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-The contact form uses EmailJS: copy `.env.example` to `.env` and fill in the `VITE_EMAILJS_*` keys.
+## Adding an app
 
-## Deploy
-
-Vercel (Git integration): `main` → production, every other branch → a preview deployment. Rewrites, cache and security headers live in `vercel.json`. GitHub Actions (`.github/workflows/ci.yml`) runs lint, type-check and build on every PR.
+1. Create `apps/<name>` with a `package.json` whose `name` is unique and which has `dev`, `build`, `lint` and `typecheck` scripts.
+2. Run `npm install` at the root.
+3. In Vercel, import this repo as a new project, set Root Directory to `apps/<name>` and add the domain `<name>.dimitrov93.eu`.
