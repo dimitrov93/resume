@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CHAINS, GROUPS, aisleOf, basicKey, basicsOf, latin, onlyIn, rank, searchWords, type Chain, type Product } from '@/lib/catalog'
+import { CHAINS, GROUPS, aisleOf, basicKey, basicsOf, groupOf, hasUsualPrice, latin, onlyIn, rank, searchWords, unitOf, type Chain, type Product } from '@/lib/catalog'
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { supabase } from '@/lib/supabase'
+import { showMoney, showPrice, usualPrice } from '@/lib/units'
 import { useCounts } from '@/lib/useCounts'
 import { Icon } from './Icon'
 import { Stepper } from './Stepper'
@@ -59,7 +60,7 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [chain, setChain] = useState<Chain | 'all'>('all')
   const [more, setMore] = useState({ for: '', pages: 1 })
-  const { countOf, setCount } = useCounts(listId)
+  const { amountOf, unitIn, setAmount } = useCounts(listId)
   const words = searchWords(q)
   const search = words.join(' ')
   const result = useProducts(groupId, chain, search)
@@ -72,33 +73,37 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
   const showOwn = search && !basics.some((p) => p.key === own.key)
   const date = result?.items.map((p) => p.seen_on ?? '').sort().at(-1)
 
-  const row = (p: Product, note?: string) => {
+  const row = (p: Product, isOwn = false) => {
     const only = onlyIn(p.chains)
+    const unit = unitIn(p)
+    const categories = groupOf(p)?.categories ?? []
+    const price = p.price ?? (isOwn || !result || !hasUsualPrice(p) ? null : usualPrice(p.title, unitOf(p), result.items.filter((x) => categories.includes(x.category))))
+    const about = p.category === 0 ? 'около ' : p.chains.length > 1 ? 'от ' : ''
     return (
       <li key={p.key} className="flex min-h-[60px] items-center gap-3 py-1.5">
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
-          {p.price !== null && <span className="block text-[15px] leading-5 text-soft">{p.chains.length > 1 ? 'от ' : ''}{p.price.toFixed(2).replace('.', ',')} €</span>}
-          {note && <span className="block text-[15px] leading-5 text-soft">{note}</span>}
+          {price !== null && <span className="block text-[15px] leading-5 text-soft">{about}{showPrice(price, unitOf(p))}</span>}
+          {isOwn && <span className="block text-[15px] leading-5 text-soft">Както го написа</span>}
         </span>
-        <Stepper name={p.title} count={countOf(p.key)} onChange={(n) => setCount(p, n, note ? guessAisle(p.title) : aisleOf(p))} />
+        <Stepper name={p.title} amount={amountOf(p.key)} unit={unit} onChange={(n) => setAmount(p, n, isOwn ? guessAisle(p.title) : aisleOf(p), price)} />
       </li>
     )
   }
 
-  const plain = (basics.length > 0 || showOwn) && 
+  const plain = (basics.length > 0 || showOwn) && (
+    <section>
+      <h2 className="mx-1 mt-5">Обикновени</h2>
+      <p className="mx-1 mb-2 text-[15px] leading-5 text-soft">Без марка, за всеки магазин</p>
+      <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">
+        {basics.map((p) => row(p))}
+        {showOwn && row(own, true)}
+      </ul>
+    </section>
+  )
   const priced = (
     <section>
-        <h2 className="mx-1 mt-5">Обикновени</h2>
-        <p className="mx-1 mb-2 text-[15px] leading-5 text-soft">Без марка и цена, за всеки магазин</p>
-        <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">
-          {basics.map((p) => row(p))}
-          {showOwn && row(own, 'Както го написа')}
-        </ul>
-      </section>
-    )}
-    <section>
-      <h2 className="mx-1 mt-5 mb-2">С цена от магазините{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === 1000 && '+'}</span>}</h2>
+      <h2 className="mx-1 mt-5 mb-2">От магазините{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === 1000 && '+'}</span>}</h2>
       {!result ? (
         <div role="status" aria-label="Зарежда се" className="h-40 rounded-[24px] bg-white/70" />
       ) : result.items.length ? (
@@ -141,8 +146,8 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
 }
 
 /** The yellow button above the tabs. */
-export const ToList = ({ count, onClick }: { count: number; onClick: () => void }) => (
+export const ToList = ({ count, total, onClick }: { count: number; total: number; onClick: () => void }) => (
   <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
-    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">Към списъка ({count})</button>
+    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">Към списъка ({count}){total > 0 && ` – около ${showMoney(total)}`}</button>
   </div>
 )

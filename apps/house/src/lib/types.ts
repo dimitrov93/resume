@@ -1,3 +1,5 @@
+import type { Unit } from './units'
+
 export type ListId = 'house' | 'home' | 'cars'
 export type Repeat = 'week' | 'month' | 'quarter' | 'half' | 'year'
 export type Aisle = 'produce' | 'fridge' | 'pantry' | 'home' | 'other'
@@ -24,7 +26,10 @@ export type ShoppingItem = {
   in_cart: boolean
   bought_at: string | null
   list_id: string | null
-  count: number
+  amount: number
+  unit: Unit
+  /** For 1 piece, 1 kg or 1 l; null when not known. */
+  price: number | null
   product_key: string | null
   chains: string[]
 }

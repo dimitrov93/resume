@@ -1,5 +1,6 @@
 import { CYR } from '../../supabase/functions/sync-products/names.ts'
 import type { Aisle } from './types'
+import { unitOfTitle, type Unit } from './units.ts'
 
 export type Chain = 'kaufland' | 'lidl' | 'billa'
 export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa' }
@@ -25,8 +26,20 @@ export const GROUPS: Group[] = [
 
 export const basicKey = (name: string) => `basic:${name.toLowerCase()}`
 export const basicsOf = (g: Group): Product[] => g.basics.map((title) => ({ key: basicKey(title), title, chains: [], price: null, category: 0 }))
-export const aisleOf = (p: Product): Aisle =>
-  GROUPS.find((g) => (p.category ? g.categories.includes(p.category) : g.basics.includes(p.title)))?.aisle ?? 'other'
+
+const BY_KG = new Set('Домати|Чери домати|Краставици|Картофи|Сладки картофи|Лук|Червен лук|Моркови|Чушки|Люти чушки|Зеле|Тиквички|Тиква|Патладжан|Броколи|Карфиол|Спанак|Червено цвекло|Целина|Праз|Зелен фасул|Банани|Ябълки|Лимони|Портокали|Мандарини|Грейпфрут|Грозде|Круши|Киви|Ягоди|Нар|Райска ябълка|Праскови|Нектарини|Кайсии|Сливи|Череши|Диня|Пъпеш|Пилешко филе|Пилешки бутчета|Цяло пиле|Кайма|Свинско месо|Телешко месо|Пуешко филе|Свински врат|Свински ребра|Агнешко месо|Дроб|Скумрия|Сьомга|Пъстърва|Ципура|Лаврак'.toLowerCase().split('|'))
+const BY_GRAM = new Set(['чесън', 'гъби', 'джинджифил', 'боровинки', 'малини'])
+/** The unit people buy it in, so nobody has to choose. */
+export const unitOf = (p: { title: string; category: number }): Unit => {
+  if (p.category) return unitOfTitle(p.title, p.category)
+  const name = p.title.toLowerCase()
+  return BY_KG.has(name) ? 'kg' : BY_GRAM.has(name) ? 'g' : 'pc'
+}
+/** Stores report these only as a flavour or an ingredient, so their data gives a wrong price. */
+const NOT_PRICED = new Set('Ядки|Бадеми|Лешници|Орехи|Фъстъци|Торта|Мед|Стафиди|Памук'.toLowerCase().split('|'))
+export const hasUsualPrice = (p: Product) => !NOT_PRICED.has(p.title.toLowerCase())
+export const groupOf = (p: Product) => GROUPS.find((g) => (p.category ? g.categories.includes(p.category) : g.basics.includes(p.title)))
+export const aisleOf = (p: Product): Aisle => groupOf(p)?.aisle ?? 'other'
 
 /** "Billa" or "Kaufland, Lidl"; empty when every store has it. */
 export const onlyIn = (chains: string[]) =>

@@ -8,6 +8,7 @@ import { SavedStepper } from '@/components/Stepper'
 import { Bar, Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { onlyIn } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
+import { UNITS, convert, costOf, readNumber, showAmount, showMoney, showNumber, totalOf, type Unit } from '@/lib/units'
 import { AISLES, type Aisle, type ShoppingItem, type ShoppingList } from '@/lib/types'
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -16,6 +17,9 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
   const { data, edit, remove, say } = useStore()
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(item.qty)
+  const [amount, setAmount] = useState(showNumber(item.amount))
+  const [unit, setUnit] = useState<Unit>(item.unit)
+  const [price, setPrice] = useState(item.price === null ? '' : showNumber(item.price))
   const [aisle, setAisle] = useState<Aisle>(item.aisle)
   const [list, setList] = useState<string | null>(item.list_id)
   const save = async () => {
@@ -24,13 +28,28 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       say('Напиши какво да се купи.')
       return false
     }
-    return edit('shopping', item.id, { name: cap(clean), qty: qty.trim(), aisle, list_id: list })
+    const much = readNumber(amount)
+    const cost = price.trim() ? readNumber(price) : null
+    if (much === null || (price.trim() && cost === null)) {
+      say(much === null ? 'Провери количеството.' : 'Провери цената.')
+      return false
+    }
+    return edit('shopping', item.id, { amount: much, unit, price: cost, name: cap(clean), qty: qty.trim(), aisle, list_id: list })
+  }
+  const pickUnit = (next: Unit) => {
+    setAmount(showNumber(convert(readNumber(amount) ?? UNITS[unit].first, unit, next)))
+    // The price is for a piece, a kilogram or a litre, so it can't move from one to another.
+    if (UNITS[next].per !== UNITS[unit].per) setPrice(item.price !== null && UNITS[next].per === UNITS[item.unit].per ? showNumber(item.price) : '')
+    setUnit(next)
   }
   return (
     <Sheet title="Продукт" onClose={onClose}>
       <SheetForm save={save} remove={() => remove('shopping', item.id)}>
         <Field label="Продукт" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-        <Field label="Бележка" placeholder="например 1 кг или зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
+        <Field label="Количество" inputMode="decimal" maxLength={9} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Chips label="Мярка" options={(Object.keys(UNITS) as Unit[]).map((value) => ({ value, label: UNITS[value].name }))} value={unit} onPick={pickUnit} />
+        <Field label={`Цена за 1 ${UNITS[UNITS[unit].per].short} в евро`} inputMode="decimal" placeholder="не е нужна" maxLength={9} value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Field label="Бележка" placeholder="например по-зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
         <Chips label="Къде в магазина" options={(Object.keys(AISLES) as Aisle[]).map((value) => ({ value, label: AISLES[value] }))} value={aisle} onPick={setAisle} />
         {data.shopping_lists.length > 0 && (
           <Chips label="Списък" options={[{ value: null as string | null, label: 'Пазар' }, ...data.shopping_lists.map((l) => ({ value: l.id, label: l.name }))]} value={list} onPick={setList} />
@@ -112,9 +131,11 @@ function Shopping() {
   const items = data.shopping.filter((s) => !s.bought_at && s.list_id === listId)
   const toBuy = items.filter((s) => !s.in_cart)
   const inCart = items.filter((s) => s.in_cart)
+  const total = totalOf(items)
+  const unknown = items.filter((s) => s.price === null).length
 
-  const setCount = async (s: ShoppingItem, count: number) => {
-    if (count) return edit('shopping', s.id, { count })
+  const setAmount = async (s: ShoppingItem, amount: number) => {
+    if (amount) return edit('shopping', s.id, { amount })
     const row: Partial<ShoppingItem> = { ...s }
     delete row.id
     const ok = await remove('shopping', s.id)
@@ -129,6 +150,7 @@ function Shopping() {
 
   const row = (s: ShoppingItem) => {
     const only = onlyIn(s.chains)
+    const cost = costOf(s)
     return (
       <li key={s.id} className="flex min-h-[60px] items-center gap-1">
         <button aria-label={`${s.in_cart ? 'Извади от количката' : 'В количката'}: ${s.name}`} aria-pressed={s.in_cart} onClick={() => void edit('shopping', s.id, { in_cart: !s.in_cart })} className="press grid size-12 shrink-0 place-items-center">
@@ -138,9 +160,9 @@ function Shopping() {
         </button>
         <button onClick={() => setSheet(s)} className="press min-h-14 min-w-0 flex-1 py-1.5 pr-1 text-left">
           <span className={`block font-extrabold break-words ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>{s.name}{only && <span className={s.in_cart ? '' : 'text-coral-ink'}> – {only}</span>}</span>
-          {s.qty && <span className="block text-[15px] leading-5 break-words text-soft">{s.qty}</span>}
+          <span className="block text-[15px] leading-5 break-words text-soft">{[s.qty, cost === null ? 'без цена' : showMoney(cost)].filter(Boolean).join(', ')}</span>
         </button>
-        {s.in_cart ? <span className="px-3 font-black text-soft">{s.count}</span> : <SavedStepper name={s.name} count={s.count} save={(n) => setCount(s, n)} />}
+        {s.in_cart ? <span className="px-3 font-black whitespace-nowrap text-soft">{showAmount(s.amount, s.unit)}</span> : <SavedStepper name={s.name} amount={s.amount} unit={s.unit} save={(n) => setAmount(s, n)} />}
       </li>
     )
   }
@@ -167,10 +189,18 @@ function Shopping() {
           </div>
 
           {items.length > 0 ? (
-            <div className="mx-1 mt-4 flex items-center gap-3">
-              <Bar value={inCart.length / items.length} color="#1d9a70" />
-              <span className="text-[15px] font-extrabold">{inCart.length} от {items.length}</span>
-            </div>
+            <section aria-label="Обща цена" className="mt-3 rounded-[24px] bg-honey-tint px-4 py-3.5">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="font-extrabold">Общо около</span>
+                <span className="text-[26px] leading-8 font-black tabular-nums">{total > 0 ? showMoney(total) : 'няма цени'}</span>
+              </p>
+              {totalOf(inCart) > 0 && <p className="flex justify-between gap-3 text-[15px] leading-6 text-honey-ink"><span>В количката</span><span className="font-extrabold tabular-nums">{showMoney(totalOf(inCart))}</span></p>}
+              {unknown > 0 && <p className="text-[15px] leading-5 text-honey-ink">{unknown === 1 ? '1 продукт е без цена.' : `${unknown} продукта са без цена.`} Докосни името, за да я добавиш.</p>}
+              <div className="mt-2.5 flex items-center gap-3">
+                <Bar value={inCart.length / items.length} color="#1d9a70" />
+                <span className="text-[15px] font-extrabold">{inCart.length} от {items.length}</span>
+              </div>
+            </section>
           ) : (
             <p className="mx-1 mt-4 text-soft">Списъкът е празен. Избери от продуктите отдолу или напиши нещо в търсачката.</p>
           )}
@@ -200,7 +230,7 @@ function Shopping() {
       <div ref={catalog} onPointerDownCapture={() => { tapped.current = true }}>
         <Products key={listId} listId={listId} q={q} />
       </div>
-      {(searching || deep) && <ToList count={items.length} onClick={toList} />}
+      {(searching || deep) && <ToList count={items.length} total={total} onClick={toList} />}
       {sheet === 'new-list' && <ListSheet onOpen={open} onClose={() => setSheet(null)} />}
       {sheet === 'list' && list && <ListSheet list={list} onOpen={open} onClose={() => setSheet(null)} />}
       {sheet && typeof sheet === 'object' && <ItemSheet item={sheet} onClose={() => setSheet(null)} />}

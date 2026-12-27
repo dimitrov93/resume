@@ -25,3 +25,8 @@ test('search ignores punctuation, reads Cyrillic brands and puts the best match 
   const p = (title: string) => ({ key: title, title, chains: [], price: null, category: 1 })
   assert.deepEqual(rank([p('Бисквити с мляко'), p('Млякото'), p('Мляко Верея')], ['мляко']).map((x) => x.title), ['Мляко Верея', 'Бисквити с мляко', 'Млякото'])
 })
+
+test('keeps the size apart from the price per kilogram', () => {
+  assert.equal(tidy('Ориз бисерен 1 кг', 'kaufland'), 'Ориз бисерен 1 кг')
+  assert.equal(tidy('Домати кг', 'kaufland'), 'Домати на кг')
+})
