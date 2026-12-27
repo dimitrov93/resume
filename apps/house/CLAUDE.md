@@ -1,6 +1,7 @@
 # House app rules
 
 - Next.js App Router, client-rendered. All data goes through `src/lib/store.tsx`, which loads it, listens for realtime changes and does the writes.
+- Login is optional for now: without a session the store uses `src/lib/local.ts` (localStorage, files in IndexedDB). Both modes share one `Actions` interface, so a new action needs both. Never open the database to the `anon` role instead.
 - Supabase row level security is the only access control. A new table needs `household_id`, a policy and a line in the realtime publication; see `supabase/migrations`.
 - The service role key is used only inside the `join` edge function.
 - UI copy is Bulgarian, short and informal. Phone first: 44px touch targets, sheets from the bottom, safe-area insets.

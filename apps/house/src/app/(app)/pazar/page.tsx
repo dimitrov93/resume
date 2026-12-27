@@ -5,7 +5,6 @@ import { Icon } from '@/components/Icon'
 import { AddButton, Bar, Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { guessAisle } from '@/lib/guess'
 import { useStore } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
 import { AISLES, type Aisle, type ShoppingItem } from '@/lib/types'
 
 const TINT: Record<Aisle, string> = { produce: 'bg-coral-tint', fridge: 'bg-leaf-tint', pantry: 'bg-honey-tint', home: 'bg-sky-tint', other: 'bg-white' }
@@ -38,7 +37,7 @@ function ItemSheet({ item, onClose }: { item?: ShoppingItem; onClose: () => void
 }
 
 export default function ShoppingPage() {
-  const { data, add, edit, reload, say } = useStore()
+  const { data, add, edit, editMany, say } = useStore()
   const [sheet, setSheet] = useState<ShoppingItem | 'new' | null>(null)
   const [editing, setEditing] = useState(false)
   const items = data.shopping.filter((s) => !s.bought_at)
@@ -52,11 +51,8 @@ export default function ShoppingPage() {
 
   const finish = async () => {
     const ids = inCart.map((s) => s.id)
-    const setBought = (bought_at: string | null) => supabase.from('shopping').update({ bought_at }).in('id', ids)
-    const { error } = await setBought(new Date().toISOString())
-    await reload('shopping')
-    if (error) return say('Не се записа. Провери връзката и опитай пак.')
-    say('Купеното е прибрано.', () => void setBought(null).then(() => reload('shopping')))
+    if (!(await editMany('shopping', ids, { bought_at: new Date().toISOString() }))) return
+    say('Купеното е прибрано.', () => void editMany('shopping', ids, { bought_at: null }))
   }
 
   return (

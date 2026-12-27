@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { AddButton, Field, Sheet, SheetForm } from '@/components/ui'
@@ -13,7 +14,7 @@ type ShelfId = Shelf | 'documents'
 const SHELVES: Record<ShelfId, { label: string; icon: IconName; tint: string; empty: string; hint: string }> = {
   sizes: { label: 'Размери и кодове', icon: 'ruler', tint: 'bg-honey-tint text-honey-ink', empty: 'Код на боята, филтри, крушки: всичко, което се забравя в магазина.', hint: 'например боя в коридора' },
   people: { label: 'Майстори', icon: 'phone', tint: 'bg-leaf-tint text-leaf-ink', empty: 'Запишете кой за какво се търси, с телефон.', hint: 'например водопроводчик' },
-  documents: { label: 'Документи', icon: 'file', tint: 'bg-sky-tint text-sky-ink', empty: 'Снимайте или качете PDF. Виждате го само вие двамата.', hint: 'например застраховка' },
+  documents: { label: 'Документи', icon: 'file', tint: 'bg-sky-tint text-sky-ink', empty: 'Снимайте или качете PDF. После го отваряте оттук.', hint: 'например застраховка' },
   readings: { label: 'Показания', icon: 'bolt', tint: 'bg-coral-tint text-coral-ink', empty: 'Вода и ток по дати.', hint: 'например вода' },
 }
 
@@ -44,7 +45,7 @@ function NoteSheet({ shelf, note, onClose }: { shelf: Shelf; note?: Note; onClos
 }
 
 function DocSheet({ doc, onClose }: { doc?: Doc; onClose: () => void }) {
-  const { data, add, edit, remove, say } = useStore()
+  const { add, edit, remove, putDocument, dropDocument, say } = useStore()
   const [title, setTitle] = useState(doc?.title ?? '')
   const [expires, setExpires] = useState(doc?.expires_on ?? '')
   const [file, setFile] = useState<File | null>(null)
@@ -65,22 +66,20 @@ function DocSheet({ doc, onClose }: { doc?: Doc; onClose: () => void }) {
     try {
       const small = await shrink(file)
       const type = small.type || 'application/pdf'
-      const path = `${data.members[0].household_id}/${crypto.randomUUID()}.${type.split('/')[1].replace('jpeg', 'jpg')}`
-      const { error } = await supabase.storage.from('documents').upload(path, small, { contentType: type })
-      if (error) {
+      const path = await putDocument(small, type)
+      if (!path) {
         say('Файлът не се качи. Трябва да е PDF или снимка до 20 MB.')
         return false
       }
       const id = await add('documents', { ...row, path, mime: type, size: small.size })
-      if (!id) await supabase.storage.from('documents').remove([path])
+      if (!id) await dropDocument(path)
       return !!id
     } finally {
       setSending(false)
     }
   }
   const drop = async () => {
-    const { error } = await supabase.storage.from('documents').remove([doc!.path])
-    if (error) {
+    if (!(await dropDocument(doc!.path))) {
       say('Не се изтри. Провери връзката и опитай пак.')
       return false
     }
@@ -104,7 +103,7 @@ function DocSheet({ doc, onClose }: { doc?: Doc; onClose: () => void }) {
 }
 
 export default function HouseholdPage() {
-  const { data, say } = useStore()
+  const { data, local, documentUrl, say } = useStore()
   const [shelf, setShelf] = useState<ShelfId>('documents')
   const [q, setQ] = useState('')
   const [sheet, setSheet] = useState<'new' | { note: Note } | { doc: Doc } | null>(null)
@@ -119,13 +118,13 @@ export default function HouseholdPage() {
   const openDoc = async (doc: Doc) => {
     // Opened before the request, because phones block windows opened after a wait.
     const tab = window.open('', '_blank')
-    const { data: link, error } = await supabase.storage.from('documents').createSignedUrl(doc.path, 300)
-    if (error) {
+    const url = await documentUrl(doc.path)
+    if (!url) {
       tab?.close()
       return say('Документът не се отвори. Провери връзката.')
     }
-    if (tab) tab.location.href = link.signedUrl
-    else window.location.assign(link.signedUrl)
+    if (tab) tab.location.href = url
+    else window.location.assign(url)
   }
 
   return (
@@ -167,7 +166,13 @@ export default function HouseholdPage() {
       ) : (
         <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
       )}
-      <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
+      {local ? (
+        <p className="mx-1 mt-8 text-[15px] leading-5 text-soft">
+          Записаното е само на това устройство. <Link href="/vlez" className="font-extrabold text-pine underline underline-offset-4">Влез с профил</Link>, за да е общо.
+        </p>
+      ) : (
+        <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
+      )}
 
       {!find && <AddButton label={`Добави: ${SHELVES[shelf].label}`} onClick={() => setSheet('new')} />}
       {sheet === 'new' && (shelf === 'documents' ? <DocSheet onClose={close} /> : <NoteSheet shelf={shelf} onClose={close} />)}
