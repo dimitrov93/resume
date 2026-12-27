@@ -1,0 +1,132 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { CHAINS, GROUPS, aisleOf, basicKey, basicsOf, latin, onlyIn, rank, searchWords, type Chain, type Product } from '@/lib/catalog'
+import { shortDate } from '@/lib/dates'
+import { guessAisle } from '@/lib/guess'
+import { supabase } from '@/lib/supabase'
+import { useCounts } from '@/lib/useCounts'
+import { Icon } from './Icon'
+import { Stepper } from './Stepper'
+import { Segmented } from './ui'
+
+const PAGE = 60
+type Result = { for: string; items: Product[]; failed: boolean }
+
+/** Products of one group, or of all groups when there are words to search for. */
+function useProducts(groupId: string, chain: Chain | 'all', search: string): Result | null {
+  const id = [search ? '' : groupId, chain, search].join('|')
+  const [result, setResult] = useState<Result | null>(null)
+  useEffect(() => {
+    let stale = false
+    const timer = setTimeout(async () => {
+      let query = supabase.from('products').select('key, title, chains, price, category, seen_on')
+      // The key is in Latin letters, so "милка" also finds "Milka".
+      if (search) for (const w of search.split(' ')) query = query.or(`title.ilike.%${w}%,key.ilike.%${latin(w)}%`)
+      else query = query.in('category', GROUPS.find((g) => g.id === groupId)!.categories)
+      if (chain !== 'all') query = query.contains('chains', [chain])
+      const { data, error } = await query.order('title').limit(1000)
+      if (stale) return
+      const items = (data ?? []) as Product[]
+      setResult({ for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error })
+    }, search ? 250 : 0)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [id, groupId, chain, search])
+  return result?.for === id ? result : null
+}
+
+export function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Icon name="search" size={22} weight={2.6} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-soft" />
+      <input type="text" enterKeyHint="search" autoComplete="off" autoCorrect="off" aria-label="Търси продукт" value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} placeholder="Търси продукт" className="field pr-13! pl-12!" />
+      {value && (
+        <button aria-label="Изчисти търсенето" onClick={() => onChange('')} className="press absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center text-soft"><Icon name="close" size={20} weight={3} /></button>
+      )}
+    </div>
+  )
+}
+
+/** Stays at the top while the page scrolls. */
+export const SearchBar = ({ children }: { children: React.ReactNode }) => (
+  <div className="sticky top-0 z-20 -mx-[18px] flex items-center gap-3 bg-ground px-[18px] pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5">{children}</div>
+)
+
+export function Products({ listId, q, groupId = GROUPS[0].id, children }: { listId: string | null; q: string; groupId?: string; children?: React.ReactNode }) {
+  const [chain, setChain] = useState<Chain | 'all'>('all')
+  const [more, setMore] = useState({ for: '', pages: 1 })
+  const { countOf, setCount } = useCounts(listId)
+  const words = searchWords(q)
+  const search = words.join(' ')
+  const result = useProducts(groupId, chain, search)
+
+  const view = [groupId, chain, search].join('|')
+  const shown = PAGE * (more.for === view ? more.pages : 1)
+  const basics = search ? rank(GROUPS.flatMap(basicsOf).filter((p) => words.every((w) => p.title.toLowerCase().includes(w))), words) : basicsOf(GROUPS.find((g) => g.id === groupId)!)
+  const typed = q.trim().replace(/\s+/g, ' ').slice(0, 120)
+  const own: Product = { key: basicKey(typed), title: typed.charAt(0).toUpperCase() + typed.slice(1), chains: [], price: null, category: 0 }
+  const showOwn = search && !basics.some((p) => p.key === own.key)
+  const date = result?.items.map((p) => p.seen_on ?? '').sort().at(-1)
+
+  const row = (p: Product, note?: string) => {
+    const only = onlyIn(p.chains)
+    return (
+      <li key={p.key} className="flex min-h-[60px] items-center gap-3 py-1.5">
+        <span className="min-w-0 flex-1">
+          <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
+          {p.price !== null && <span className="block text-[15px] leading-5 text-soft">{p.chains.length > 1 ? 'от ' : ''}{p.price.toFixed(2).replace('.', ',')} €</span>}
+          {note && <span className="block text-[15px] leading-5 text-soft">{note}</span>}
+        </span>
+        <Stepper name={p.title} count={countOf(p.key)} onChange={(n) => setCount(p, n, note ? guessAisle(p.title) : aisleOf(p))} />
+      </li>
+    )
+  }
+
+  return (
+    <>
+      <div className="mt-3">
+        <Segmented
+          label="Магазин"
+          options={[{ value: 'all' as Chain | 'all', label: 'Всички' }, ...(Object.keys(CHAINS) as Chain[]).map((value) => ({ value, label: CHAINS[value] }))]}
+          value={chain}
+          onPick={setChain}
+        />
+      </div>
+      {children}
+      {(basics.length > 0 || showOwn) && (
+        <section>
+          <h2 className="mx-1 mt-5 mb-2">Без марка</h2>
+          <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">
+            {basics.map((p) => row(p))}
+            {showOwn && row(own, 'Както го написа')}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2 className="mx-1 mt-5 mb-2">С марка{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === 1000 && '+'}</span>}</h2>
+        {!result ? (
+          <div role="status" aria-label="Зарежда се" className="h-40 rounded-[24px] bg-white/70" />
+        ) : result.items.length ? (
+          <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">{result.items.slice(0, shown).map((p) => row(p))}</ul>
+        ) : (
+          <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : 'Няма такъв продукт в данните на магазините.'}</p>
+        )}
+        {result && result.items.length > shown && (
+          <button onClick={() => setMore({ for: view, pages: shown / PAGE + 1 })} className="press mt-3 h-12 w-full rounded-2xl bg-mist font-extrabold text-pine">Покажи още</button>
+        )}
+      </section>
+      <p className="mx-1 mt-5 pb-16 text-[14px] leading-5 text-soft">
+        Продукти и цени: Комисия за защита на потребителите, „Колко струва“{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
+      </p>
+    </>
+  )
+}
+
+/** The yellow button above the tabs. */
+export const TO_LIST = 'press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]'
+export const ToList = ({ children }: { children: React.ReactNode }) => (
+  <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>{children}</div>
+)

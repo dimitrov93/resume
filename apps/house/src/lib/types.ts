@@ -23,7 +23,12 @@ export type ShoppingItem = {
   aisle: Aisle
   in_cart: boolean
   bought_at: string | null
+  list_id: string | null
+  count: number
+  product_key: string | null
+  chains: string[]
 }
+export type ShoppingList = { id: string; name: string }
 export type Car = {
   id: string
   name: string
@@ -55,6 +60,7 @@ export type Tables = {
   members: Member
   tasks: Task
   shopping: ShoppingItem
+  shopping_lists: ShoppingList
   cars: Car
   car_log: CarLog
   notes: Note
