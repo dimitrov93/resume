@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addMonths, daysUntil, doneLabel, dueLabel, inDays, isToday, readDay } from './dates.ts'
+import { daysUntil, doneLabel, dueLabel, inDays, isToday, readDay } from './dates.ts'
 import { guessAisle, guessList } from './guess.ts'
-import { addRow, removeRow, setTaskDone, starter } from './local.ts'
 
 const today = '2026-12-27' // Sunday
 
@@ -34,25 +33,6 @@ test('guesses where things go', () => {
   assert.equal(guessAisle('Кисело мляко'), 'fridge')
   assert.equal(guessAisle('Домати'), 'produce')
   assert.equal(guessAisle('Подарък'), 'other')
-})
-
-test('adds months without spilling into the next one', () => {
-  assert.equal(addMonths('2026-12-27', 6), '2027-06-27')
-  assert.equal(addMonths('2027-01-31', 1), '2027-02-28')
-})
-
-test('a repeating task creates the next one, and undo removes it', () => {
-  const { data, id } = addRow(starter(), 'tasks', { title: 'Филтър', list: 'house', due: '2026-12-20', repeat: 'half' })
-  const done = setTaskDone(data, id, true, today)
-  assert.deepEqual(done.tasks.map((t) => [t.due, !!t.done_at, t.last_done]), [['2026-12-20', true, null], ['2027-06-27', false, today]])
-  const undone = setTaskDone(done, id, false, today)
-  assert.deepEqual(undone.tasks.map((t) => [t.due, !!t.done_at]), [['2026-12-20', false]])
-})
-
-test('removing a car removes its history', () => {
-  const base = starter()
-  const { data } = addRow(base, 'car_log', { car_id: base.cars[0].id, what: 'Масло' })
-  assert.equal(removeRow(data, 'cars', base.cars[0].id).car_log.length, 0)
 })
 
 test('done times use the local day, not the UTC one', () => {

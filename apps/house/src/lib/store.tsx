@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { addDays, todayIso } from './dates'
-import { addRow, arrange, dropFile, editRows, getFile, putFile, readLocal, removeRow, setTaskDone, writeLocal, type Data, type Row } from './local'
+import { editRows, type Data, type Row } from './rows'
 import type { TableName } from './types'
 
 type Toast = { id: number; text: string; undo?: () => void }
@@ -23,8 +23,6 @@ type Actions = {
 type Store = Actions & {
   data: Data
   me: string
-  /** No account: everything stays in this browser. */
-  local: boolean
   say: (text: string, undo?: () => void) => void
   toast: Toast | null
   refresh: () => Promise<void>
@@ -33,7 +31,6 @@ type Store = Actions & {
 const EMPTY: Data = { members: [], tasks: [], shopping: [], cars: [], car_log: [], notes: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
-const FULL = 'Не се записа. Паметта на браузъра е пълна или е забранена.'
 
 const fileName = (type: string) => `${crypto.randomUUID()}.${type.split('/')[1].replace('jpeg', 'jpg')}`
 
@@ -74,59 +71,6 @@ function useToast() {
     return () => clearTimeout(timer)
   }, [toast])
   return { toast, say }
-}
-
-export function LocalStoreProvider({ children }: { children: React.ReactNode }) {
-  // Rendered only after the session check in the browser, so localStorage is available.
-  const [data, setData] = useState<Data>(readLocal)
-  const { toast, say } = useToast()
-
-  useEffect(() => {
-    const onStorage = () => setData(readLocal())
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
-
-  const actions = useMemo<Actions>(() => {
-    // Always starts from what is saved, so an undo that fires later does not bring back old data.
-    const commit = (change: (old: Data) => Data) => {
-      const next = change(readLocal())
-      if (!writeLocal(next)) {
-        say(FULL)
-        return false
-      }
-      setData(next)
-      return true
-    }
-    const editMany: Actions['editMany'] = async (table, ids, patch) => commit((old) => editRows(old, table, ids, patch))
-    return {
-      add: async (table, row) => {
-        let id = ''
-        const ok = commit((old) => {
-          const made = addRow(old, table, row)
-          id = made.id
-          return made.data
-        })
-        return ok ? id : null
-      },
-      edit: (table, id, patch) => editMany(table, [id], patch),
-      editMany,
-      remove: async (table, id) => commit((old) => removeRow(old, table, id)),
-      setDone: async (id, done) => void commit((old) => setTaskDone(old, id, done)),
-      putDocument: async (file, type) => {
-        const path = fileName(type)
-        return putFile(path, file).then(() => path, () => null)
-      },
-      documentUrl: async (path) => {
-        const file = await getFile(path).catch(() => undefined)
-        return file ? URL.createObjectURL(file) : null
-      },
-      dropDocument: (path) => dropFile(path).then(() => true, () => false),
-    }
-  }, [say])
-
-  const shown = useMemo(() => arrange(data), [data])
-  return <Context.Provider value={{ ...actions, data: shown, me: 'me', local: true, say, toast, refresh: async () => setData(readLocal()) }}>{children}</Context.Provider>
 }
 
 export function StoreProvider({ session, children }: { session: Session; children: React.ReactNode }) {
@@ -237,5 +181,5 @@ export function StoreProvider({ session, children }: { session: Session; childre
       </main>
     )
   }
-  return <Context.Provider value={{ ...actions, data, me: session.user.id, local: false, say, toast, refresh: reloadAll }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ...actions, data, me: session.user.id, say, toast, refresh: reloadAll }}>{children}</Context.Provider>
 }

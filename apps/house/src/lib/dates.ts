@@ -16,16 +16,6 @@ export function addDays(iso: string, days: number) {
   return toIso(d)
 }
 
-/** The 31st lands on the last day of a shorter month, as in Postgres. */
-export function addMonths(iso: string, months: number) {
-  const d = parse(iso)
-  const day = d.getDate()
-  d.setDate(1)
-  d.setMonth(d.getMonth() + months)
-  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
-  return toIso(d)
-}
-
 export const daysUntil = (iso: string, today = todayIso()) =>
   Math.round((parse(iso).getTime() - parse(today).getTime()) / 864e5)
 

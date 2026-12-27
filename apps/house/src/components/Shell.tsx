@@ -4,8 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { LocalStoreProvider, StoreProvider, useStore } from '@/lib/store'
-import { isLocalMode, setLocalMode } from '@/lib/local'
+import { StoreProvider, useStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
 import { Icon, type IconName } from './Icon'
 
@@ -34,20 +33,20 @@ function Toast() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname()
   const router = useRouter()
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [session, setSession] = useState<Session | null>(null)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (next) setLocalMode(false)
-      else if (!isLocalMode()) return router.replace('/vlez')
+      if (!next) router.replace('/vlez')
       // Keep the same object while the user is the same, so a token refresh does not remount the app.
       setSession((old) => (old && next && old.user.id === next.user.id ? old : next))
     })
     return () => data.subscription.unsubscribe()
   }, [router])
 
-  const app = (
-    <>
+  if (!session) return null
+  return (
+    <StoreProvider key={session.user.id} session={session}>
       {children}
       <Toast />
       <nav aria-label="Основно меню" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -63,15 +62,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
-    </>
-  )
-
-  // "Продължи без профил" keeps the data in this browser.
-  if (session === undefined) return null
-  if (session === null) return <LocalStoreProvider>{app}</LocalStoreProvider>
-  return (
-    <StoreProvider key={session.user.id} session={session}>
-      {app}
     </StoreProvider>
   )
 }

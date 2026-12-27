@@ -1,18 +1,39 @@
-import { LOCAL_KEY, getFile, readLocal, starter } from './local'
+import type { Data } from './rows'
 import { supabase } from './supabase'
 import type { Member } from './types'
 
+/** Earlier versions worked without an account and kept everything in the browser under this key. */
+const LOCAL_KEY = 'house-local-v1'
+const SAMPLE_CARS = ['Кола 1', 'Кола 2']
+
 const strip = <T extends object>(row: T, ...keys: string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k)))
+
+const isUntouched = (car: Data['cars'][number]) =>
+  SAMPLE_CARS.includes(car.name) &&
+  !(car.info || car.km || car.oil_due_km || car.vignette_due || car.insurance_due || car.inspection_due || car.tires || car.oil_spec || car.spare_tires)
+
+function getFile(path: string): Promise<Blob | undefined> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('house-files', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('files')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const request = open.result.transaction('files').objectStore('files').get(path)
+      request.onsuccess = () => resolve(request.result as Blob | undefined)
+      request.onerror = () => reject(request.error)
+    }
+  })
+}
 
 /** What was written on this device without an account, minus the untouched sample cars and finished tasks. */
 function pending() {
-  const data = readLocal()
-  const blank = starter().cars.map((c) => JSON.stringify(strip(c, 'id')))
+  const empty = { tasks: [], shopping: [], cars: [], car_log: [], notes: [], documents: [] }
+  const data = { ...empty, ...(JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '{}') as Partial<Data>) }
   const logged = new Set(data.car_log.map((l) => l.car_id))
   return {
     tasks: data.tasks.filter((t) => !t.done_at),
     shopping: data.shopping,
-    cars: data.cars.filter((c) => logged.has(c.id) || !blank.includes(JSON.stringify(strip(c, 'id')))),
+    cars: data.cars.filter((c) => logged.has(c.id) || !isUntouched(c)),
     car_log: data.car_log,
     notes: data.notes,
     documents: data.documents,
@@ -21,11 +42,10 @@ function pending() {
 
 export function countPending() {
   try {
-    if (!localStorage.getItem(LOCAL_KEY)) return 0
+    return Object.values(pending()).reduce((sum, rows) => sum + rows.length, 0)
   } catch {
     return 0
   }
-  return Object.values(pending()).reduce((sum, rows) => sum + rows.length, 0)
 }
 
 /** Ids stay the same and existing rows are skipped, so a retry after a dropped connection adds nothing twice. */

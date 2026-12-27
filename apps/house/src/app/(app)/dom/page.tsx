@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { People } from '@/components/People'
@@ -104,7 +103,7 @@ function DocSheet({ doc, onClose }: { doc?: Doc; onClose: () => void }) {
 }
 
 export default function HouseholdPage() {
-  const { data, local, documentUrl, say } = useStore()
+  const { data, documentUrl, say } = useStore()
   const [shelf, setShelf] = useState<ShelfId>('documents')
   const [q, setQ] = useState('')
   const [sheet, setSheet] = useState<'new' | { note: Note } | { doc: Doc } | null>(null)
@@ -167,14 +166,8 @@ export default function HouseholdPage() {
       ) : (
         <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
       )}
-      {!local && !find && <People />}
-      {local ? (
-        <p className="mx-1 mt-8 text-[15px] leading-5 text-soft">
-          Записаното е само на това устройство. <Link href="/vlez" className="font-extrabold text-pine underline underline-offset-4">Влез с профил</Link>, за да е общо.
-        </p>
-      ) : (
-        <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
-      )}
+      {!find && <People />}
+      <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
 
       {!find && <AddButton label={`Добави: ${SHELVES[shelf].label}`} onClick={() => setSheet('new')} />}
       {sheet === 'new' && (shelf === 'documents' ? <DocSheet onClose={close} /> : <NoteSheet shelf={shelf} onClose={close} />)}
