@@ -61,7 +61,8 @@ export function priceFor(p: Sold, unit: Unit) {
 
 /** A usual price for a plain product: the middle price of the store products that have all its words. */
 export function usualPrice(name: string, unit: Unit, products: Sold[]) {
-  const stems = name.toLowerCase().split(' ').map((w) => (w.length > 4 ? w.slice(0, -1) : w))
+  // The stores call it "маслиново масло".
+  const stems = (/^зехтин$/i.test(name) ? 'маслиново масло' : name.toLowerCase()).split(' ').map((w) => (w.length > 4 ? w.slice(0, -1) : w))
   const prices = products
     .filter((p) => {
       // "Chocolate with almonds" is not the price of almonds.

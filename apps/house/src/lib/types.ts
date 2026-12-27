@@ -33,7 +33,8 @@ export type Item = {
 }
 export type ShoppingItem = Item & { in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
 export type RecipeItem = Item & { recipe_id: string }
-export type Recipe = { id: string; name: string; servings: number; notes: string }
+export type Recipe = { id: string; name: string; servings: number; notes: string; meal: Meal | null }
+export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 /** One finished shopping. */
 export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null }
 export type ShoppingList = { id: string; name: string }
@@ -82,6 +83,7 @@ export type Tables = {
 export type TableName = keyof Tables
 
 export const LISTS: Record<ListId, string> = { house: 'Къща', home: 'Домакинство', cars: 'Коли' }
+export const MEALS: Record<Meal, string> = { breakfast: 'Закуска', lunch: 'Обяд', snack: 'Следобедна', dinner: 'Вечеря' }
 export const REPEATS: Record<Repeat, string> = {
   week: 'Седмица',
   month: 'Месец',
