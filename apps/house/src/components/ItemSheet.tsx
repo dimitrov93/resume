@@ -17,7 +17,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
   const table = 'recipe_id' in item ? 'recipe_items' : 'shopping'
   const { data, edit, remove, say } = useStore()
   const { learn } = useProductSettings()
-  const reprice = useReprice('shopping')
+  const reprice = useReprice()
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(item.qty)
   const [amount, setAmount] = useState(showNumber(item.amount))
