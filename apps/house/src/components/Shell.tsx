@@ -52,7 +52,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Основно меню" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto grid h-[76px] max-w-[520px] grid-cols-5 px-2 pt-2">
           {TABS.map((t) => {
-            const on = path === t.href
+            const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
             return (
               <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
                 <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}><Icon name={t.icon} /></span>
