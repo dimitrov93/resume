@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
+import { Install } from '@/components/Install'
 import { People } from '@/components/People'
 import { AddButton, Field, Sheet, SheetForm } from '@/components/ui'
 import { inDays, shortDate, todayIso } from '@/lib/dates'
@@ -167,6 +168,7 @@ export default function HouseholdPage() {
         <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
       )}
       {!find && <People />}
+      {!find && <Install />}
       <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
 
       {!find && <AddButton label={`Добави: ${SHELVES[shelf].label}`} onClick={() => setSheet('new')} />}
