@@ -41,7 +41,7 @@ const NAMES = Object.keys(EMPTY) as TableName[]
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
   shopping: { qty: '', aisle: 'other', in_cart: false, bought_at: null, list_id: null, amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
   shopping_trips: {},
-  recipes: { notes: '' },
+  recipes: { notes: '', meal: null },
   recipe_items: { qty: '', aisle: 'other', amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
   shopping_lists: {},
   product_settings: { price: null },
