@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { StoreProvider, useStore } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
+import { hasSavedSession, supabase } from '@/lib/supabase'
 import { Icon, type IconName } from './Icon'
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
@@ -34,16 +34,39 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname()
   const router = useRouter()
   const [session, setSession] = useState<Session | null>(null)
+  const [offline, setOffline] = useState(false)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      // With a weak signal the saved sign-in can't be renewed yet. That is not a reason to ask for Google again.
+      const waiting = !next && hasSavedSession()
+      setOffline(waiting)
+      if (waiting) return
       if (!next) router.replace('/vlez')
       // Keep the same object while the user is the same, so a token refresh does not remount the app.
       setSession((old) => (old && next && old.user.id === next.user.id ? old : next))
     })
     return () => data.subscription.unsubscribe()
   }, [router])
+  useEffect(() => {
+    if (!offline) return
+    const again = () => window.location.reload()
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [offline])
+  useEffect(() => {
+    // Asks the browser not to clear the saved sign-in when space runs low.
+    if (session) void navigator.storage?.persist?.().catch(() => false)
+  }, [session])
 
+  if (!session && offline)
+    return (
+      <main className="page">
+        <h1>Вкъщи</h1>
+        <p className="mt-4 mb-4">Няма връзка. Входът ти е запазен, пробвай пак след малко.</p>
+        <button className="main-btn" onClick={() => window.location.reload()}>Опитай пак</button>
+      </main>
+    )
   if (!session) return null
   return (
     <StoreProvider key={session.user.id} session={session}>

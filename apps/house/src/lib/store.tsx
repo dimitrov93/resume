@@ -28,7 +28,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], cars: [], car_log: [], notes: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], cars: [], car_log: [], notes: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
 
@@ -42,6 +42,7 @@ function query(table: TableName) {
     case 'shopping':
       return all.or(`bought_at.is.null,bought_at.gte.${addDays(todayIso(), -120)}`).order('created_at')
     case 'shopping_lists':
+    case 'product_settings':
       return all.order('created_at')
     case 'cars':
       return all.order('position')

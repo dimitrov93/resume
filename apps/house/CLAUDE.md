@@ -5,6 +5,7 @@
 - Google is the only way in. `src/lib/transfer.ts` only brings along data that older versions kept in the browser.
 - Supabase row level security is the only access control. A new table needs `household_id`, a policy and a line in the realtime publication; see `supabase/migrations`.
 - The product catalog (`store_products`, view `products`) comes from kolkostruva.bg/opendata through the `sync-products` function, every night. Store name cleanup and matching is in its `names.ts`; everyday products without a brand are in `src/lib/catalog.ts`.
+- A unit or price set by hand is kept per household in `product_settings` and wins over the store data (`useProductSettings`).
 - UI copy is Bulgarian, short and informal. Phone first: 44px touch targets, sheets from the bottom, safe-area insets.
 - Colors are tokens in `src/app/globals.css`. Text contrast stays at 4.5:1 or better.
 - Dates are `YYYY-MM-DD` strings; use the helpers in `src/lib/dates.ts`, not `new Date(iso)`.

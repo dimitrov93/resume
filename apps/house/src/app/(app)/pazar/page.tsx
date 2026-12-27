@@ -5,9 +5,11 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Products, SearchBar, SearchField, ToList } from '@/components/Products'
 import { SavedStepper } from '@/components/Stepper'
+import { PriceField, UnitChips } from '@/components/UnitPrice'
 import { Bar, Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { onlyIn } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
+import { useProductSettings } from '@/lib/useProductSettings'
 import { UNITS, convert, costOf, readNumber, showAmount, showMoney, showNumber, totalOf, type Unit } from '@/lib/units'
 import { AISLES, type Aisle, type ShoppingItem, type ShoppingList } from '@/lib/types'
 
@@ -15,6 +17,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void }) {
   const { data, edit, remove, say } = useStore()
+  const { learn } = useProductSettings()
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(item.qty)
   const [amount, setAmount] = useState(showNumber(item.amount))
@@ -34,6 +37,7 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       say(much === null ? 'Провери количеството.' : 'Провери цената.')
       return false
     }
+    if (!(await learn(item, unit, cost))) return false
     return edit('shopping', item.id, { amount: much, unit, price: cost, name: cap(clean), qty: qty.trim(), aisle, list_id: list })
   }
   const pickUnit = (next: Unit) => {
@@ -47,8 +51,8 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
       <SheetForm save={save} remove={() => remove('shopping', item.id)}>
         <Field label="Продукт" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Количество" inputMode="decimal" maxLength={9} value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Chips label="Мярка" options={(Object.keys(UNITS) as Unit[]).map((value) => ({ value, label: UNITS[value].name }))} value={unit} onPick={pickUnit} />
-        <Field label={`Цена за 1 ${UNITS[UNITS[unit].per].short} в евро`} inputMode="decimal" placeholder="не е нужна" maxLength={9} value={price} onChange={(e) => setPrice(e.target.value)} />
+        <UnitChips value={unit} onPick={pickUnit} />
+        <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
         <Field label="Бележка" placeholder="например по-зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
         <Chips label="Къде в магазина" options={(Object.keys(AISLES) as Aisle[]).map((value) => ({ value, label: AISLES[value] }))} value={aisle} onPick={setAisle} />
         {data.shopping_lists.length > 0 && (
@@ -160,7 +164,7 @@ function Shopping() {
         </button>
         <button onClick={() => setSheet(s)} className="press min-h-14 min-w-0 flex-1 py-1.5 pr-1 text-left">
           <span className={`block font-extrabold break-words ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>{s.name}{only && <span className={s.in_cart ? '' : 'text-coral-ink'}> – {only}</span>}</span>
-          <span className="block text-[15px] leading-5 break-words text-soft">{[s.qty, cost === null ? 'без цена' : showMoney(cost)].filter(Boolean).join(', ')}</span>
+          <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft"><span className="min-w-0 break-words">{[s.qty, cost === null ? 'без цена' : showMoney(cost)].filter(Boolean).join(', ')}</span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
         {s.in_cart ? <span className="px-3 font-black whitespace-nowrap text-soft">{showAmount(s.amount, s.unit)}</span> : <SavedStepper name={s.name} amount={s.amount} unit={s.unit} save={(n) => setAmount(s, n)} />}
       </li>
