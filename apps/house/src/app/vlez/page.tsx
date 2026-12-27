@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Field } from '@/components/ui'
@@ -72,8 +73,9 @@ export default function SignInPage() {
           router.replace('/')
         }}
       >
-        Продължи без профил, само на това устройство
+        Продължи без профил, само тук
       </button>
+      <Link href="/poveritelnost" className="mt-2 flex h-11 items-center justify-center text-[15px] text-soft underline underline-offset-4">Поверителност</Link>
     </main>
   )
 }
