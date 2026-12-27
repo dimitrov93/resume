@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { OWN, sourceLine } from '@/lib/source'
 import { useStore } from '@/lib/store'
 import { AISLES, type Aisle, type RecipeItem, type ShoppingItem } from '@/lib/types'
 import { UNITS, convert, readNumber, showNumber, type Unit } from '@/lib/units'
@@ -22,6 +23,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
   const [price, setPrice] = useState(item.price === null ? '' : showNumber(item.price))
   const [aisle, setAisle] = useState<Aisle>(item.aisle)
   const [list, setList] = useState<string | null>('list_id' in item ? item.list_id : null)
+  const unchanged = (cost: number | null) => cost === item.price && UNITS[unit].per === UNITS[item.unit].per
   const save = async () => {
     const clean = name.trim()
     if (!clean) {
@@ -36,7 +38,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
     }
     const inRecipe = table === 'recipe_items'
     if (!inRecipe && !(await learn(item, unit, cost))) return false
-    return edit(table, item.id, { amount: much, unit, price: cost, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list }) })
+    return edit(table, item.id, { amount: much, unit, price: cost, price_from: cost === null ? null : unchanged(cost) ? (item.price_from ?? null) : OWN, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list }) })
   }
   const pickUnit = (next: Unit) => {
     setAmount(showNumber(convert(readNumber(amount) ?? UNITS[unit].first, unit, next)))
@@ -51,6 +53,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
         <Field label="Количество" inputMode="decimal" maxLength={9} value={amount} onChange={(e) => setAmount(e.target.value)} />
         <UnitChips value={unit} onPick={pickUnit} />
         <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
+        {item.price !== null && unchanged(readNumber(price)) && item.price_from && <p className="-mt-1 text-[15px] leading-5 text-soft">{sourceLine(item.price_from)}</p>}
         <Field label="Бележка" placeholder="например по-зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
         <Chips label="Къде в магазина" options={(Object.keys(AISLES) as Aisle[]).map((value) => ({ value, label: AISLES[value] }))} value={aisle} onPick={setAisle} />
         {table === 'shopping' && data.shopping_lists.length > 0 && (

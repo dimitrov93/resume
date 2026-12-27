@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import type { Product } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
+import { sourceLine } from '@/lib/source'
+import type { Found } from '@/lib/storePrice'
 import { UNITS, readNumber, showNumber, showPrice, type Unit } from '@/lib/units'
 import { useProductSettings } from '@/lib/useProductSettings'
 import { Chips, Field, Sheet, SheetForm } from './ui'
@@ -14,8 +16,9 @@ export const PriceField = ({ unit, ...input }: { unit: Unit } & React.InputHTMLA
   <Field label={`Цена за 1 ${UNITS[UNITS[unit].per].short} в евро`} inputMode="decimal" placeholder="не е нужна" maxLength={9} {...input} />
 )
 
-/** Changes how a product is sold and its price. `unit` and `price` are what the stores say. */
-export function ProductSheet({ product, unit: storeUnit, price: storePrice, onClose }: { product: Product; unit: Unit; price: number | null; onClose: () => void }) {
+/** Changes how a product is sold and its price. `unit` and `found` are what the stores say. */
+export function ProductSheet({ product, unit: storeUnit, found, onClose }: { product: Product; unit: Unit; found: Found | null; onClose: () => void }) {
+  const storePrice = found?.price ?? null
   const { say } = useStore()
   const { settle, change, forget } = useProductSettings()
   const now = settle(product.key, storeUnit, storePrice)
@@ -38,7 +41,7 @@ export function ProductSheet({ product, unit: storeUnit, price: storePrice, onCl
     const fromStore = UNITS[unit].per === UNITS[storeUnit].per ? storePrice : null
     // The same price as the store's is not a choice; leave it to change with the store.
     const own = typed === fromStore ? null : typed
-    return change(product.key, unit, own, typed ?? fromStore)
+    return change(product.key, unit, own, fromStore === null ? null : found)
   }
   return (
     <Sheet title="Мярка и цена" onClose={onClose}>
@@ -46,10 +49,10 @@ export function ProductSheet({ product, unit: storeUnit, price: storePrice, onCl
         <p className="font-extrabold break-words">{product.title}</p>
         <UnitChips value={unit} onPick={pick} />
         <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
-        <p className="text-[15px] leading-5 text-soft">Помни се и за следващия път, и за двамата.{storePrice !== null && ` От магазините: ${showPrice(storePrice, storeUnit)}.`}</p>
+        <p className="text-[15px] leading-5 text-soft">Помни се и за следващия път, и за двамата.{found && ` Без твоя цена е ${showPrice(found.price, storeUnit)}. ${sourceLine(found.price_from)}`}</p>
       </SheetForm>
       {now.isOwn && (
-        <button className="press mt-2 h-11 w-full font-extrabold text-pine" onClick={(e) => { const dialog = e.currentTarget.closest('dialog'); void forget(product.key, storeUnit, storePrice).then((ok) => ok && dialog?.close()) }}>
+        <button className="press mt-2 h-11 w-full font-extrabold text-pine" onClick={(e) => { const dialog = e.currentTarget.closest('dialog'); void forget(product.key, storeUnit, found).then((ok) => ok && dialog?.close()) }}>
           Върни както е в магазините
         </button>
       )}
