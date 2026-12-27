@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Products, SearchBar, SearchField, ToList } from '@/components/Products'
-import { SavedStepper } from '@/components/Stepper'
+import { Stepper } from '@/components/Stepper'
 import { PriceField, UnitChips } from '@/components/UnitPrice'
 import { Bar, Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { onlyIn } from '@/lib/catalog'
@@ -93,7 +93,7 @@ function ListSheet({ list, onOpen, onClose }: { list?: ShoppingList; onOpen: (id
 }
 
 function Shopping() {
-  const { data, add, edit, editMany, remove, say } = useStore()
+  const { data, add, edit, editMany, editSoon, remove, say } = useStore()
   const { switchUnit } = useProductSettings()
   const router = useRouter()
   const listParam = useSearchParams().get('list')
@@ -111,12 +111,12 @@ function Shopping() {
 
   // The products are below the list, so adding one makes the list longer. Keep the product under the finger.
   useLayoutEffect(() => {
-    const now = catalog.current!.offsetTop
-    if (tapped.current && top.current !== null && now !== top.current) window.scrollBy(0, now - top.current)
+    const now = catalog.current?.offsetTop ?? null
+    if (tapped.current && top.current !== null && now !== null && now !== top.current) window.scrollBy(0, now - top.current)
     top.current = now
   })
   useEffect(() => {
-    const onScroll = () => setDeep(catalog.current!.getBoundingClientRect().top < window.innerHeight * 0.35)
+    const onScroll = () => setDeep(!!catalog.current && catalog.current.getBoundingClientRect().top < window.innerHeight * 0.35)
     const other = (e: PointerEvent) => { if (!catalog.current?.contains(e.target as Node)) tapped.current = false }
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('pointerdown', other)
@@ -131,46 +131,109 @@ function Shopping() {
     window.scrollTo({ top: 0, behavior: searching ? 'instant' : 'smooth' })
   }
 
-  const open = (id: string | null) => router.replace(id ? `/pazar?list=${id}` : '/pazar', { scroll: false })
+  // Null = not chosen: carry on shopping when something is already in the cart.
+  const [mode, setMode] = useState<boolean | null>(null)
+  const open = (id: string | null) => {
+    setMode(null)
+    router.replace(id ? `/pazar?list=${id}` : '/pazar', { scroll: false })
+  }
   const left = (id: string | null) => data.shopping.filter((s) => !s.bought_at && !s.in_cart && s.list_id === id).length
   const items = data.shopping.filter((s) => !s.bought_at && s.list_id === listId)
   const toBuy = items.filter((s) => !s.in_cart)
   const inCart = items.filter((s) => s.in_cart)
   const total = totalOf(items)
+  const shopping = items.length > 0 && (mode ?? inCart.length > 0)
+  const pickMode = (next: boolean) => {
+    tapped.current = false
+    setMode(next)
+    setQ('')
+    window.scrollTo(0, 0)
+  }
   const unknown = items.filter((s) => s.price === null).length
 
-  const setAmount = async (s: ShoppingItem, amount: number) => {
-    if (amount) return edit('shopping', s.id, { amount })
+  const setAmount = (s: ShoppingItem, amount: number) => {
+    if (amount) return editSoon('shopping', s.id, { amount })
     const row: Partial<ShoppingItem> = { ...s }
     delete row.id
-    const ok = await remove('shopping', s.id)
-    if (ok) say(`Махнато: ${s.name}`, () => void add('shopping', row))
-    return ok
+    void remove('shopping', s.id)
+    say(`Махнато: ${s.name}`, () => void add('shopping', row))
   }
   const finish = async () => {
     const ids = inCart.map((s) => s.id)
+    setMode(null)
+    window.scrollTo(0, 0)
     if (!(await editMany('shopping', ids, { bought_at: new Date().toISOString() }))) return
     say('Купеното е прибрано.', () => void editMany('shopping', ids, { bought_at: null }))
   }
 
-  const row = (s: ShoppingItem) => {
+  const store = (s: ShoppingItem) => {
     const only = onlyIn(s.chains)
+    return only && <span className={s.in_cart ? '' : 'text-coral-ink'}> – {only}</span>
+  }
+  const byAisle = (rows: ShoppingItem[], show: (s: ShoppingItem) => React.ReactNode) =>
+    (Object.keys(AISLES) as Aisle[]).map((aisle) => {
+      const group = rows.filter((s) => s.aisle === aisle)
+      return group.length > 0 && (
+        <div key={aisle}>
+          <h3 className="px-4 pt-3 text-[15px] leading-5 font-extrabold text-soft">{AISLES[aisle]}</h3>
+          <ul>{group.map(show)}</ul>
+        </div>
+      )
+    })
+
+  /** At home: what and how much. */
+  const planRow = (s: ShoppingItem) => {
     const cost = costOf(s)
     return (
-      <li key={s.id} className="flex min-h-[60px] items-center gap-1">
-        <button aria-label={`${s.in_cart ? 'Извади от количката' : 'В количката'}: ${s.name}`} aria-pressed={s.in_cart} onClick={() => void edit('shopping', s.id, { in_cart: !s.in_cart })} className="press grid size-12 shrink-0 place-items-center">
-          <span className={`grid size-[30px] place-items-center rounded-[11px] border-[2.5px] ${s.in_cart ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge bg-white'}`}>
-            {s.in_cart && <Icon name="check" size={20} weight={3.4} className="pop" />}
-          </span>
-        </button>
-        <button onClick={() => setSheet(s)} className="press min-h-14 min-w-0 flex-1 py-1.5 pr-1 text-left">
-          <span className={`block font-extrabold break-words ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>{s.name}{only && <span className={s.in_cart ? '' : 'text-coral-ink'}> – {only}</span>}</span>
+      <li key={s.id} className="flex min-h-[60px] items-center gap-2 pr-2.5 pl-4">
+        <button onClick={() => setSheet(s)} className="press min-h-14 min-w-0 flex-1 py-1.5 text-left">
+          <span className={`block font-extrabold break-words ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>{s.name}{store(s)}</span>
           <span className="flex items-center gap-1.5 text-[15px] leading-5 text-soft"><span className="min-w-0 break-words">{[s.qty, cost === null ? 'без цена' : showMoney(cost)].filter(Boolean).join(', ')}</span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
-        {s.in_cart ? <span className="px-3 font-black whitespace-nowrap text-soft">{showAmount(s.amount, s.unit)}</span> : <SavedStepper name={s.name} amount={s.amount} unit={s.unit} save={(n) => setAmount(s, n)} saveUnit={(u) => switchUnit(keyOfItem(s), s.name, u)} />}
+        {s.in_cart ? <span className="px-2 text-[15px] font-extrabold text-leaf-ink">Взето</span> : <Stepper name={s.name} amount={s.amount} unit={s.unit} onChange={(n) => setAmount(s, n)} onUnit={(u) => void switchUnit(keyOfItem(s), s.name, u)} />}
       </li>
     )
   }
+  /** In the store: one big target per product. */
+  const shopRow = (s: ShoppingItem) => (
+    <li key={s.id}>
+      <button aria-pressed={s.in_cart} onClick={() => void edit('shopping', s.id, { in_cart: !s.in_cart })} className="press flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-full border-[2.5px] ${s.in_cart ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge'}`}>{s.in_cart && <Icon name="check" size={20} weight={3.4} className="pop" />}</span>
+        <span className={`min-w-0 flex-1 ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>
+          <span className="block text-[18px] leading-6 font-extrabold break-words">{s.name}{store(s)}</span>
+          {s.qty && <span className="block text-[15px] leading-5 break-words text-soft">{s.qty}</span>}
+        </span>
+        <span className={`shrink-0 text-[17px] font-black whitespace-nowrap ${s.in_cart ? 'text-soft' : ''}`}>{showAmount(s.amount, s.unit)}</span>
+      </button>
+    </li>
+  )
+
+  if (shopping)
+    return (
+      <main className="page">
+        <p className="mx-1 text-[15px] leading-5 font-bold text-soft">Пазаруване</p>
+        <h1 className="mx-1 truncate">{list?.name ?? 'Пазар'}</h1>
+        <div className="mx-1 mt-3 flex items-center gap-3">
+          <Bar value={inCart.length / items.length} color="#1d9a70" />
+          <span className="font-extrabold">{inCart.length} от {items.length}</span>
+        </div>
+        {total > 0 && <p className="mx-1 mt-1.5 flex justify-between gap-3 text-soft"><span>В количката {showMoney(totalOf(inCart))}</span><span>Общо около {showMoney(total)}</span></p>}
+
+        {toBuy.length > 0 ? (
+          <section aria-label="За купуване" className="mt-4 rounded-[24px] bg-white pb-1.5">{byAisle(toBuy, shopRow)}</section>
+        ) : (
+          <p className="mt-4 rounded-[24px] bg-leaf-tint p-4 text-[18px] font-extrabold text-leaf-ink">Всичко е взето.</p>
+        )}
+        {inCart.length > 0 && (
+          <section>
+            <h2 className="mx-1 mt-5 mb-2">Взети</h2>
+            <ul className="rounded-[24px] border-2 border-line py-1">{inCart.map(shopRow)}</ul>
+            <button onClick={() => void finish()} className="main-btn mt-4">Приключи пазаруването</button>
+          </section>
+        )}
+        <button onClick={() => pickMode(false)} className="press mt-3 h-13 w-full rounded-[18px] bg-mist font-extrabold text-pine">Добави още продукти</button>
+      </main>
+    )
 
   return (
     <main className="page pt-0! [overflow-anchor:none]">
@@ -194,39 +257,16 @@ function Shopping() {
           </div>
 
           {items.length > 0 ? (
-            <section aria-label="Обща цена" className="mt-3 rounded-[24px] bg-honey-tint px-4 py-3.5">
-              <p className="flex items-baseline justify-between gap-3">
-                <span className="font-extrabold">Общо около</span>
-                <span className="text-[26px] leading-8 font-black tabular-nums">{total > 0 ? showMoney(total) : 'няма цени'}</span>
-              </p>
-              {totalOf(inCart) > 0 && <p className="flex justify-between gap-3 text-[15px] leading-6 text-honey-ink"><span>В количката</span><span className="font-extrabold tabular-nums">{showMoney(totalOf(inCart))}</span></p>}
-              {unknown > 0 && <p className="text-[15px] leading-5 text-honey-ink">{unknown === 1 ? '1 продукт е без цена.' : `${unknown} продукта са без цена.`} Докосни името, за да я добавиш.</p>}
-              <div className="mt-2.5 flex items-center gap-3">
-                <Bar value={inCart.length / items.length} color="#1d9a70" />
-                <span className="text-[15px] font-extrabold">{inCart.length} от {items.length}</span>
+            <section aria-label="Избрани продукти" className="mt-3 overflow-hidden rounded-[24px] border-[3px] border-pine bg-white">
+              <div className="bg-pine px-4 pt-2 pb-3 text-white">
+                <h2 className="flex items-baseline justify-between gap-3"><span>Избрани <span className="opacity-75">{items.length}</span></span><span className="text-[24px] leading-8 font-black tabular-nums">{total > 0 ? showMoney(total) : 'няма цени'}</span></h2>
+                {unknown > 0 && <p className="text-[15px] leading-5 opacity-85">{unknown === 1 ? '1 продукт е без цена' : `${unknown} продукта са без цена`}. Докосни името, за да я добавиш.</p>}
               </div>
+              {byAisle(items, planRow)}
+              <div className="p-2.5 pt-2"><button onClick={() => pickMode(true)} className="press flex h-13 w-full items-center justify-center gap-2 rounded-[16px] bg-sun text-[17px] font-black"><Icon name="basket" size={22} />{inCart.length ? `Продължи пазаруването (${inCart.length} от ${items.length})` : 'Започни пазаруването'}</button></div>
             </section>
           ) : (
             <p className="mx-1 mt-4 text-soft">Списъкът е празен. Избери от продуктите отдолу или напиши нещо в търсачката.</p>
-          )}
-
-          {(Object.keys(AISLES) as Aisle[]).map((aisle) => {
-            const group = toBuy.filter((s) => s.aisle === aisle)
-            if (!group.length) return null
-            return (
-              <section key={aisle}>
-                <h2 className="mx-1 mt-5 mb-2">{AISLES[aisle]}</h2>
-                <ul className="rounded-[24px] bg-white py-1 pr-2.5 pl-1.5">{group.map(row)}</ul>
-              </section>
-            )
-          })}
-
-          {inCart.length > 0 && (
-            <section className="mt-5 rounded-[24px] border-2 border-line p-1.5">
-              <h2 className="flex h-11 items-center gap-2 px-2 text-[17px]! text-leaf-ink"><Icon name="check" size={22} weight={3} />В количката</h2>
-              <ul>{inCart.map(row)}</ul>
-              <button onClick={() => void finish()} className="press mt-1.5 h-13 w-full rounded-[18px] bg-pine text-[17px] font-extrabold text-white">Приключи пазаруването</button>
-            </section>
           )}
 
           <h2 className="mx-1 mt-8 text-[24px]!">Продукти от магазините</h2>
