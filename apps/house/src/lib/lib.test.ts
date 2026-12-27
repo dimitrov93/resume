@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addMonths, daysUntil, dueLabel, inDays, readDay } from './dates.ts'
+import { addMonths, daysUntil, doneLabel, dueLabel, inDays, isToday, readDay } from './dates.ts'
 import { guessAisle, guessList } from './guess.ts'
 import { addRow, removeRow, setTaskDone, starter } from './local.ts'
 
@@ -53,4 +53,11 @@ test('removing a car removes its history', () => {
   const base = starter()
   const { data } = addRow(base, 'car_log', { car_id: base.cars[0].id, what: 'Масло' })
   assert.equal(removeRow(data, 'cars', base.cars[0].id).car_log.length, 0)
+})
+
+test('done times use the local day, not the UTC one', () => {
+  const at = new Date(2026, 11, 27, 0, 30).toISOString()
+  assert.equal(isToday(at, today), true)
+  assert.equal(doneLabel(at, today), 'Свършена в 0:30')
+  assert.equal(doneLabel(new Date(2026, 11, 26, 20, 0).toISOString(), today), 'Свършена вчера')
 })
