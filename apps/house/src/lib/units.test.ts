@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { convert, costOf, less, more, readNumber, showAmount, showPrice, totalOf, unitOfTitle, usualPrice } from './units.ts'
+import { convert, costOf, less, more, priceFor, readNumber, scale, showAmount, showPrice, totalOf, unitOfTitle, usualPrice } from './units.ts'
 
 test('loose products are sold by weight, packages by piece', () => {
   for (const [title, category] of [['Домати на кг', 54], ['Домати червени', 54], ['КФМ Филе Елена Резерва, кг, вак. МР', 27], ['Ципура чистена прясна кг Турция', 30], ['Свински врат с кост', 21]] as const) assert.equal(unitOfTitle(title, category), 'kg', title)
@@ -36,4 +36,23 @@ test('a plain product takes the middle store price in its unit', () => {
   assert.equal(usualPrice('Домати', 'kg', [p('Домати на кг', 54, 2), p('Домати червени', 54, 3), p('Домати на клонка на кг', 54, 4), p('Краставици на кг', 58, 9)]), 3)
   assert.equal(usualPrice('Кайма', 'kg', [p('Кайма смес 500 г', 25, 4)]), 8)
   assert.equal(usualPrice('Сол', 'pc', [p('Солети 40 г', 1, 1)]), null)
+})
+
+test('a package gives a price per kilogram for recipes', () => {
+  assert.equal(priceFor({ title: 'Ориз бисерен 500 г', category: 33, price: 1 }, 'g'), 2)
+  assert.equal(priceFor({ title: 'Прясно мляко 1 л', category: 6, price: 1.5 }, 'ml'), 1.5)
+  assert.equal(priceFor({ title: 'Прясно мляко 1 л', category: 6, price: 1.5 }, 'g'), null)
+})
+
+test('portions change the amount to something that can be bought', () => {
+  assert.equal(scale(3, 'pc', 1.5), 5)
+  assert.equal(scale(2, 'pc', 0.5), 1)
+  assert.equal(scale(500, 'g', 1.5), 750)
+  assert.equal(scale(1, 'kg', 1.25), 1.25)
+  assert.equal(scale(0.5, 'pc', 1), 0.5)
+})
+
+test('eggs have a price for one egg', () => {
+  const box = (title: string, price: number) => ({ title, category: 31, price })
+  assert.equal(usualPrice('Яйца', 'pc', [box('Яйца M10 подово отглеждане', 3), box('Мизия Кокоши яйца М6 броя', 1.8), box('Пресни яйца 30 бр.', 6)]), 0.3)
 })

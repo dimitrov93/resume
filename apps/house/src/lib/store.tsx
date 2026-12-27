@@ -10,13 +10,16 @@ import type { TableName } from './types'
 type Toast = { id: number; text: string; undo?: () => void }
 
 type Actions = {
+  /** `row.id` is optional: pass one to use the new row before it is saved. */
   add: (table: TableName, row: Row) => Promise<string | null>
+  addMany: (table: TableName, rows: Row[]) => Promise<boolean>
   edit: (table: TableName, id: string, patch: Row) => Promise<boolean>
   /** Shows the change now and saves it when the taps stop, so five taps make one request. */
   editSoon: (table: TableName, id: string, patch: Row) => void
   /** Sends what editSoon is still holding. */
   saveNow: () => void
-  editMany: (table: TableName, ids: string[], patch: Row) => Promise<boolean>
+  /** `after`: the id of a new row that the patch points to and that has to be saved first. */
+  editMany: (table: TableName, ids: string[], patch: Row, after?: string) => Promise<boolean>
   remove: (table: TableName, id: string) => Promise<boolean>
   setDone: (id: string, done: boolean) => Promise<void>
   /** Saves a document file and returns its path, or null when it failed. */
@@ -32,11 +35,14 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], cars: [], car_log: [], notes: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], cars: [], car_log: [], notes: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
   shopping: { qty: '', aisle: 'other', in_cart: false, bought_at: null, list_id: null, amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
+  shopping_trips: {},
+  recipes: { notes: '' },
+  recipe_items: { qty: '', aisle: 'other', amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
   shopping_lists: {},
   product_settings: { price: null },
 }
@@ -50,7 +56,12 @@ function query(table: TableName) {
     case 'tasks':
       return all.or(`done_at.is.null,done_at.gte.${addDays(todayIso(), -1)}`).order('due', { nullsFirst: false }).order('created_at')
     case 'shopping':
-      return all.or(`bought_at.is.null,bought_at.gte.${addDays(todayIso(), -120)}`).order('created_at')
+      return all.is('bought_at', null).order('created_at')
+    case 'shopping_trips':
+      return all.order('finished_at', { ascending: false }).limit(300)
+    case 'recipes':
+      return all.order('name')
+    case 'recipe_items':
     case 'shopping_lists':
     case 'product_settings':
       return all.order('created_at')
@@ -167,8 +178,8 @@ export function StoreProvider({ session, children }: { session: Session; childre
       setOps((old) => [...old, ...made])
       return made
     }
-    const send = (table: TableName, made: Op[], request: () => PromiseLike<{ error: unknown }>) => {
-      const before = made.map((op) => queue.get(op.id))
+    const send = (table: TableName, made: Op[], request: () => PromiseLike<{ error: unknown }>, after = '') => {
+      const before = [...made.map((op) => op.id), after].map((id) => queue.get(id))
       const job = (async () => {
         await Promise.all(before)
         const { error } = await request()
@@ -182,9 +193,15 @@ export function StoreProvider({ session, children }: { session: Session; childre
       made.forEach((op) => queue.set(op.id, job))
       return job
     }
-    const editMany: Actions['editMany'] = (table, ids, patch) => {
+    const addMany: Actions['addMany'] = (table, rows) => {
+      const full = rows.map((row): Row & { id: string } => ({ id: crypto.randomUUID(), ...row }))
+      const defaults = SHOW_NEW[table]
+      const made = defaults ? show(full.map((row) => ({ table, id: row.id, kind: 'add', row: { ...defaults, ...row } }))) : []
+      return send(table, made, () => supabase.from(table).insert(full))
+    }
+    const editMany: Actions['editMany'] = (table, ids, patch, after) => {
       ids.forEach(flush)
-      return send(table, show(ids.map((id) => ({ table, id, kind: 'edit', row: patch }))), () => supabase.from(table).update(patch).in('id', ids))
+      return send(table, show(ids.map((id) => ({ table, id, kind: 'edit', row: patch }))), () => supabase.from(table).update(patch).in('id', ids), after)
     }
     const editSoon: Actions['editSoon'] = (table, id, patch) => {
       const old = waiting.get(id)
@@ -200,11 +217,10 @@ export function StoreProvider({ session, children }: { session: Session; childre
     const bucket = supabase.storage.from('documents')
     return {
       add: async (table, row) => {
-        const id = crypto.randomUUID()
-        const defaults = SHOW_NEW[table]
-        const made = defaults ? show([{ table, id, kind: 'add', row: { ...defaults, ...row } }]) : []
-        return (await send(table, made, () => supabase.from(table).insert({ ...row, id }))) ? id : null
+        const id = (row.id as string | undefined) ?? crypto.randomUUID()
+        return (await addMany(table, [{ ...row, id }])) ? id : null
       },
+      addMany,
       edit: (table, id, patch) => editMany(table, [id], patch),
       editMany,
       editSoon,

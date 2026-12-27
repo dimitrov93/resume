@@ -44,25 +44,43 @@ export function unitOfTitle(title: string, category: number): Unit {
   return loose && !SIZE.test(title) && !/мрежа|\d ?бр/i.test(title) ? 'kg' : 'pc'
 }
 
+export const EGGS = /^яйца$/i
+
+type Sold = { title: string; category: number; price: number | null }
+/** The price of a store product for 1 piece, 1 kg or 1 l: "Ориз 500 г" for 1 € is 2 € per kilogram. */
+export function priceFor(p: Sold, unit: Unit) {
+  const { per } = UNITS[unit]
+  if (p.price === null) return null
+  const sold = unitOfTitle(p.title, p.category)
+  if (UNITS[sold].per === per) return p.price
+  const size = per !== 'pc' && sold === 'pc' && !/\d ?[xх*] ?\d/i.test(p.title) && p.title.match(SIZE)
+  if (!size || /^(кг|kg|г|g)/i.test(size[2]) !== (per === 'kg')) return null
+  const n = Number(size[1].replace(',', '.')) / (/^(кг|kg|л|l)$/i.test(size[2]) ? 1 : 1000)
+  return n >= 0.05 ? Math.round((p.price / n) * 100) / 100 : null
+}
+
 /** A usual price for a plain product: the middle price of the store products that have all its words. */
-export function usualPrice(name: string, unit: Unit, products: { title: string; category: number; price: number | null }[]) {
-  const per = UNITS[unit].per
+export function usualPrice(name: string, unit: Unit, products: Sold[]) {
   const stems = name.toLowerCase().split(' ').map((w) => (w.length > 4 ? w.slice(0, -1) : w))
-  const prices = products.flatMap((p) => {
-    if (p.price === null) return []
-    // "Chocolate with almonds" is not the price of almonds.
-    const parts = p.title.toLowerCase().split(/ (?:с|със|и) |[&+]/)[0].split(/[^a-zа-я0-9]+/)
-    if (!stems.every((s) => parts.some((x) => (s.length > 3 ? x.startsWith(s) : x === s)))) return []
-    const sold = unitOfTitle(p.title, p.category)
-    if (UNITS[sold].per === per) return [p.price]
-    const size = per !== 'pc' && sold === 'pc' && !/\d ?[xх*] ?\d/i.test(p.title) && p.title.match(SIZE)
-    if (!size) return []
-    const big = /^(кг|kg|л|l)$/i.test(size[2])
-    if (/^(кг|kg|г|g)/i.test(size[2]) !== (per === 'kg')) return []
-    const n = Number(size[1].replace(',', '.')) / (big ? 1 : 1000)
-    return n >= 0.05 ? [p.price / n] : []
-  })
-  if (!prices.length) return null
-  prices.sort((a, b) => a - b)
-  return Math.round(prices[Math.floor((prices.length - 1) / 2)] * 100) / 100
+  const prices = products
+    .filter((p) => {
+      // "Chocolate with almonds" is not the price of almonds.
+      const parts = p.title.toLowerCase().split(/ (?:с|със|и) |[&+]/)[0].split(/[^a-zа-я0-9]+/)
+      return stems.every((s) => parts.some((x) => (s.length > 3 ? x.startsWith(s) : x === s)))
+    })
+    .map((p) => {
+      const price = priceFor(p, unit)
+      // Eggs are counted one by one, and the stores write the size of the box as "10 бр" or "M10".
+      return price !== null && EGGS.test(name) && unit === 'pc' ? Math.round((price / Number(p.title.match(/(?:^|\D)(6|10|12|15|20|30)(?!\d)/)?.[1] ?? 10)) * 100) / 100 : price
+    })
+    .filter((n) => n !== null)
+    .sort((a, b) => a - b)
+  return prices.length ? prices[Math.floor((prices.length - 1) / 2)] : null
+}
+
+/** An amount for more or fewer portions, in steps that can be bought or measured. */
+export function scale(amount: number, unit: Unit, factor: number) {
+  if (factor === 1) return amount
+  const n = amount * factor
+  return unit === 'pc' ? Math.max(1, Math.ceil(n - 0.01)) : unit === 'g' || unit === 'ml' ? Math.max(1, Math.round(n)) : Math.max(0.05, Math.round(n * 20) / 20)
 }

@@ -24,7 +24,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** Form in a sheet: blocks double submits and closes only when saving worked. */
-export function SheetForm({ save, remove, children }: { save: () => Promise<boolean>; remove?: () => Promise<boolean>; children: React.ReactNode }) {
+export function SheetForm({ save, remove, label = 'Запиши', children }: { save: () => Promise<boolean>; label?: string; remove?: () => Promise<boolean>; children: React.ReactNode }) {
   const busy = useRef(false)
   const run = (el: HTMLElement, job: () => Promise<boolean>) => {
     if (busy.current) return
@@ -42,7 +42,7 @@ export function SheetForm({ save, remove, children }: { save: () => Promise<bool
       }}
     >
       {children}
-      <button className="main-btn">Запиши</button>
+      <button className="main-btn">{label}</button>
       {remove && (
         <button
           type="button"
@@ -61,6 +61,15 @@ export function Field({ label, ...input }: { label: string } & React.InputHTMLAt
     <label className="grid min-w-0 gap-1.5">
       <span className="text-[15px] font-extrabold">{label}</span>
       <input autoComplete="off" {...input} className="field min-w-0" />
+    </label>
+  )
+}
+
+export function Area({ label, ...input }: { label: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <label className="grid min-w-0 gap-1.5">
+      <span className="text-[15px] font-extrabold">{label}</span>
+      <textarea rows={5} {...input} className="field h-auto! min-w-0 py-3" />
     </label>
   )
 }

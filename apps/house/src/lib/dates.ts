@@ -48,6 +48,17 @@ export function doneLabel(at: string, today = todayIso()) {
 }
 export const isToday = (at: string, today = todayIso()) => toIso(new Date(at)) === today
 
+/** "Неделя, 27 дек" for a finished shopping; `at` is a timestamp in UTC. */
+export function tripDay(at: string, today = todayIso()) {
+  const day = toIso(new Date(at))
+  if (day === today) return 'Днес'
+  return day === addDays(today, -1) ? 'Вчера' : `${cap(WEEKDAYS[parse(day).getDay()])}, ${shortDate(day, today)}`
+}
+export function monthName(at: string) {
+  const d = new Date(at)
+  return `${cap(d.toLocaleDateString('bg-BG', { month: 'long' }))} ${d.getFullYear()}`
+}
+
 export function inDays(iso: string, today = todayIso()) {
   const n = daysUntil(iso, today)
   if (n < 0) return 'изтекла'
