@@ -7,6 +7,7 @@ import type { Item } from '@/lib/types'
 import { scale, showAmount } from '@/lib/units'
 import { useAddToList } from '@/lib/useAddToList'
 import { Icon } from './Icon'
+import { Portions } from './Portions'
 import { Chips, Sheet, SheetForm } from './ui'
 
 const NEW = 'new'
@@ -42,11 +43,7 @@ export function AddToList({ name, items, servings, onClose }: { name: string; it
         {servings && (
           <div className="flex items-center justify-between gap-3">
             <span className="font-extrabold">За колко порции</span>
-            <span className="flex items-center rounded-2xl bg-pine text-white">
-              <button type="button" aria-label="По-малко порции" disabled={portions <= 1} onClick={() => setPortions(portions - 1)} className="press grid size-11 place-items-center disabled:opacity-40"><Icon name="minus" size={20} weight={3} /></button>
-              <span aria-live="polite" className="min-w-8 text-center font-black">{portions}</span>
-              <button type="button" aria-label="Повече порции" disabled={portions >= 99} onClick={() => setPortions(portions + 1)} className="press grid size-11 place-items-center disabled:opacity-40"><Icon name="plus" size={20} weight={3} /></button>
-            </span>
+            <Portions value={portions} onChange={setPortions} />
           </div>
         )}
         <div>
