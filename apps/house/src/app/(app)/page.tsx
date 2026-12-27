@@ -3,13 +3,15 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
+import { ShoppingLists, TaskLists } from '@/components/HomeLists'
+import { Install } from '@/components/Install'
 import { DoneTasks, TaskRow } from '@/components/TaskRow'
 import { TaskSheet } from '@/components/TaskSheet'
 import { TransferCard } from '@/components/TransferCard'
 import { AddButton, Bar } from '@/components/ui'
 import { daysUntil, inDays, isToday, longToday, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
-import type { ListId, Task } from '@/lib/types'
+import type { Task } from '@/lib/types'
 
 const UPCOMING = 3
 
@@ -22,7 +24,6 @@ export default function HomePage() {
   const later = open.filter((t) => !t.due || daysUntil(t.due) > 0)
   const done = data.tasks.filter((t) => t.done_at && isToday(t.done_at))
   const total = now.length + done.length
-  const count = (list: ListId) => open.filter((t) => t.list === list).length
 
   const soon = [
     ...data.cars.flatMap((c) => [
@@ -36,13 +37,6 @@ export default function HomePage() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 4)
 
-  const lists: { label: string; n: number; href: string; icon: IconName; tint: string }[] = [
-    { label: 'Къща', n: count('house'), href: '/zadachi?list=house', icon: 'home', tint: 'bg-sky-tint text-sky-ink' },
-    { label: 'Домакинство', n: count('home'), href: '/zadachi?list=home', icon: 'broom', tint: 'bg-leaf-tint text-leaf-ink' },
-    { label: 'Коли', n: count('cars'), href: '/zadachi?list=cars', icon: 'car', tint: 'bg-honey-tint text-honey-ink' },
-    { label: 'Пазар', n: data.shopping.filter((s) => !s.bought_at && !s.in_cart).length, href: '/pazar', icon: 'basket', tint: 'bg-coral-tint text-coral-ink' },
-  ]
-
   return (
     <main className="page">
       <header className="flex items-end justify-between">
@@ -54,6 +48,7 @@ export default function HomePage() {
       </header>
 
       <TransferCard />
+      <Install closable />
 
       <section className="mt-4 rounded-[24px] bg-white py-1.5 pr-3 pl-1.5">
         <div className="flex items-center gap-3 pt-2.5 pr-1 pb-1 pl-3">
@@ -73,6 +68,8 @@ export default function HomePage() {
       </section>
 
       <DoneTasks title="Свършени днес" tasks={done} onOpen={setSheet} />
+
+      <ShoppingLists />
 
       {later.length > 0 && (
         <section>
@@ -109,20 +106,7 @@ export default function HomePage() {
         </section>
       )}
 
-      <section>
-        <h2 className="mx-1 mt-5 mb-2">Списъци</h2>
-        <div className="grid grid-cols-2 gap-2.5">
-          {lists.map((l) => (
-            <Link key={l.label} href={l.href} aria-label={`${l.label}: ${l.n}`} className="press flex min-h-[92px] flex-col justify-between rounded-[24px] bg-white p-3">
-              <span className="flex items-center justify-between pr-1">
-                <span className={`grid size-10 place-items-center rounded-[14px] ${l.tint}`}><Icon name={l.icon} size={22} /></span>
-                <span className={`text-[24px] leading-7 font-black ${l.n ? 'text-ink' : 'text-soft/70'}`}>{l.n}</span>
-              </span>
-              <span className="pl-0.5 text-[16px] font-extrabold">{l.label}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <TaskLists />
       {sheet && <TaskSheet task={sheet === 'new' ? undefined : sheet} onClose={() => setSheet(null)} />}
     </main>
   )
