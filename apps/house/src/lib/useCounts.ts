@@ -1,9 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Product } from './catalog'
+import { basicKey, type Product } from './catalog'
 import { useStore } from './store'
-import type { Aisle } from './types'
+import type { Aisle, ShoppingItem } from './types'
+
+/** An item typed by hand counts as the plain product with that name. */
+const find = (items: ShoppingItem[], key: string, listId: string | null) =>
+  items.find((s) => (s.product_key ?? basicKey(s.name)) === key && !s.bought_at && s.list_id === listId)
 
 /**
  * How many of each product are on a list. Taps show at once; the last number is saved half a second later,
@@ -24,8 +28,7 @@ export function useCounts(listId: string | null) {
     return () => jobs.forEach((job) => { clearTimeout(job.timer); job.run() })
   }, [])
 
-  const rowOf = (data: typeof store.data, key: string) => data.shopping.find((s) => s.product_key === key && !s.bought_at && s.list_id === listId)
-  const countOf = (key: string) => draft[key] ?? rowOf(store.data, key)?.count ?? 0
+  const countOf = (key: string) => draft[key] ?? find(store.data.shopping, key, listId)?.count ?? 0
 
   const setCount = useCallback((product: Product, count: number, aisle: Aisle) => {
     const { key } = product
@@ -36,7 +39,7 @@ export function useCounts(listId: string | null) {
       // One at a time, so a quick add and remove can't pass each other.
       saving.current = saving.current.then(async () => {
         const { data, add, edit, remove } = latest.current
-        const row = data.shopping.find((s) => s.product_key === key && !s.bought_at && s.list_id === listId)
+        const row = find(data.shopping, key, listId)
         if (row && next) await edit('shopping', row.id, { count: next, in_cart: false })
         else if (row) await remove('shopping', row.id)
         else if (next) await add('shopping', { name: product.title, aisle, count: next, product_key: key, chains: product.chains.length === 3 ? [] : product.chains, list_id: listId })
