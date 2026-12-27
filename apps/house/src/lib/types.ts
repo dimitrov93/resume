@@ -4,7 +4,7 @@ export type Aisle = 'produce' | 'fridge' | 'pantry' | 'home' | 'other'
 export type Shelf = 'sizes' | 'people' | 'readings'
 export type Paint = 'light' | 'red' | 'blue' | 'dark' | 'amber'
 
-export type Member = { user_id: string; household_id: string; name: string }
+export type Member = { user_id: string; household_id: string; name: string; avatar_url: string }
 export type Task = {
   id: string
   title: string

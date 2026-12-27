@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
+import { People } from '@/components/People'
 import { AddButton, Field, Sheet, SheetForm } from '@/components/ui'
 import { inDays, shortDate, todayIso } from '@/lib/dates'
 import { shrink } from '@/lib/files'
@@ -166,6 +167,7 @@ export default function HouseholdPage() {
       ) : (
         <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
       )}
+      {!local && !find && <People />}
       {local ? (
         <p className="mx-1 mt-8 text-[15px] leading-5 text-soft">
           Записаното е само на това устройство. <Link href="/vlez" className="font-extrabold text-pine underline underline-offset-4">Влез с профил</Link>, за да е общо.

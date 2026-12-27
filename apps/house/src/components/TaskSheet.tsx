@@ -5,6 +5,7 @@ import { addDays, dueLabel, readDay, todayIso } from '@/lib/dates'
 import { guessList } from '@/lib/guess'
 import { useStore } from '@/lib/store'
 import { LISTS, REPEATS, type ListId, type Repeat, type Task } from '@/lib/types'
+import { Avatar } from './Avatar'
 import { Chips, Field, Sheet, SheetForm } from './ui'
 
 export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void }) {
@@ -52,7 +53,7 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
         <Chips
           label="Кой"
           options={[
-            ...[...data.members].sort((a) => (a.user_id === me ? -1 : 1)).map((m) => ({ value: m.user_id as string | null, label: m.user_id === me ? 'Аз' : m.name })),
+            ...[...data.members].sort((a) => (a.user_id === me ? -1 : 1)).map((m) => ({ value: m.user_id as string | null, label: m.user_id === me ? 'Аз' : m.name, icon: <Avatar member={m} size={26} /> })),
             { value: null, label: 'Заедно' },
           ]}
           value={assignee}

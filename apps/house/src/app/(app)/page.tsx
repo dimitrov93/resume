@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { DoneTasks, TaskRow } from '@/components/TaskRow'
 import { TaskSheet } from '@/components/TaskSheet'
+import { TransferCard } from '@/components/TransferCard'
 import { AddButton, Bar } from '@/components/ui'
 import { daysUntil, inDays, isToday, longToday, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
@@ -51,6 +52,8 @@ export default function HomePage() {
         </div>
         <AddButton label="Нова задача" floating={false} onClick={() => setSheet('new')} />
       </header>
+
+      <TransferCard />
 
       <section className="mt-4 rounded-[24px] bg-white py-1.5 pr-3 pl-1.5">
         <div className="flex items-center gap-3 pt-2.5 pr-1 pb-1 pl-3">

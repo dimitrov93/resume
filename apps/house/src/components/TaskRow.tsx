@@ -3,15 +3,14 @@
 import { daysUntil, doneLabel, dueLabel, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
+import { Assignee } from './Avatar'
 import { Icon } from './Icon'
 
 export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }) {
-  const { data, me, setDone, say } = useStore()
+  const { setDone, say } = useStore()
   const done = !!task.done_at
   const left = task.due ? daysUntil(task.due) : null
   const late = !done && left !== null && left < 0
-  const who = task.assignee === null ? 'заедно' : task.assignee === me ? 'аз' : (data.members.find((m) => m.user_id === task.assignee)?.name ?? '')
-  const tint = task.assignee === null ? 'bg-leaf-tint' : task.assignee === me ? 'bg-sky-tint' : 'bg-coral-tint'
   const details = done ? '' : [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
 
   const toggle = () => {
@@ -33,7 +32,7 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => 
             {details && `. ${details}`}
           </span>
         </span>
-        <span className={`max-w-[96px] shrink-0 truncate rounded-xl px-2.5 py-1 text-[14px] leading-[18px] font-extrabold ${done ? 'text-soft' : tint}`}>{who}</span>
+        <span className={done ? 'opacity-60' : ''}><Assignee id={task.assignee} /></span>
       </button>
     </li>
   )
