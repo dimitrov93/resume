@@ -150,14 +150,17 @@ end $$;
 revoke all on function public.set_task_done(uuid, boolean) from public, anon;
 grant execute on function public.set_task_done(uuid, boolean) to authenticated;
 
--- Only the "join" function can create accounts: claiming an invite allows one email, once.
-create table private.allowed_emails (email text primary key);
+-- Only the "join" function can create accounts: claiming an invite allows one email for a minute.
+create table private.allowed_emails (
+  email text primary key,
+  until timestamptz not null
+);
 
 create function private.require_invite() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  delete from private.allowed_emails where email = lower(new.email);
+  update private.allowed_emails set until = now() where email = lower(new.email) and until > now();
   if not found then
     raise exception 'Sign-up is by invitation only';
   end if;
@@ -176,14 +179,15 @@ begin
     where i.code_hash = hash and i.used_at is null and i.expires_at > now()
     returning i.household_id, i.user_id;
   if found then
-    insert into private.allowed_emails values (lower(for_email)) on conflict do nothing;
+    insert into private.allowed_emails (email, until) values (lower(for_email), now() + interval '1 minute')
+    on conflict (email) do update set until = excluded.until;
   end if;
 end $$;
 create function public.release_invite(hash text, for_email text) returns void
 language sql security definer set search_path = ''
 as $$
   update private.invites set used_at = null where code_hash = hash;
-  delete from private.allowed_emails where email = lower(for_email);
+  update private.allowed_emails set until = now() where email = lower(for_email);
 $$;
 revoke all on function public.claim_invite(text, text), public.release_invite(text, text) from public, anon, authenticated;
 grant execute on function public.claim_invite(text, text), public.release_invite(text, text) to service_role;
