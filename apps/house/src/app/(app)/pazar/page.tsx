@@ -6,6 +6,7 @@ import { ByAisle, Chosen, ChosenRow, StoreName } from '@/components/Chosen'
 import { Icon } from '@/components/Icon'
 import { ItemSheet } from '@/components/ItemSheet'
 import { PazarTabs } from '@/components/PazarTabs'
+import { PricesLink } from '@/components/PricesLink'
 import { Products, SearchBar, SearchField, ToList } from '@/components/Products'
 import { Compare } from '@/components/Compare'
 import { Bar, Field, Segmented, Sheet, SheetForm } from '@/components/ui'
@@ -178,6 +179,7 @@ function Shopping() {
             <p className="mx-1 mt-4 text-soft">Списъкът е празен. Избери от продуктите отдолу или напиши нещо в търсачката.</p>
           )}
 
+          <PricesLink />
           <h2 className="mx-1 mt-8 text-[24px]!">Продукти от магазините</h2>
         </>
       )}

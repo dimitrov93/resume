@@ -1,4 +1,5 @@
 import type { Chain } from './catalog'
+import type { PriceUpdate } from './summary'
 import type { Unit } from './units'
 
 export type ListId = 'house' | 'home' | 'cars'
@@ -78,6 +79,7 @@ export type Tables = {
   shopping_trips: Trip
   recipes: Recipe
   recipe_items: RecipeItem
+  price_updates: PriceUpdate
   cars: Car
   car_log: CarLog
   notes: Note

@@ -34,3 +34,21 @@ self.addEventListener('fetch', (e) => {
     })(),
   )
 })
+
+self.addEventListener('push', (e) => {
+  const { title, body, url } = e.data?.json() ?? {}
+  // iPhone takes the permission away when a push shows nothing.
+  e.waitUntil(self.registration.showNotification(title ?? 'Вкъщи', { body, icon: '/icon-192.png', tag: 'prices', data: { url: url ?? '/' } }))
+})
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const { url } = e.notification.data
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+      const open = windows[0]
+      if (!open) return self.clients.openWindow(url)
+      await open.focus()
+      return open.navigate(url).catch(() => self.clients.openWindow(url))
+    }),
+  )
+})
