@@ -86,6 +86,32 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
     )
   }
 
+  const plain = (basics.length > 0 || showOwn) && 
+  const priced = (
+    <section>
+        <h2 className="mx-1 mt-5">Обикновени</h2>
+        <p className="mx-1 mb-2 text-[15px] leading-5 text-soft">Без марка и цена, за всеки магазин</p>
+        <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">
+          {basics.map((p) => row(p))}
+          {showOwn && row(own, 'Както го написа')}
+        </ul>
+      </section>
+    )}
+    <section>
+      <h2 className="mx-1 mt-5 mb-2">С цена от магазините{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === 1000 && '+'}</span>}</h2>
+      {!result ? (
+        <div role="status" aria-label="Зарежда се" className="h-40 rounded-[24px] bg-white/70" />
+      ) : result.items.length ? (
+        <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">{result.items.slice(0, shown).map((p) => row(p))}</ul>
+      ) : (
+        <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : basics.length ? 'За това магазините не подават цени. Добави го от „Обикновени“.' : 'Няма го в данните на магазините. Добави го, както си го написал.'}</p>
+      )}
+      {result && result.items.length > shown && (
+        <button onClick={() => setMore({ for: view, pages: shown / PAGE + 1 })} className="press mt-3 h-12 w-full rounded-2xl bg-mist font-extrabold text-pine">Покажи още</button>
+      )}
+    </section>
+  )
+
   return (
     <>
       <div className="mt-3">
@@ -105,28 +131,8 @@ export function Products({ listId, q }: { listId: string | null; q: string }) {
           ))}
         </div>
       )}
-      {(basics.length > 0 || showOwn) && (
-        <section>
-          <h2 className="mx-1 mt-5 mb-2">Без марка</h2>
-          <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">
-            {basics.map((p) => row(p))}
-            {showOwn && row(own, 'Както го написа')}
-          </ul>
-        </section>
-      )}
-      <section>
-        <h2 className="mx-1 mt-5 mb-2">С марка{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === 1000 && '+'}</span>}</h2>
-        {!result ? (
-          <div role="status" aria-label="Зарежда се" className="h-40 rounded-[24px] bg-white/70" />
-        ) : result.items.length ? (
-          <ul className="rounded-[24px] bg-white py-1.5 pr-2.5 pl-4">{result.items.slice(0, shown).map((p) => row(p))}</ul>
-        ) : (
-          <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : 'Няма такъв продукт в данните на магазините.'}</p>
-        )}
-        {result && result.items.length > shown && (
-          <button onClick={() => setMore({ for: view, pages: shown / PAGE + 1 })} className="press mt-3 h-12 w-full rounded-2xl bg-mist font-extrabold text-pine">Покажи още</button>
-        )}
-      </section>
+      {/* With a store picked, its own products go first. */}
+      {chain === 'all' || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
       <p className="mx-1 mt-5 pb-16 text-[14px] leading-5 text-soft">
         Продукти и цени: Комисия за защита на потребителите, „Колко струва“{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
       </p>
