@@ -7,6 +7,11 @@ test('loose products are sold by weight, packages by piece', () => {
   for (const [title, category] of [['Моркови в мрежа', 56], ['Картофи 2 кг', 61], ['Захар 1 кг', 38], ['Маслини натур 5 кг', 62], ['Milka шоколад 100 г', 69], ['Кайма смес 500 г', 25]] as const) assert.equal(unitOfTitle(title, category), 'pc', title)
 })
 
+test('a product of about some size is priced per kilogram', () => {
+  assert.equal(unitOfTitle('Елена краве сирене вак. ~500 г', 7), 'g')
+  assert.equal(costOf({ amount: 500, unit: 'g', price: 12 }), 6)
+})
+
 test('steps, conversion and reading fit the unit', () => {
   assert.equal(more(0, 'kg'), 1)
   assert.equal(more(1, 'kg'), 1.5)

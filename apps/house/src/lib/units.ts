@@ -37,6 +37,8 @@ const SIZE = /(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|г|gr|g|мл|ml|л|l)(?![a-zа-�
 
 /** Loose fruit, vegetables and fresh meat are priced per kilogram; everything in a package is a piece. */
 export function unitOfTitle(title: string, category: number): Unit {
+  // "~300 г" is about the size of one piece; its price is for a kilogram.
+  if (/~\s*\d/.test(title)) return 'g'
   if (/(^|[^а-яa-z])кг(?![а-яa-z\d])/i.test(title.replace(/\d\s*кг/gi, '')) || /гастро/i.test(title)) return 'kg'
   const loose = (category >= 15 && category <= 26) || (category >= 50 && category <= 61)
   return loose && !SIZE.test(title) && !/мрежа|\d ?бр/i.test(title) ? 'kg' : 'pc'
