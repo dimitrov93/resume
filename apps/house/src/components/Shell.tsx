@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { LocalStoreProvider, StoreProvider, useStore } from '@/lib/store'
+import { isLocalMode, setLocalMode } from '@/lib/local'
 import { supabase } from '@/lib/supabase'
 import { Icon, type IconName } from './Icon'
 
@@ -32,15 +33,18 @@ function Toast() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname()
+  const router = useRouter()
   const [session, setSession] = useState<Session | null | undefined>(undefined)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (next) setLocalMode(false)
+      else if (!isLocalMode()) return router.replace('/vlez')
       // Keep the same object while the user is the same, so a token refresh does not remount the app.
       setSession((old) => (old && next && old.user.id === next.user.id ? old : next))
     })
     return () => data.subscription.unsubscribe()
-  }, [])
+  }, [router])
 
   const app = (
     <>
@@ -62,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </>
   )
 
-  // Login is optional for now: without an account the data stays in this browser.
+  // "Продължи без профил" keeps the data in this browser.
   if (session === undefined) return null
   if (session === null) return <LocalStoreProvider>{app}</LocalStoreProvider>
   return (

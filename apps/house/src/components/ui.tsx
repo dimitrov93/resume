@@ -65,7 +65,7 @@ export function Field({ label, ...input }: { label: string } & React.InputHTMLAt
   )
 }
 
-export type Option<T> = { value: T; label: string }
+export type Option<T> = { value: T; label: string; icon?: React.ReactNode }
 
 export function Chips<T>({ label, options, value, onPick }: { label: string; options: Option<T>[]; value: T; onPick: (value: T) => void }) {
   return (
@@ -76,8 +76,9 @@ export function Chips<T>({ label, options, value, onPick }: { label: string; opt
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
-          className="press h-11 rounded-2xl bg-[#dfeae6] px-3.5 text-[16px] font-extrabold aria-pressed:bg-pine aria-pressed:text-white"
+          className="press flex h-11 items-center gap-2 rounded-2xl bg-[#dfeae6] px-3.5 text-[16px] font-extrabold aria-pressed:bg-pine aria-pressed:text-white"
         >
+          {o.icon}
           {o.label}
         </button>
       ))}

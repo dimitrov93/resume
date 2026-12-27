@@ -5,12 +5,29 @@ export type Data = { [K in TableName]: Tables[K][] }
 export type Row = Record<string, unknown>
 
 /** Data for the no-login mode. It lives only in this browser. */
-const KEY = 'house-local-v1'
+export const LOCAL_KEY = 'house-local-v1'
+const MODE_KEY = 'house-without-account'
+
+export function isLocalMode() {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+export function setLocalMode(on: boolean) {
+  try {
+    if (on) localStorage.setItem(MODE_KEY, 'yes')
+    else localStorage.removeItem(MODE_KEY)
+  } catch {
+    // Storage is blocked: the choice is asked again next time.
+  }
+}
 
 export const starter = (): Data => ({
   members: [
-    { user_id: 'me', household_id: 'local', name: 'Аз' },
-    { user_id: 'partner', household_id: 'local', name: 'Тя' },
+    { user_id: 'me', household_id: 'local', name: 'Аз', avatar_url: '' },
+    { user_id: 'partner', household_id: 'local', name: 'Тя', avatar_url: '' },
   ],
   tasks: [],
   shopping: [],
@@ -31,7 +48,7 @@ function makeCar(row: Row): Tables['cars'] {
 
 export function readLocal(): Data {
   try {
-    const saved = localStorage.getItem(KEY)
+    const saved = localStorage.getItem(LOCAL_KEY)
     if (saved) return { ...starter(), ...(JSON.parse(saved) as Data) }
   } catch {
     // Unreadable or blocked storage: start fresh.
@@ -43,7 +60,7 @@ export function readLocal(): Data {
 
 export function writeLocal(data: Data) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(data))
     return true
   } catch {
     return false

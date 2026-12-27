@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { addDays, todayIso } from './dates'
@@ -27,6 +27,7 @@ type Store = Actions & {
   local: boolean
   say: (text: string, undo?: () => void) => void
   toast: Toast | null
+  refresh: () => Promise<void>
 }
 
 const EMPTY: Data = { members: [], tasks: [], shopping: [], cars: [], car_log: [], notes: [], documents: [] }
@@ -125,12 +126,13 @@ export function LocalStoreProvider({ children }: { children: React.ReactNode }) 
   }, [say])
 
   const shown = useMemo(() => arrange(data), [data])
-  return <Context.Provider value={{ ...actions, data: shown, me: 'me', local: true, say, toast }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ...actions, data: shown, me: 'me', local: true, say, toast, refresh: async () => setData(readLocal()) }}>{children}</Context.Provider>
 }
 
 export function StoreProvider({ session, children }: { session: Session; children: React.ReactNode }) {
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState(false)
+  const joined = useRef(false)
   const { toast, say } = useToast()
 
   const reload = useCallback(async (table: TableName) => {
@@ -141,6 +143,16 @@ export function StoreProvider({ session, children }: { session: Session; childre
   }, [])
 
   const reloadAll = useCallback(async () => {
+    if (!joined.current) {
+      // Adds an invited person to the household on the first visit and refreshes their Google picture.
+      const { data: member, error } = await supabase.rpc('sync_me')
+      if (error) return setFailed(true)
+      if (!member) {
+        await supabase.auth.signOut({ scope: 'local' })
+        return window.location.replace('/vlez#noaccess')
+      }
+      joined.current = true
+    }
     const results = await Promise.all(NAMES.map((name) => query(name)))
     if (results.some((r) => r.error)) return setFailed(true)
     setFailed(false)
@@ -154,6 +166,7 @@ export function StoreProvider({ session, children }: { session: Session; childre
     const channel = supabase
       .channel('house')
       .on('postgres_changes', { event: '*', schema: 'public' }, ({ table }) => {
+        if (!NAMES.includes(table as TableName)) return
         clearTimeout(pending.get(table))
         pending.set(table, setTimeout(() => void reload(table as TableName), 150))
       })
@@ -224,5 +237,5 @@ export function StoreProvider({ session, children }: { session: Session; childre
       </main>
     )
   }
-  return <Context.Provider value={{ ...actions, data, me: session.user.id, local: false, say, toast }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ...actions, data, me: session.user.id, local: false, say, toast, refresh: reloadAll }}>{children}</Context.Provider>
 }
