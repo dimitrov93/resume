@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { StoreProvider, useStore } from '@/lib/store'
+import { LocalStoreProvider, StoreProvider, useStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
 import { Icon, type IconName } from './Icon'
 
@@ -32,21 +32,18 @@ function Toast() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname()
-  const router = useRouter()
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       // Keep the same object while the user is the same, so a token refresh does not remount the app.
       setSession((old) => (old && next && old.user.id === next.user.id ? old : next))
-      if (!next) router.replace('/vlez')
     })
     return () => data.subscription.unsubscribe()
-  }, [router])
+  }, [])
 
-  if (!session) return null
-  return (
-    <StoreProvider key={session.user.id} session={session}>
+  const app = (
+    <>
       {children}
       <Toast />
       <nav aria-label="Основно меню" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -62,6 +59,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
+    </>
+  )
+
+  // Login is optional for now: without an account the data stays in this browser.
+  if (session === undefined) return null
+  if (session === null) return <LocalStoreProvider>{app}</LocalStoreProvider>
+  return (
+    <StoreProvider key={session.user.id} session={session}>
+      {app}
     </StoreProvider>
   )
 }
