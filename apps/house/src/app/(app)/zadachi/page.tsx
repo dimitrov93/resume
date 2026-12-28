@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
+import { NoTasks } from '@/components/tasks/NoTasks'
 import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { AddButton, Segmented } from '@/components/ui'
@@ -54,7 +55,7 @@ function Tasks() {
           <ul className="card py-1 pr-3 pl-1.5">{g.items.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}</ul>
         </section>
       ))}
-      {!groups.length && <p className="mx-1 mt-6 text-soft">Тук няма задачи. С плюса долу добавяте нова.</p>}
+      {!groups.length && <NoTasks />}
       <DoneTasks title="Свършени скоро" tasks={shown.filter((t) => t.done_at)} onOpen={setSheet} />
       <AddButton label="Нова задача" onClick={() => setSheet('new')} />
       {sheet && <TaskSheet task={sheet === 'new' ? undefined : sheet} onClose={() => setSheet(null)} />}

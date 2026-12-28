@@ -91,6 +91,7 @@
     @apply mx-auto max-w-[520px] px-[18px];
     padding-top: calc(env(safe-area-inset-top) + 24px);
     padding-bottom: calc(env(safe-area-inset-bottom) + 176px);
+    /* Fades only: moving the page would carry the fixed buttons in it along, and they would jump. */
     animation: enter 0.24s ease-out;
   }
   .pop {
@@ -113,7 +114,6 @@
 @keyframes enter {
   from {
     opacity: 0.3;
-    translate: 0 8px;
   }
 }
 @keyframes pop {
@@ -124,6 +124,97 @@
 @keyframes rise {
   from {
     translate: 0 100%;
+  }
+}
+
+/* The sleeping cat (NoTasks.tsx). */
+.nap :is(.nap-body, .nap-head, .nap-ear, .nap-tail, .nap-plant, .nap-z) {
+  transform-box: fill-box;
+}
+.nap-body {
+  transform-origin: bottom;
+  animation: nap-breathe 3.6s ease-in-out infinite;
+}
+.nap-head {
+  animation: nap-nod 3.6s ease-in-out infinite;
+}
+.nap-ear {
+  transform-origin: 30% 100%;
+  animation: nap-twitch 6s ease-in-out infinite;
+}
+.nap-tail {
+  transform-origin: 10% 0;
+  animation: nap-swing 4.2s ease-in-out infinite;
+}
+.nap-plant {
+  transform-origin: bottom;
+  animation: nap-swing 5.4s ease-in-out infinite;
+}
+.nap-cloud {
+  animation: nap-drift 16s ease-in-out infinite alternate;
+}
+.nap-star {
+  animation: nap-twinkle 3s ease-in-out infinite;
+}
+.nap-z {
+  transform-origin: center;
+  animation: nap-z 4.2s linear infinite;
+}
+@keyframes nap-breathe {
+  50% {
+    transform: scale(1.015, 1.05);
+  }
+}
+@keyframes nap-nod {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes nap-twitch {
+  0%,
+  86%,
+  94%,
+  100% {
+    transform: none;
+  }
+  90%,
+  97% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes nap-swing {
+  from,
+  to {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes nap-drift {
+  from {
+    transform: translateX(-22px);
+  }
+  to {
+    transform: translateX(34px);
+  }
+}
+@keyframes nap-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes nap-z {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5px, -62px) rotate(14deg) scale(1.25);
   }
 }
 @media (prefers-reduced-motion: reduce) {
