@@ -1,4 +1,4 @@
-import { chainNames, groupOf, hasUsualPrice, priceNow, unitOf, type Chain, type Product } from './catalog'
+import { chainNames, groupOf, hasUsualPrice, isDrugstore, priceNow, unitOf, type Chain, type Product } from './catalog'
 import { fromAbout, fromStore } from './source'
 import type { Found } from './storePrice'
 import { typicalPrice } from './typical'
@@ -12,7 +12,9 @@ export function shelfPrice(p: Product, chain: Chain | null, loaded: Product[] | 
     return { price, price_from: `${chainNames(sellers)}: ${p.title}` }
   }
   const categories = groupOf(p)?.categories ?? []
-  const usual = loaded && hasUsualPrice(p) ? usualProduct(p.title, unitOf(p), loaded.filter((x) => categories.includes(x.category)).map((x) => ({ ...x, price: priceNow(x) }))) : null
+  const sold = loaded && hasUsualPrice(p) ? loaded.filter((x) => categories.includes(x.category)).map((x) => ({ ...x, price: priceNow(x) })) : []
+  // The same order as in pricing.ts: a drugstore counts when it is chosen or when the food stores do not sell it.
+  const usual = (!chain && usualProduct(p.title, unitOf(p), sold.filter((x) => !x.chains.every(isDrugstore)))) || usualProduct(p.title, unitOf(p), sold)
   if (usual) return { price: usual.price, price_from: fromStore(chain ?? usual.product.offer_chain ?? usual.product.chains[0], usual.product.title) }
   const about = typicalPrice(p.title, unitOf(p))
   return about && { price: about.price, price_from: fromAbout(about.shop) }

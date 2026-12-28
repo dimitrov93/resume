@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Menu, MenuItem, MenuLine } from '@/components/Menu'
 import { Compare } from '@/components/shopping/Compare'
-import { CHAINS, STORES, type Chain } from '@/lib/catalog'
+import { CHAINS, STORES, isDrugstore, storesFor, type Chain } from '@/lib/catalog'
 import { isToday } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import { products } from '@/lib/text'
@@ -24,9 +24,12 @@ function Stores({ items, store, onPick, onCompare }: Props & { onCompare: () => 
   return (
     <>
       {STORES.map(({ value, label }) => {
-        const total = value && result?.shared ? result.stores.find((s) => s.chain === value)!.total : null
+        const found = result?.stores.find((s) => s.chain === value)
+        // A drugstore is here only when it sells something from the list.
+        if (value && isDrugstore(value) && value !== store && !found?.known) return null
+        const total = result?.shared ? (found?.total ?? null) : null
         return (
-          <MenuItem key={label} on={value === store} onClick={() => onPick(value)} end={total !== null && <span className="shrink-0 font-black tabular-nums">{showMoney(total)}</span>}>
+          <MenuItem key={label} on={value === store} onClick={() => onPick(value)} end={total !== null ? <span className="shrink-0 font-black tabular-nums">{showMoney(total)}</span> : value && isDrugstore(value) && found && <span className="note shrink-0">{products(found.known)}</span>}>
             {label}{value && value === cheapest && <span className="block text-[14px] leading-4 text-leaf-ink">най-евтино</span>}
           </MenuItem>
         )
@@ -50,9 +53,9 @@ const lookOf = (store: Chain | null, any = STORES[0].label) => {
 }
 
 /** Whose products to show while adding. */
-export const StorePicker = ({ store, onPick }: Pick<Props, 'store' | 'onPick'>) => (
+export const StorePicker = ({ groupId, store, onPick }: { /** Null = all groups. */ groupId: string | null } & Pick<Props, 'store' | 'onPick'>) => (
   <Menu width="240px" {...lookOf(store, 'Всички')}>
-    {(close) => STORES.map(({ value, label }) => <MenuItem key={label} on={value === store} onClick={() => { close(); onPick(value) }}>{label}</MenuItem>)}
+    {(close) => storesFor(groupId).map(({ value, label }) => <MenuItem key={label} on={value === store} onClick={() => { close(); onPick(value) }}>{label}</MenuItem>)}
   </Menu>
 )
 

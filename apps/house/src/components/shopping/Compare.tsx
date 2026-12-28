@@ -1,6 +1,6 @@
 'use client'
 
-import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
+import { CHAINS, CHAIN_IDS, isDrugstore, type Chain } from '@/lib/catalog'
 import type { ShoppingItem } from '@/lib/types'
 import { showAmount, showMoney } from '@/lib/units'
 import { useComparison } from '@/lib/useComparison'
@@ -18,7 +18,7 @@ export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem
         <>
           <p className="note -mt-2 mb-3">{result.shared ? same : 'Няма продукт с цена в поне две вериги, затова не могат да се сравнят.'}</p>
           <ul className="grid gap-2">
-            {result.stores.map(({ chain, known, total }) => (
+            {result.stores.filter((s) => s.known || !isDrugstore(s.chain)).map(({ chain, known, total }) => (
               <li key={chain}>
                 <button aria-pressed={chain === store} disabled={!known} onClick={(e) => { onPick(chain); e.currentTarget.closest('dialog')?.close() }} className={`press flex min-h-16 w-full items-center gap-3 rounded-[18px] px-4 py-2 text-left disabled:opacity-60 ${chain === cheapest ? 'bg-leaf-tint' : 'bg-ground'}`}>
                   <span className="min-w-0 flex-1">
@@ -40,7 +40,7 @@ export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem
                   <span className="block font-extrabold break-words">{i.name} <span className="text-soft">{showAmount(i.amount, i.unit)}</span></span>
                   {Number.isFinite(low) ? (
                     <span className="note grid grid-cols-3 gap-2">
-                      {CHAIN_IDS.map((c) => <span key={c}>{CHAINS[c]}<b className={`block ${costs[c] === low ? 'text-leaf-ink' : 'text-ink'}`}>{costs[c] === null ? 'няма' : showMoney(costs[c])}</b></span>)}
+                      {CHAIN_IDS.filter((c) => !isDrugstore(c) || costs[c] !== null).map((c) => <span key={c}>{CHAINS[c]}<b className={`block ${costs[c] === low ? 'text-leaf-ink' : 'text-ink'}`}>{costs[c] === null ? 'няма' : showMoney(costs[c])}</b></span>)}
                     </span>
                   ) : (
                     <span className="note block">Веригите не дават цена</span>

@@ -8,7 +8,7 @@ import { QuickAdd } from '@/components/shopping/QuickAdd'
 import { SearchField } from '@/components/shopping/Search'
 import { SHELVES, Shelves } from '@/components/shopping/Shelves'
 import { StorePicker } from '@/components/shopping/StoreMenu'
-import type { Chain } from '@/lib/catalog'
+import { storesFor, type Chain } from '@/lib/catalog'
 import { addUrl } from '@/lib/items'
 import { products } from '@/lib/text'
 import type { Target } from '@/lib/useCounts'
@@ -19,9 +19,12 @@ export function AddProducts({ target: { store: usual, ...rest }, home, shelf, co
   const [q, setQ] = useState('')
   // Picking a store here is only for what is added from now on; the rest of the list stays as it is.
   const [picked, setPicked] = useState<{ store: Chain | null } | null>(null)
-  const target = { ...rest, store: picked ? picked.store : usual } as Target
   const searching = !!q.trim()
   const open = SHELVES.find((s) => s.id === shelf)
+  const groupId = searching ? null : (open?.id ?? null)
+  const wanted = picked ? picked.store : usual
+  // A drugstore has no fruit: its choice waits for a shelf that it has.
+  const target = { ...rest, store: storesFor(groupId).some((s) => s.value === wanted) ? wanted : null } as Target
   useEffect(() => { window.scrollTo(0, 0) }, [shelf, searching, target.store])
   const back = () => {
     if (q) return setQ('')
@@ -37,7 +40,7 @@ export function AddProducts({ target: { store: usual, ...rest }, home, shelf, co
         {(searching || open) && (
           <div className="mt-2.5 flex min-h-12 items-center justify-between gap-3">
             <h2 className="min-w-0 pl-1 text-[22px]! leading-[26px]!">{searching ? 'Намерени' : open!.name}</h2>
-            <div className="shrink-0"><StorePicker store={target.store} onPick={(store) => setPicked({ store })} /></div>
+            <div className="shrink-0"><StorePicker groupId={groupId} store={target.store} onPick={(store) => setPicked({ store })} /></div>
           </div>
         )}
       </div>

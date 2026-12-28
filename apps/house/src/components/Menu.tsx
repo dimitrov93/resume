@@ -30,7 +30,7 @@ export function Menu({ label, className, button, up, width, children }: Props) {
       {open && (
         <>
           <div aria-hidden onClick={close} className="fixed inset-0 z-30 bg-ink/20" />
-          <div role="group" aria-label={label} className={`menu absolute right-0 z-40 max-w-[calc(100vw-36px)] rounded-[24px] bg-white p-2 shadow-[0_14px_36px_rgb(18_48_43/0.26)] ${up ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'}`} style={{ width }}>{children(close)}</div>
+          <div role="group" aria-label={label} className={`menu absolute right-0 z-40 max-w-[calc(100vw-36px)] max-h-[calc(100dvh-210px)] overflow-y-auto rounded-[24px] bg-white p-2 shadow-[0_14px_36px_rgb(18_48_43/0.26)] ${up ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'}`} style={{ width }}>{children(close)}</div>
         </>
       )}
     </div>

@@ -3,8 +3,8 @@ import type { Aisle } from './types'
 import { keysOf } from './text.ts'
 import { unitOfTitle, type Unit } from './units.ts'
 
-export type Chain = 'kaufland' | 'lidl' | 'billa'
-export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa' }
+export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm'
+export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm' }
 export const CHAIN_IDS = keysOf(CHAINS)
 export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
@@ -17,8 +17,15 @@ export const PRODUCT_FIELDS = 'key, title, chains, price, category, seen_on, off
 export const priceNow = (p: Pick<Product, 'price' | 'offer' | 'card_price'>) => p.offer ?? p.price ?? p.card_price ?? null
 /** The chip with all promotions; it is not a group of its own. */
 export const OFFERS = 'offers'
+/** The drugstores report prices only for these groups. */
+const DRUGSTORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'] }
+export const isDrugstore = (chain: Chain) => chain in DRUGSTORES
+/** The stores worth asking about a group of products; all of them for a search. */
+export const storesFor = (groupId: string | null) => STORES.filter(({ value }) => !value || !groupId || (DRUGSTORES[value]?.includes(groupId) ?? true))
+/** Sold in all big food stores, so there is no need to say where. */
+export const isEverywhere = (chains: string[]) => CHAIN_IDS.every((c) => isDrugstore(c) || chains.includes(c))
 
-/** `categories` are the numbers in the official price data, and from 201 those of the stores' own offer pages; `basics` are plain everyday names sold in all 3 stores. */
+/** `categories` are the numbers in the official price data, and from 201 those of the stores' own offer pages; `basics` are plain everyday names sold in all food stores. */
 export type Group = { id: string; name: string; aisle: Aisle; categories: number[]; basics: string[] }
 
 export const GROUPS: Group[] = [
@@ -60,9 +67,9 @@ export const hasUsualPrice = (p: Product) => !NOT_PRICED.has(p.title.toLowerCase
 export const groupOf = (p: Product) => GROUPS.find((g) => (p.category ? g.categories.includes(p.category) : g.basics.includes(p.title)))
 export const aisleOf = (p: Product): Aisle => groupOf(p)?.aisle ?? 'other'
 
-/** "Billa" or "Kaufland, Lidl"; empty when every store has it. */
+/** "Billa" or "Kaufland, Lidl"; empty when every food store has it. */
 export const onlyIn = (chains: string[]) =>
-  chains.length === 0 || chains.length === CHAIN_IDS.length ? '' : chainNames(CHAIN_IDS.filter((c) => chains.includes(c)))
+  chains.length === 0 || isEverywhere(chains) ? '' : chainNames(CHAIN_IDS.filter((c) => chains.includes(c)))
 
 /** Words for a search; punctuation would break the database filter. */
 export const searchWords = (q: string) => q.toLowerCase().replace(/[^a-zа-я0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 1).slice(0, 5)

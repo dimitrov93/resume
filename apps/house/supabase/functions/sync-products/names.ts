@@ -8,8 +8,49 @@ const fixScript = (w: string) => (isCyr(w) && /[a-z]/i.test(w) ? w.replace(/[a-z
 /** Billa puts a supplier code first ("ДЕМ 600ГР ХЛЯБ", "658 СКУМРИЯ") and the size before the name. */
 const CODE = /^(?:\d{2,3}|ДЕМ|SOC|MAP|МАП|КА|МИЛ|СИМ|СТЕ|ХАР|ДОБ|ТА|ЕЛ|СЗ|МИО|КЕН|ЛОЗ|ЛА|СОФ|ОЛИ|ДИМ|МАКРО|БЕЛ|ЧЕХ|ЧЕШ|ЕЛЕ|NN)\s+(?=[А-ЯA-Z0-9])/
 
+const isDrugstore = (chain: string) => chain === 'lilly' || chain === 'dm'
+/** Lilly breaks a name in two after this many letters, often in the middle of a word ("ЗЕЛЕН ЧУЦИ"). */
+const LINE = 25
+const wordsOf = (s: string) => s.match(/[a-zа-я]+/gi) ?? []
+/** Puts the broken words together when the whole word is in other names too. */
+export function unbreak(names: string[]) {
+  const at = (s: string) => {
+    if (s[LINE] !== ' ') return null
+    const left = s.slice(0, LINE).match(/[a-zа-я]+$/i)?.[0]
+    const right = s.slice(LINE + 1).match(/^[a-zа-я]+/i)?.[0]
+    return left && right ? [left, right] : null
+  }
+  const count = new Map<string, number>()
+  for (const s of names) {
+    const broken = at(s)
+    // The two halves say nothing about which words there are.
+    const words = broken ? [...wordsOf(s.slice(0, LINE - broken[0].length)), ...wordsOf(s.slice(LINE + 1 + broken[1].length))] : wordsOf(s)
+    for (const w of words) count.set(w, (count.get(w) ?? 0) + 1)
+  }
+  const n = (w: string) => count.get(w) ?? 0
+  return names.map((s) => {
+    const broken = at(s)
+    return broken && n(broken.join('')) > Math.min(n(broken[0]), n(broken[1])) ? s.slice(0, LINE) + s.slice(LINE + 1) : s
+  })
+}
+
+/** The drugstores write words, brands and sizes together ("хартияUltra", "пърхот300ml") and shorten the common ones. */
+const apart = (s: string) =>
+  s
+    .replace(/([a-zа-я.]),(?=\S)/gi, '$1, ')
+    .replace(/([a-z]{3,})(?=[а-я]{3})/gi, '$1 ')
+    .replace(/([а-я]{3,})(?=[a-z]{3})/gi, '$1 ')
+    .replace(/(^|\s)ш-н(?=\s)/gi, '$1Шампоан')
+    .replace(/тоал\.\s*(?:х-я|хартия)/gi, 'Тоалетна хартия')
+    .replace(/([a-zа-я]{2,})(?=\d+\s*(?:ml|g|мл|г|гр|бр)(?![a-zа-я]))/gi, '$1 ')
+    .replace(/(\d)\s*ml(?![a-z])\.?/gi, '$1 мл')
+    .replace(/(\d)\s*g(?![a-z])\.?/gi, '$1 г')
+    .replace(/(\d)\s*бр(?![а-я])\.?/gi, '$1 бр')
+
 export function tidy(raw: string, chain: string) {
   let s = raw.replace(/\s+/g, ' ').trim()
+  if (chain === 'lilly') s = s.replace(/^#\s*/, '').replace(/^[A-Z]{1,2}\d{4}\s+/, '')
+  if (isDrugstore(chain)) s = apart(s)
   if (chain === 'billa') for (let i = 0; i < 2; i++) s = s.replace(CODE, '')
   s = s.split(' ').map(fixScript).join(' ')
   s = s.replace(/([а-яa-z%])\.(?=[а-яa-z])/gi, '$1. ').replace(/,(?=[а-яa-z])/gi, ', ')
