@@ -2,15 +2,15 @@
 
 import { useState } from 'react'
 import { OWN, sourceLine } from '@/lib/source'
+import { allLists, itemsOnList } from '@/lib/items'
 import { useStore } from '@/lib/store'
+import { cap, optionsOf } from '@/lib/text'
 import { AISLES, type Aisle, type RecipeItem, type ShoppingItem } from '@/lib/types'
 import { UNITS, convert, readNumber, showNumber, type Unit } from '@/lib/units'
 import { useProductSettings } from '@/lib/useProductSettings'
 import { useReprice } from '@/lib/useReprice'
-import { Chips, Field, Sheet, SheetForm } from './ui'
-import { PriceField, UnitChips } from './UnitPrice'
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
+import { PriceField, UnitChips } from '@/components/shopping/UnitPrice'
 
 /** Everything about one product on a list or in a recipe. */
 export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; onClose: () => void }) {
@@ -40,7 +40,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
     }
     const inRecipe = table === 'recipe_items'
     const moved = 'list_id' in item && item.list_id !== list
-    const store = moved ? (data.shopping.find((s) => !s.bought_at && s.list_id === list)?.store ?? null) : 'store' in item ? (item.store ?? null) : null
+    const store = moved ? (itemsOnList(data, list)[0]?.store ?? null) : 'store' in item ? (item.store ?? null) : null
     if (!inRecipe && !(await learn(item, unit, cost))) return false
     const saved = await edit(table, item.id, { amount: much, unit, price: cost, price_from: cost === null ? null : unchanged(cost) ? (item.price_from ?? null) : OWN, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list, store }) })
     // The other list may be for another store.
@@ -60,11 +60,11 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
         <Field label="Количество" inputMode="decimal" maxLength={9} value={amount} onChange={(e) => setAmount(e.target.value)} />
         <UnitChips value={unit} onPick={pickUnit} />
         <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
-        {item.price !== null && unchanged(readNumber(price)) && item.price_from && <p className="-mt-1 text-[15px] leading-5 text-soft">{sourceLine(item.price_from)}</p>}
+        {item.price !== null && unchanged(readNumber(price)) && item.price_from && <p className="note -mt-1">{sourceLine(item.price_from)}</p>}
         <Field label="Бележка" placeholder="например по-зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
-        <Chips label="Къде в магазина" options={(Object.keys(AISLES) as Aisle[]).map((value) => ({ value, label: AISLES[value] }))} value={aisle} onPick={setAisle} />
+        <Chips label="Къде в магазина" options={optionsOf(AISLES)} value={aisle} onPick={setAisle} />
         {table === 'shopping' && data.shopping_lists.length > 0 && (
-          <Chips label="Списък" options={[{ value: null as string | null, label: 'Пазар' }, ...data.shopping_lists.map((l) => ({ value: l.id, label: l.name }))]} value={list} onPick={setList} />
+          <Chips label="Списък" options={allLists(data).map((l) => ({ value: l.id, label: l.name }))} value={list} onPick={setList} />
         )}
       </SheetForm>
     </Sheet>

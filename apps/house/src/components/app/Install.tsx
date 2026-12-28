@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { showInstallDialog, useInstallWay } from '@/lib/install'
-import { Icon } from './Icon'
-import { Sheet } from './ui'
+import { Icon } from '@/components/Icon'
+import { Sheet } from '@/components/ui'
 
 const HIDDEN = 'house-install-hidden'
 const isHidden = () => {
@@ -35,7 +35,7 @@ function Steps({ onClose }: { onClose: () => void }) {
           Остави „Open as Web App“ включено, ако го има, и докосни <b>Add</b> (Добави).
         </Step>
       </ol>
-      <p className="mt-4 text-[15px] leading-5 text-soft">Първия път от иконката ще трябва да влезеш пак с Google.</p>
+      <p className="note mt-4">Първия път от иконката ще трябва да влезеш пак с Google.</p>
       <button onClick={onClose} className="main-btn mt-4">Разбрах</button>
     </Sheet>
   )

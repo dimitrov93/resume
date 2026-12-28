@@ -1,13 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CHAINS, type Chain } from '@/lib/catalog'
+import { CHAINS, CHAIN_IDS, keyOfItem, type Chain } from '@/lib/catalog'
 import { compareStores, type Offered } from '@/lib/compare'
 import { pricesByStore } from '@/lib/storePrice'
 import type { ShoppingItem } from '@/lib/types'
 import { showAmount, showMoney } from '@/lib/units'
-import { keyOfItem } from '@/lib/useProductSettings'
-import { Sheet } from './ui'
+import { Loading, Sheet } from '@/components/ui'
 
 /** What the list costs in every store. */
 export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem[]; store: Chain | null; onPick: (store: Chain) => void; onClose: () => void }) {
@@ -16,7 +15,7 @@ export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem
   const [asked] = useState(items)
   useEffect(() => {
     let gone = false
-    void Promise.all(asked.map(async ({ name, amount, unit, ...i }) => ({ name, amount, unit, prices: await pricesByStore(keyOfItem({ ...i, name, amount, unit }), name, unit) }))).then((all) => { if (!gone) setOffered(all) })
+    void Promise.all(asked.map(async (i) => ({ name: i.name, amount: i.amount, unit: i.unit, prices: await pricesByStore(keyOfItem(i), i.name, i.unit) }))).then((all) => { if (!gone) setOffered(all) })
     return () => {
       gone = true
     }
@@ -27,17 +26,17 @@ export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem
   return (
     <Sheet title="Къде е по-евтино" onClose={onClose}>
       {!result ? (
-        <div role="status" aria-label="Зарежда се" className="h-56 rounded-[18px] bg-ground" />
+        <Loading className="h-56 rounded-[18px] bg-ground" />
       ) : (
         <>
-          <p className="-mt-2 mb-3 text-[15px] leading-5 text-soft">{result.shared ? same : 'Няма продукт с цена в поне две вериги, затова не могат да се сравнят.'}</p>
+          <p className="note -mt-2 mb-3">{result.shared ? same : 'Няма продукт с цена в поне две вериги, затова не могат да се сравнят.'}</p>
           <ul className="grid gap-2">
             {result.stores.map(({ chain, known, total }) => (
               <li key={chain}>
                 <button aria-pressed={chain === store} disabled={!known} onClick={(e) => { onPick(chain); e.currentTarget.closest('dialog')?.close() }} className={`press flex min-h-16 w-full items-center gap-3 rounded-[18px] px-4 py-2 text-left disabled:opacity-60 ${chain === cheapest ? 'bg-leaf-tint' : 'bg-ground'}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[18px] leading-6 font-extrabold">{CHAINS[chain]}{chain === cheapest && <span className="text-leaf-ink"> – най-евтино</span>}</span>
-                    <span className="block text-[15px] leading-5 text-soft">{known ? `цени за ${known} от ${asked.length}` : 'няма цени за тези продукти'}{chain === store && ', избрана'}</span>
+                    <span className="note block">{known ? `цени за ${known} от ${asked.length}` : 'няма цени за тези продукти'}{chain === store && ', избрана'}</span>
                   </span>
                   {result.shared > 0 && total !== null && <span className="shrink-0 text-[20px] font-black tabular-nums">{showMoney(total)}</span>}
                 </button>
@@ -53,11 +52,11 @@ export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem
                 <li key={n} className="border-t-2 border-line py-2 first:border-0">
                   <span className="block font-extrabold break-words">{i.name} <span className="text-soft">{showAmount(i.amount, i.unit)}</span></span>
                   {Number.isFinite(low) ? (
-                    <span className="grid grid-cols-3 gap-2 text-[15px] leading-5 text-soft">
-                      {(Object.keys(CHAINS) as Chain[]).map((c) => <span key={c}>{CHAINS[c]}<b className={`block ${costs[c] === low ? 'text-leaf-ink' : 'text-ink'}`}>{costs[c] === null ? 'няма' : showMoney(costs[c])}</b></span>)}
+                    <span className="note grid grid-cols-3 gap-2">
+                      {CHAIN_IDS.map((c) => <span key={c}>{CHAINS[c]}<b className={`block ${costs[c] === low ? 'text-leaf-ink' : 'text-ink'}`}>{costs[c] === null ? 'няма' : showMoney(costs[c])}</b></span>)}
                     </span>
                   ) : (
-                    <span className="block text-[15px] leading-5 text-soft">Веригите не дават цена</span>
+                    <span className="note block">Веригите не дават цена</span>
                   )}
                 </li>
               )

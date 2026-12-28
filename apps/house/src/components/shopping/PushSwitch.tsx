@@ -32,10 +32,10 @@ export function PushSwitch() {
   }
   const on = state === 'on'
   return (
-    <button role="switch" aria-checked={on} disabled={busy || (state !== 'on' && state !== 'off')} onClick={() => void flip()} className="press mt-4 flex min-h-[72px] w-full items-center gap-3 rounded-[24px] bg-white px-4 py-3 text-left">
+    <button role="switch" aria-checked={on} disabled={busy || (state !== 'on' && state !== 'off')} onClick={() => void flip()} className="card press mt-4 flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left">
       <span className="min-w-0 flex-1">
         <span className="block font-black">Известие всяка сутрин</span>
-        <span className="block text-[15px] leading-5 text-soft">{state ? NOTES[state] : 'Проверявам телефона'}</span>
+        <span className="note block">{state ? NOTES[state] : 'Проверявам телефона'}</span>
       </span>
       {(state === 'on' || state === 'off') && (
         <span aria-hidden className={`flex h-8 w-[54px] shrink-0 rounded-full p-1 transition-colors ${on ? 'bg-leaf-ink' : 'bg-edge'} ${busy ? 'opacity-60' : ''}`}>

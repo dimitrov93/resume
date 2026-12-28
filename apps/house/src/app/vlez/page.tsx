@@ -39,7 +39,7 @@ export default function SignInPage() {
     <main className="page">
       <h1>Вкъщи</h1>
       <p className="mt-1 mb-5 text-soft">Влез, за да виждате едно и също и двамата.</p>
-      <div className="grid gap-4 rounded-[24px] bg-white p-5">
+      <div className="card grid gap-4 p-5">
         {busy && <p role="status" className="text-center font-extrabold">Влизаме…</p>}
         {error && <p role="alert" className="font-bold text-late">{error}</p>}
         <div ref={button} className="flex min-h-11 justify-center" />

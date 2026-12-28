@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
-import { Avatar } from './Avatar'
-import { Field } from './ui'
+import { Avatar } from '@/components/Avatar'
+import { Field } from '@/components/ui'
 
 /** Who has access, and inviting the other person by their Gmail address. */
 export function People() {
@@ -33,7 +33,7 @@ export function People() {
   return (
     <section>
       <h2 className="mx-1 mt-6 mb-2">Хора</h2>
-      <div className="rounded-[24px] bg-white p-4">
+      <div className="card p-4">
         <ul className="grid gap-3">
           {data.members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 font-extrabold"><Avatar member={m} size={40} />{m.name}{m.user_id === me && ' (аз)'}</li>
@@ -45,7 +45,7 @@ export function People() {
             <button className="press h-12 rounded-2xl bg-pine font-extrabold text-white">Добави</button>
           </form>
         )}
-        {invites.length > data.members.length && <p className="mt-3 text-[15px] leading-5 break-words text-soft">С достъп: {invites.join(', ')}</p>}
+        {invites.length > data.members.length && <p className="note mt-3 break-words">С достъп: {invites.join(', ')}</p>}
       </div>
     </section>
   )

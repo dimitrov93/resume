@@ -9,24 +9,26 @@ export const UNITS: Record<Unit, { name: string; short: string; per: 'pc' | 'kg'
   ml: { name: 'Милилитър', short: 'мл', per: 'l', factor: 0.001, first: 500, step: 100 },
 }
 
-const round = (n: number) => Math.round(n * 1000) / 1000
-export const showNumber = (n: number) => String(round(n)).replace('.', ',')
+/** Amounts are kept to a gram, money to a cent. */
+export const roundAmount = (n: number) => Math.round(n * 1000) / 1000
+export const roundMoney = (n: number) => Math.round(n * 100) / 100
+export const showNumber = (n: number) => String(roundAmount(n)).replace('.', ',')
 export const showAmount = (amount: number, unit: Unit) => `${showNumber(amount)} ${UNITS[unit].short}`
 export const showMoney = (n: number) => `${n.toFixed(2).replace('.', ',')} €`
 export const showPrice = (price: number, unit: Unit) => showMoney(price) + (UNITS[unit].per === 'pc' ? '' : `/${UNITS[UNITS[unit].per].short}`)
 
-export const more = (amount: number, unit: Unit) => (amount ? Math.min(99999, round(amount + UNITS[unit].step)) : UNITS[unit].first)
+export const more = (amount: number, unit: Unit) => (amount ? Math.min(99999, roundAmount(amount + UNITS[unit].step)) : UNITS[unit].first)
 /** 0 means remove. */
-export const less = (amount: number, unit: Unit) => Math.max(0, round(amount - UNITS[unit].step))
+export const less = (amount: number, unit: Unit) => Math.max(0, roundAmount(amount - UNITS[unit].step))
 
 /** Kilograms to grams keeps the quantity; pieces to kilograms starts over. */
 export const convert = (amount: number, from: Unit, to: Unit) =>
-  UNITS[from].per === UNITS[to].per ? round((amount * UNITS[from].factor) / UNITS[to].factor) : UNITS[to].first
+  UNITS[from].per === UNITS[to].per ? roundAmount((amount * UNITS[from].factor) / UNITS[to].factor) : UNITS[to].first
 
 /** Reads "1,5" or "1.5"; null when it is not a number above zero. */
 export function readNumber(text: string) {
   const n = Number(text.trim().replace(',', '.'))
-  return text.trim() && Number.isFinite(n) && n > 0 && n < 100000 ? round(n) : null
+  return text.trim() && Number.isFinite(n) && n > 0 && n < 100000 ? roundAmount(n) : null
 }
 
 type Priced = { amount: number; unit: Unit; price: number | null }
@@ -65,7 +67,7 @@ export function priceFor(p: Sold, unit: Unit) {
   const size = per !== 'pc' && sold === 'pc' && !/\d ?[xх*] ?\d/i.test(p.title) && p.title.match(SIZE)
   if (!size || /^(кг|kg|г|g)/i.test(size[2]) !== (per === 'kg')) return null
   const n = Number(size[1].replace(',', '.')) / (/^(кг|kg|л|l)$/i.test(size[2]) ? 1 : 1000)
-  return n >= 0.05 ? Math.round((p.price / n) * 100) / 100 : null
+  return n >= 0.05 ? roundMoney(p.price / n) : null
 }
 
 /** What the stores call some plain products. */
@@ -86,14 +88,13 @@ export function usualProduct<T extends Sold>(name: string, unit: Unit, products:
     .map((p) => {
       const price = priceFor(p, unit)
       // Eggs are counted one by one, and the stores write the size of the box as "10 бр" or "M10".
-      const each = price !== null && EGGS.test(name) && unit === 'pc' ? Math.round((price / Number(p.title.match(/(?:^|\D)(6|10|12|15|20|30)(?!\d)/)?.[1] ?? 10)) * 100) / 100 : price
+      const each = price !== null && EGGS.test(name) && unit === 'pc' ? roundMoney(price / Number(p.title.match(/(?:^|\D)(6|10|12|15|20|30)(?!\d)/)?.[1] ?? 10)) : price
       return each === null ? null : { price: each, product: p }
     })
     .filter((x) => x !== null)
     .sort((a, b) => a.price - b.price)
   return found.length ? found[Math.floor((found.length - 1) / 2)] : null
 }
-export const usualPrice = (name: string, unit: Unit, products: Sold[]) => usualProduct(name, unit, products)?.price ?? null
 
 /** An amount for more or fewer portions, in steps that can be bought or measured. */
 export function scale(amount: number, unit: Unit, factor: number) {

@@ -3,23 +3,27 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { STORES, type Chain } from '@/lib/catalog'
+import { MAIN_LIST, allLists, listUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
+import { products } from '@/lib/text'
 import type { Item } from '@/lib/types'
 import { scale, showAmount } from '@/lib/units'
 import { useAddToList } from '@/lib/useAddToList'
-import { Icon } from './Icon'
-import { Portions } from './Portions'
-import { Chips, Sheet, SheetForm } from './ui'
+import { Icon } from '@/components/Icon'
+import { Portions } from '@/components/shopping/Portions'
+import { Chips, Sheet, SheetForm } from '@/components/ui'
 
 const NEW = 'new'
+const NAME_LENGTH = 40
 
 /** Turns the products of a recipe or of an old shopping into a shopping list, without what is already at home. */
 export function AddToList({ name, items, servings, onClose }: { name: string; items: Item[]; servings?: number; onClose: () => void }) {
   const { data, say } = useStore()
   const addToList = useAddToList()
   const router = useRouter()
+  const shortName = name.slice(0, NAME_LENGTH)
   // A list with this name may still be there; do not make a second one.
-  const same = name === 'Пазар' ? null : data.shopping_lists.find((l) => l.name === name.slice(0, 40))?.id
+  const same = name === MAIN_LIST ? null : data.shopping_lists.find((l) => l.name === shortName)?.id
   const [list, setList] = useState<string | null>(same === undefined ? NEW : same)
   const [skipped, setSkipped] = useState<string[]>([])
   const [portions, setPortions] = useState(servings ?? 1)
@@ -33,15 +37,15 @@ export function AddToList({ name, items, servings, onClose }: { name: string; it
       say('Избери поне един продукт.')
       return false
     }
-    const id = await addToList(list === NEW ? { name: name.slice(0, 40), store } : { id: list }, wanted, name)
+    const id = await addToList(list === NEW ? { name: shortName, store } : { id: list }, wanted, name)
     if (id === undefined) return false
-    router.push(id ? `/pazar?list=${id}` : '/pazar')
+    router.push(listUrl(id))
     return true
   }
   return (
     <Sheet title="Към списък" onClose={onClose}>
-      <SheetForm save={save} label={`Добави ${wanted.length} ${wanted.length === 1 ? 'продукт' : 'продукта'}`}>
-        <Chips label="Списък" options={[...(same === undefined ? [{ value: NEW as string | null, label: `+ Нов: ${name}` }] : []), { value: null, label: 'Пазар' }, ...data.shopping_lists.map((l) => ({ value: l.id as string | null, label: l.name }))]} value={list} onPick={setList} />
+      <SheetForm save={save} label={`Добави ${products(wanted.length)}`}>
+        <Chips label="Списък" options={[...(same === undefined ? [{ value: NEW as string | null, label: `+ Нов: ${name}` }] : []), ...allLists(data).map((l) => ({ value: l.id, label: l.name }))]} value={list} onPick={setList} />
         {list === NEW && <div><p className="mb-2 font-extrabold">Откъде ще пазаруваш?</p><Chips label="Откъде ще пазаруваш" options={STORES} value={store} onPick={setStore} /></div>}
         {servings && (
           <div className="flex items-center justify-between gap-3">
@@ -50,7 +54,7 @@ export function AddToList({ name, items, servings, onClose }: { name: string; it
           </div>
         )}
         <div>
-          <p className="mb-1 text-[15px] leading-5 text-soft">Махни отметката на това, което имаш вкъщи.</p>
+          <p className="note mb-1">Махни отметката на това, което имаш вкъщи.</p>
           <ul>
             {scaled.map((i) => {
               const on = !skipped.includes(i.id)
