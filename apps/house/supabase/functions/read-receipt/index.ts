@@ -32,9 +32,26 @@ function base64(bytes: Uint8Array) {
   return btoa(text)
 }
 
+const server = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+
+/** The daily limit that a refusal is about; null when it is about something else, such as the limit for a minute. */
+async function dailyLimit(res: Response): Promise<number | null> {
+  const problem = await res.clone().json().catch(() => null)
+  const hits: { quotaId?: string; quotaValue?: string }[] = (problem?.error?.details ?? []).flatMap((d: { violations?: object[] }) => d.violations ?? [])
+  const daily = hits.find((v) => /RequestsPerDay/.test(v.quotaId ?? ''))
+  // Google leaves the value out when it is 0.
+  return daily ? Number(daily.quotaValue ?? 0) : null
+}
+
+/** For "ai_left" in the app. A failed count must not lose the receipt. */
+async function count(model: string, reached: number | null = null) {
+  const { error } = await server().rpc('count_ai_call', { used_model: model, reached })
+  if (error) console.error('count', error.message)
+}
+
 type Part = { text?: string; thought?: boolean }
 
-/** Tries the next model when one is overloaded or does not answer in time. */
+/** Tries the next model when one is overloaded, used up for today or does not answer in time. */
 async function ask(key: string, parts: object[]) {
   const body = JSON.stringify({
     contents: [{ role: 'user', parts }],
@@ -44,6 +61,7 @@ async function ask(key: string, parts: object[]) {
     },
   })
   let last: Response | null = null
+  let usedUp = false
   for (const { name, wait } of MODELS) {
     try {
       last = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`, {
@@ -52,18 +70,21 @@ async function ask(key: string, parts: object[]) {
         body,
         signal: AbortSignal.timeout(wait),
       })
-      if (last.status < 500 && last.status !== 429) return last
+      const top = last.status === 429 ? await dailyLimit(last) : null
+      if (last.status !== 429 || top !== null) await count(name, top)
+      if (last.status < 500 && last.status !== 429) return { res: last, usedUp: false }
+      if (name === MODELS[0].name) usedUp = top !== null
       console.error(name, last.status)
     } catch (e) {
+      await count(name)
       console.error(name, (e as Error).message)
     }
   }
-  return last ?? new Response('No answer in time', { status: 503 })
+  return { res: last ?? new Response('No answer in time', { status: 503 }), usedUp }
 }
 
 async function geminiKey(): Promise<string | null> {
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-  return (await db.rpc('gemini_key')).data
+  return (await server().rpc('gemini_key')).data
 }
 
 Deno.serve(async (req) => {
@@ -81,12 +102,13 @@ Deno.serve(async (req) => {
     mediaResolution: { level: 'media_resolution_high' },
   })))
   try {
-    const res = await ask(apiKey, [...images, { text: PROMPT }])
+    const { res, usedUp } = await ask(apiKey, [...images, { text: PROMPT }])
     if (!res.ok) {
       const problem = await res.text()
       console.error('Gemini', res.status, problem.slice(0, 500))
       // The key is wrong or was removed: trying again will not help.
       if (res.status === 401 || res.status === 403 || /API_KEY_INVALID/.test(problem)) return fail('off', 503)
+      if (usedUp) return fail('used', 502)
       return fail(res.status === 429 || res.status === 503 ? 'busy' : 'unread', 502)
     }
     const [reply] = (await res.json()).candidates ?? []

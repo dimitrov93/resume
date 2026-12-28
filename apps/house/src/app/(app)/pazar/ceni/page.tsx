@@ -1,6 +1,7 @@
 'use client'
 
-import { PushSwitch } from '@/components/shopping/PushSwitch'
+import Link from 'next/link'
+import { Icon } from '@/components/Icon'
 import { BackLink, TwoLines } from '@/components/ui'
 import { clock, tripDay } from '@/lib/dates'
 import { useStore } from '@/lib/store'
@@ -14,9 +15,9 @@ export default function PricesPage() {
     <main className="page">
       <div className="flex items-center gap-3">
         <BackLink href="/pazar" label="Към пазара" />
-        <h1>Нови цени</h1>
+        <h1 className="min-w-0 flex-1">Нови цени</h1>
+        <Link href="/profil" aria-label="Известия" className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-pine"><Icon name="bell" size={22} /></Link>
       </div>
-      <PushSwitch />
       {!updates.length && <p className="mx-1 mt-4 text-soft">Цените се проверяват всяка сутрин в 8. Тук ще виждаш какво се е променило.</p>}
       {updates.map((u) => (
         <section key={u.id}>

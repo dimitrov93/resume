@@ -30,6 +30,7 @@ type Actions = {
 type Store = Actions & {
   data: Data
   me: string
+  email: string
   say: (text: string, undo?: () => void) => void
   toast: Toast | null
   refresh: () => Promise<void>
@@ -270,5 +271,5 @@ export function StoreProvider({ session, children }: { session: Session; childre
       </main>
     )
   }
-  return <Context.Provider value={{ ...actions, data, me: session.user.id, say, toast, refresh: reloadAll }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ...actions, data, me: session.user.id, email: session.user.email ?? '', say, toast, refresh: reloadAll }}>{children}</Context.Provider>
 }
