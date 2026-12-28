@@ -1,6 +1,6 @@
 'use client'
 
-import { CHAIN_IDS, type Chain, type Product } from './catalog'
+import { isEverywhere, type Chain, type Product } from './catalog'
 import { findItem, itemsOfRecipe, itemsOnList } from './items'
 import { useStore } from './store'
 import { storePrice, type Found } from './storePrice'
@@ -28,7 +28,7 @@ export function useCounts(target: Target) {
     // Recipes are measured in grams, not in half kilograms. Eggs are bought in tens and cooked one by one.
     const own = inRecipe ? { recipe_id: target.recipe, ...(unit === 'kg' ? { unit: 'g', amount: more(0, 'g') } : { unit, amount }) } : { list_id: target.list, store: target.store, unit, amount: unit === 'pc' && EGGS.test(product.title) ? 10 : amount }
     const id = crypto.randomUUID()
-    const added = add(table, { id, name: product.title, aisle, price: found?.price ?? null, price_from: found?.price_from ?? null, product_key: product.key, chains: product.chains.length === CHAIN_IDS.length ? [] : product.chains, ...own })
+    const added = add(table, { id, name: product.title, aisle, price: found?.price ?? null, price_from: found?.price_from ?? null, product_key: product.key, chains: isEverywhere(product.chains) ? [] : product.chains, ...own })
     // The page shows only the chosen store; another one may have a price.
     if (!found) void Promise.all([storePrice(product.key, product.title, unit, target.store), added]).then(([late, ok]) => { if (late && ok) void edit(table, id, late) })
   }
