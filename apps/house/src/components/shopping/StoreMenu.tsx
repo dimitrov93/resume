@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Menu, MenuItem, MenuLine } from '@/components/Menu'
 import { Compare } from '@/components/shopping/Compare'
-import { CHAINS, STORES, isDrugstore, storesFor, type Chain } from '@/lib/catalog'
+import { CHAINS, STORES, isSideStore, storesFor, type Chain } from '@/lib/catalog'
 import { isToday } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import { products } from '@/lib/text'
@@ -26,10 +26,10 @@ function Stores({ items, store, onPick, onCompare }: Props & { onCompare: () => 
       {STORES.map(({ value, label }) => {
         const found = result?.stores.find((s) => s.chain === value)
         // A drugstore is here only when it sells something from the list.
-        if (value && isDrugstore(value) && value !== store && !found?.known) return null
+        if (value && isSideStore(value) && value !== store && !found?.known) return null
         const total = result?.shared ? (found?.total ?? null) : null
         return (
-          <MenuItem key={label} on={value === store} onClick={() => onPick(value)} end={total !== null ? <span className="shrink-0 font-black tabular-nums">{showMoney(total)}</span> : value && isDrugstore(value) && found && <span className="note shrink-0">{products(found.known)}</span>}>
+          <MenuItem key={label} on={value === store} onClick={() => onPick(value)} end={total !== null ? <span className="shrink-0 font-black tabular-nums">{showMoney(total)}</span> : value && isSideStore(value) && found && <span className="note shrink-0">{products(found.known)}</span>}>
             {label}{value && value === cheapest && <span className="block text-[14px] leading-4 text-leaf-ink">най-евтино</span>}
           </MenuItem>
         )

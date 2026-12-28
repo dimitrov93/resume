@@ -3,8 +3,8 @@ import type { Aisle } from './types'
 import { keysOf } from './text.ts'
 import { unitOfTitle, type Unit } from './units.ts'
 
-export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm' | 'pharmacy'
-export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm', pharmacy: 'Аптеки' }
+export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm' | 'pharmacy' | 'lito'
+export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm', pharmacy: 'Аптеки', lito: 'Лито' }
 export const CHAIN_IDS = keysOf(CHAINS)
 export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
@@ -19,13 +19,20 @@ export const priceNow = (p: Pick<Product, 'price' | 'offer' | 'card_price'>) => 
 export const OFFERS = 'offers'
 /** Medicines; only the pharmacies have them. Their prices come from a few chains, so they count as one store with the middle price. */
 export const PHARMACY = 'pharmacy'
-/** The drugstores and the pharmacies report prices only for these groups. */
-const DRUGSTORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'], pharmacy: [PHARMACY] }
-export const isDrugstore = (chain: Chain) => chain in DRUGSTORES
+/** Stores that sell only some of the groups: the drugstores, the pharmacies and Лито. */
+const SIDE_STORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'], pharmacy: [PHARMACY], lito: [OFFERS, 'toys', 'party', 'school', 'baby'] }
+/** Groups that no food store has. */
+const SIDE_GROUPS = [PHARMACY, 'toys', 'party', 'school']
+export const isSideStore = (chain: Chain) => chain in SIDE_STORES
 /** The stores worth asking about a group of products; all of them for a search. */
-export const storesFor = (groupId: string | null) => STORES.filter(({ value }) => !value || !groupId || (DRUGSTORES[value]?.includes(groupId) ?? groupId !== PHARMACY))
+export const storesFor = (groupId: string | null) => STORES.filter(({ value }) => !value || !groupId || (SIDE_STORES[value]?.includes(groupId) ?? !SIDE_GROUPS.includes(groupId)))
+/** The only store that has a group, so there is nothing to choose there. */
+export const onlyStoreFor = (groupId: string | null) => {
+  const [, first, second] = storesFor(groupId)
+  return second ? null : first.value
+}
 /** Sold in all big food stores, so there is no need to say where. */
-export const isEverywhere = (chains: string[]) => CHAIN_IDS.every((c) => isDrugstore(c) || chains.includes(c))
+export const isEverywhere = (chains: string[]) => CHAIN_IDS.every((c) => isSideStore(c) || chains.includes(c))
 
 /** `categories` are the numbers in the official price data, and from 201 those of the stores' own offer pages; `basics` are plain everyday names sold in all food stores. */
 export type Group = { id: string; name: string; aisle: Aisle; categories: number[]; basics: string[] }
@@ -42,8 +49,11 @@ export const GROUPS: Group[] = [
   { id: 'drinks', name: 'Напитки', aisle: 'pantry', categories: [73, 74, 75, 76, 77, 208], basics: ['Минерална вода', 'Газирана вода', 'Сок', 'Кола', 'Лимонада', 'Бира', 'Бяло вино', 'Червено вино', 'Ракия', 'Портокалов сок', 'Студен чай', 'Енергийна напитка', 'Тоник', 'Боза', 'Безалкохолна бира', 'Розе', 'Пенливо вино', 'Уиски', 'Водка', 'Джин'] },
   { id: 'home', name: 'За къщата', aisle: 'home', categories: [79, 85, 209], basics: ['Тоалетна хартия', 'Кухненска хартия', 'Препарат за съдове', 'Таблетки за миялна', 'Прах за пране', 'Омекотител', 'Препарат за под', 'Препарат за баня', 'Белина', 'Гъби за съдове', 'Торби за смет', 'Фолио', 'Хартия за печене', 'Батерии', 'Крушки', 'Прах за бяло пране', 'Гел за пране', 'Препарат за петна', 'Препарат за стъкло', 'Препарат за тоалетна', 'Препарат за варовик', 'Сол за миялна', 'Гланц за миялна', 'Универсални кърпи', 'Гумени ръкавици', 'Салфетки', 'Пликове за фризер', 'Стреч фолио', 'Ароматизатор', 'Свещи', 'Кибрит', 'Чаши за еднократна употреба'] },
   { id: 'hygiene', name: 'Хигиена', aisle: 'home', categories: [80, 81, 82, 83, 84, 210], basics: ['Паста за зъби', 'Четка за зъби', 'Шампоан', 'Душ гел', 'Сапун', 'Мокри кърпи', 'Дезодорант', 'Самобръсначки', 'Памук', 'Дамски превръзки', 'Балсам за коса', 'Течен сапун', 'Вода за уста', 'Конец за зъби', 'Пяна за бръснене', 'Крем за ръце', 'Крем за лице', 'Клечки за уши', 'Тампони', 'Дневни превръзки', 'Мицеларна вода', 'Лепенки', 'Боя за коса'] },
-  { id: 'baby', name: 'Бебе', aisle: 'other', categories: [63, 64, 65, 211], basics: ['Памперси', 'Бебешко пюре', 'Бебешка каша', 'Адаптирано мляко', 'Бебешки мокри кърпи', 'Бебешки сок', 'Бебешки бисквити', 'Бебешки шампоан', 'Крем за подсичане'] },
+  { id: 'baby', name: 'Бебе', aisle: 'other', categories: [63, 64, 65, 211, 304], basics: ['Памперси', 'Бебешко пюре', 'Бебешка каша', 'Адаптирано мляко', 'Бебешки мокри кърпи', 'Бебешки сок', 'Бебешки бисквити', 'Бебешки шампоан', 'Крем за подсичане'] },
   { id: PHARMACY, name: 'Аптека', aisle: 'other', categories: [86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101], basics: ['Парацетамол', 'Аналгин', 'Аспирин', 'Нурофен', 'Сироп за кашлица', 'Спрей за нос', 'Таблетки за гърло', 'Медицински спирт', 'Йодасепт', 'Пробиотик', 'Витамин C', 'Витамин D', 'Магнезий', 'Марли и бинт', 'Термометър'] },
+  { id: 'toys', name: 'Играчки', aisle: 'other', categories: [301], basics: ['Пъзел', 'Конструктор', 'Кукла', 'Настолна игра', 'Плюшена играчка', 'Топка', 'Пластилин', 'Подарък за дете'] },
+  { id: 'party', name: 'Парти', aisle: 'other', categories: [302], basics: ['Балони', 'Свещички за торта', 'Парти шапки', 'Чинийки', 'Чашки', 'Парти салфетки', 'Покривка', 'Конфети'] },
+  { id: 'school', name: 'За ученика', aisle: 'other', categories: [303], basics: ['Раница', 'Несесер', 'Тетрадки', 'Химикалки', 'Моливи', 'Флумастери', 'Блок за рисуване', 'Лепило'] },
   { id: 'other', name: 'Друго', aisle: 'other', categories: [78, 212], basics: ['Храна за котки', 'Храна за кучета', 'Котешка тоалетна', 'Цигари', 'Лакомства за кучета', 'Лакомства за котки', 'Цветя', 'Подаръчна торбичка'] },
 ]
 
@@ -65,7 +75,7 @@ export const unitOf = (p: { title: string; category: number }): Unit => {
   return BY_KG.has(name) ? 'kg' : BY_GRAM.has(name) ? 'g' : 'pc'
 }
 /** Stores report these only as a flavour, an ingredient or something else by the same name, so their data gives a wrong price. */
-const NOT_PRICED = new Set('Ядки|Бадеми|Лешници|Орехи|Фъстъци|Торта|Мед|Стафиди|Памук|Какао|Маслини|Риба тон|Фурми|Доматен сос'.toLowerCase().split('|'))
+const NOT_PRICED = new Set('Ядки|Бадеми|Лешници|Орехи|Фъстъци|Торта|Мед|Стафиди|Памук|Какао|Маслини|Риба тон|Фурми|Доматен сос|Кукла|Топка'.toLowerCase().split('|'))
 export const hasUsualPrice = (p: Product) => !NOT_PRICED.has(p.title.toLowerCase())
 export const groupOf = (p: Product) => GROUPS.find((g) => (p.category ? g.categories.includes(p.category) : g.basics.includes(p.title)))
 export const aisleOf = (p: Product): Aisle => groupOf(p)?.aisle ?? 'other'
