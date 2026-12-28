@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysUntil, doneLabel, dueLabel, inDays, isToday, readDay } from './dates.ts'
+import { daysUntil, doneLabel, dueLabel, inDays, isToday, nextTime, readDay } from './dates.ts'
 import { guessAisle, guessList } from './guess.ts'
 
 const today = '2026-12-27' // Sunday
@@ -23,6 +23,8 @@ test('labels due dates', () => {
   assert.equal(dueLabel('2027-03-15', today), '15 март')
   assert.equal(dueLabel('2028-04-08', today), '8 апр 2028')
   assert.equal(inDays('2027-01-01', today), '5 дни')
+  assert.equal(nextTime(new Date('2026-12-28T10:00:00').toISOString(), today), 'утре в 10:00')
+  assert.equal(nextTime(new Date('2026-12-27T09:05:00').toISOString(), today), 'днес в 9:05')
   assert.equal(daysUntil('2027-03-29', '2027-03-27'), 2) // across the DST change
 })
 

@@ -71,6 +71,13 @@ export function monthName(at: string, today = todayIso()) {
   return cap(d.toLocaleDateString('bg-BG', { month: 'long' })) + year
 }
 
+/** "утре в 10:00": a moment in the next day or so; `at` is a timestamp in UTC. */
+export function nextTime(at: string, today = todayIso()) {
+  const d = new Date(at)
+  const day = toIso(d)
+  return `${day === today ? 'днес' : day === addDays(today, 1) ? 'утре' : `на ${shortDate(day, today)}`} в ${d.getHours()}:${pad(d.getMinutes())}`
+}
+
 export function inDays(iso: string, today = todayIso()) {
   const n = daysUntil(iso, today)
   if (n < 0) return 'изтекла'

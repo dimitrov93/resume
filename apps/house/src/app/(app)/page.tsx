@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ExpiringSoon } from '@/components/home/ExpiringSoon'
 import { ShoppingLists, TaskLists } from '@/components/home/HomeLists'
 import { Install } from '@/components/app/Install'
+import { ProfileLink } from '@/components/profile/ProfileLink'
 import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { TransferCard } from '@/components/home/TransferCard'
@@ -32,7 +33,10 @@ export default function HomePage() {
           <p className="note font-bold">{longToday()}</p>
           <h1>Вкъщи</h1>
         </div>
-        <AddButton label="Нова задача" floating={false} onClick={() => setSheet('new')} />
+        <div className="flex items-center gap-2.5">
+          <ProfileLink />
+          <AddButton label="Нова задача" floating={false} onClick={() => setSheet('new')} />
+        </div>
       </header>
 
       <TransferCard />

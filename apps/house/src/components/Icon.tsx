@@ -21,6 +21,7 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M10 17h10',
   pot: 'M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6c0-1.5 1-1.5 1-3M14 6c0-1.5 1-1.5 1-3',
   close: 'M6 6l12 12M18 6L6 18',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4',
   check: 'M5 12.5l5 5L19 7.5',
   down: 'M6 9l6 6 6-6',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',

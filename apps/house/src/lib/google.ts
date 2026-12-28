@@ -51,6 +51,6 @@ export async function finishGoogle(token: string): Promise<string | null> {
   if (!error) return null
   // The database refuses to create an account for an address that is not invited.
   return error.status === 500 || /database error/i.test(error.message)
-    ? 'Този Gmail не е поканен. Помоли другия вкъщи да го добави от „Дом“.'
+    ? 'Този Gmail не е поканен. Помоли другия вкъщи да го добави от „Профил“.'
     : 'Влизането с Google не стана. Опитай пак.'
 }

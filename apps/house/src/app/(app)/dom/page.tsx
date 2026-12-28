@@ -1,16 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Install } from '@/components/app/Install'
+import { ProfileLink } from '@/components/profile/ProfileLink'
 import { DocSheet } from '@/components/house/DocSheet'
 import { NoteSheet } from '@/components/house/NoteSheet'
-import { People } from '@/components/house/People'
 import { SHELVES, type ShelfId } from '@/components/house/shelves'
 import { Icon } from '@/components/Icon'
 import { AddButton, TwoLines } from '@/components/ui'
 import { inDays, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
 import { keysOf } from '@/lib/text'
 import type { Doc, Note } from '@/lib/types'
 
@@ -41,7 +39,10 @@ export default function HouseholdPage() {
 
   return (
     <main className="page">
-      <h1 className="mx-1 mb-3.5">Дом</h1>
+      <header className="mb-3.5 flex items-center justify-between">
+        <h1 className="mx-1">Дом</h1>
+        <ProfileLink />
+      </header>
       <input type="search" aria-label="Търсене" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Боя, гаранция, водопроводчик…" className="field" />
       {!find && (
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
@@ -76,9 +77,6 @@ export default function HouseholdPage() {
       ) : (
         <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
       )}
-      {!find && <People />}
-      {!find && <Install />}
-      <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-8 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
 
       {!find && <AddButton label={`Добави: ${SHELVES[shelf].label}`} onClick={() => setSheet('new')} />}
       {sheet === 'new' && (shelf === 'documents' ? <DocSheet onClose={close} /> : <NoteSheet shelf={shelf} onClose={close} />)}

@@ -41,7 +41,7 @@ function Steps({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** On the home page it can be closed for good; in "Дом" it stays until the app is installed. */
+/** On the home page it can be closed for good; in "Профил" it stays until the app is installed. */
 export function Install({ closable = false }: { closable?: boolean }) {
   const way = useInstallWay()
   const [steps, setSteps] = useState(false)
