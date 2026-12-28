@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { DraftRows } from '@/components/ai/DraftRows'
 import { Icon } from '@/components/Icon'
 import { Menu, MenuItem, MenuLine } from '@/components/Menu'
 import { ListSheet } from '@/components/shopping/ListSheet'
@@ -60,6 +61,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
               </div>
               <MenuLine />
               <MenuItem icon="mic" onClick={go(aiUrl(listOf(at)))}>Кажи на AI<span className="note block font-semibold">Какво да купим, с глас или писмено</span></MenuItem>
+              <DraftRows onOpen={close} className="mx-1 mb-1" />
               <MenuLine />
               <div>
                 {allLists(data).map((l) => {

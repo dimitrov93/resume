@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { DraftRows } from '@/components/ai/DraftRows'
 import { Icon } from '@/components/Icon'
 import { Browse } from '@/components/shopping/Browse'
 import { EmptyBasket } from '@/components/shopping/EmptyBasket'
@@ -13,7 +14,7 @@ import { PazarHeader } from '@/components/shopping/PazarHeader'
 import { QuickAdd } from '@/components/shopping/QuickAdd'
 import { StoreMenu } from '@/components/shopping/StoreMenu'
 import { CHAINS, CHAIN_IDS, keyOfItem } from '@/lib/catalog'
-import { MAIN_LIST, basketUrl, itemsOnList, listUrl } from '@/lib/items'
+import { MAIN_LIST, aiUrl, basketUrl, itemsOnList, listUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { products } from '@/lib/text'
 import type { ShoppingItem } from '@/lib/types'
@@ -66,7 +67,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
     return (
       <main className="page">
         <PazarHeader title={name} at={listId} back={home} />
-        <ItemList items={items} addHref={home} onEdit={setSheet} onAmount={setAmount} onUnit={(s, unit) => void switchUnit(keyOfItem(s), s.name, unit)} />
+        <ItemList items={items} addHref={home} aiHref={aiUrl(listId)} onEdit={setSheet} onAmount={setAmount} onUnit={(s, unit) => void switchUnit(keyOfItem(s), s.name, unit)} />
         <div className="foot">
           <div className="mb-2.5 flex items-center justify-between gap-3">
             <span className="shrink-0 pl-1 text-[20px] font-black tabular-nums">{aboutTotal(items) || 'без сбор'}</span>
@@ -86,6 +87,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
         <Browse key={chain} target={{ list: listId, store: chain }} />
       ) : (
         <>
+          <DraftRows className="mt-1 mb-4" />
           <div className="-mt-2 text-center">
             <EmptyBasket />
             <h2 aria-live="polite" className="mt-2 text-[24px]! leading-[30px]!">{items.length ? `${products(items.length)} за купуване` : 'Нищо за купуване'}</h2>

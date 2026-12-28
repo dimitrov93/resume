@@ -19,12 +19,15 @@ export const StoreName = ({ chains, store = null, faded = false }: { chains: str
 type Actions<T> = { onEdit: (item: T) => void; onAmount: (item: T, amount: number) => void; onUnit: (item: T, unit: Unit) => void }
 
 /** The products of a list or a recipe. A tap on one opens its amount and price, a swipe to the left deletes it. */
-export function ItemList<T extends Item>({ items, addHref, ...actions }: { items: T[]; addHref: string } & Actions<T>) {
+export function ItemList<T extends Item>({ items, addHref, aiHref, ...actions }: { items: T[]; addHref: string; /** Adding by telling the AI. */ aiHref?: string } & Actions<T>) {
   const [open, setOpen] = useState<string | null>(null)
   const mixed = isMixed(items)
   return (
     <section aria-label="Продукти" className="card mt-3.5 overflow-hidden px-4 py-1">
-      <Link href={addHref} className="press flex h-14 items-center gap-2 text-[18px] font-black text-pine"><Icon name="plus" size={22} weight={3} />Добави продукт</Link>
+      <div className="flex items-center gap-2">
+        <Link href={addHref} className="press flex h-14 min-w-0 flex-1 items-center gap-2 text-[18px] font-black text-pine"><Icon name="plus" size={22} weight={3} />Добави продукт</Link>
+        {aiHref && <Link href={aiHref} aria-label="Кажи на AI какво да добави" className="press -mr-1.5 flex h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-honey-tint pr-3.5 pl-2.5 font-extrabold text-honey-ink"><Icon name="mic" size={21} />AI</Link>}
+      </div>
       <ul>{items.map((item) => <Row key={item.id} item={item} mixed={mixed} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} {...actions} />)}</ul>
     </section>
   )

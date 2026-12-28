@@ -1,37 +1,49 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PickSheet } from '@/components/ai/PickSheet'
 import { Icon } from '@/components/Icon'
 import { Stepper } from '@/components/shopping/Stepper'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { Chips } from '@/components/ui'
-import { CHAINS, isEverywhere } from '@/lib/catalog'
-import { shortDate, todayIso } from '@/lib/dates'
+import { CHAINS } from '@/lib/catalog'
+import { keepDraft, dropDraft, type Draft } from '@/lib/drafts'
 import { allLists } from '@/lib/items'
 import { isAbout, sourceOf } from '@/lib/source'
 import { useStore } from '@/lib/store'
-import { cap, products } from '@/lib/text'
+import { nameFor, sameName } from '@/lib/newList'
+import { products } from '@/lib/text'
 import { aboutTotal, convert, costOf, showMoney, type Unit } from '@/lib/units'
-import { useAddToList } from '@/lib/useAddToList'
+import { useAddPicks } from '@/lib/useAddPicks'
 import { useWishes, type Pick } from '@/lib/useWishes'
 
 const NEW = 'new'
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** What was found, to be looked over before it goes on a list. `named`: the list the person asked for. */
-export function Picks({ found, heard, named, listId, onAgain, onSaved }: { found: Pick[]; heard: string; named: string | null; listId: string | null; onAgain: () => void; onSaved: (list: string | null) => void }) {
-  const { data, say } = useStore()
+/** What was found, to be looked over before it goes on a list. Every change stays in the draft. */
+export function Picks({ draft, onAgain, onDrop, onSaved }: { draft: Draft; onAgain: () => void; onDrop: () => void; onSaved: (list: string | null) => void }) {
+  const { heard, named } = draft
+  const { data, me, say } = useStore()
   const { find, choose, priced } = useWishes()
-  const addToList = useAddToList()
-  const [picks, setPicks] = useState(found)
+  const addPicks = useAddPicks()
+  const [picks, setPicks] = useState(draft.picks)
   const lists = allLists(data)
-  const meant = named ? lists.find((l) => same(l.name, named)) : undefined
-  const newName = named && !meant ? cap(named.trim()).slice(0, 40) : `Списък ${shortDate(todayIso())}`
+  const listId = lists.find((l) => l.id === draft.listId)?.id ?? null
+  const meant = named ? lists.find((l) => sameName(l.name, named)) : undefined
+  const newName = nameFor(meant ? null : named)
   const [list, setList] = useState<string | null>(named ? (meant ? meant.id : NEW) : listId)
   const [open, setOpen] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const busy = useRef(false)
+
+  const saved = useRef(false)
+  const done = useRef(false)
+  const first = useRef(draft)
+  useEffect(() => {
+    if (!done.current && picks !== first.current.picks) keepDraft(me, { ...first.current, picks })
+  }, [me, picks])
+
+  // Only when the list is on the screen, or this page would jump back to its beginning.
+  useEffect(() => () => { if (saved.current) dropDraft(me, first.current.id) }, [me])
 
   const put = (id: string, change: (old: Pick) => Pick) => setPicks((old) => old.map((p) => (p.id === id ? change(p) : p)))
   const drop = (id: string) => {
@@ -52,14 +64,12 @@ export function Picks({ found, heard, named, listId, onAgain, onSaved }: { found
     if (busy.current) return
     busy.current = true
     setSaving(true)
-    const id = await addToList(
-      list === NEW ? { name: newName, store: null } : { id: list },
-      picks.map((p) => ({ id: p.id, name: p.product.title, qty: '', aisle: p.aisle, amount: p.amount, unit: p.unit, price: p.price, price_from: p.price_from, product_key: p.product.key, chains: isEverywhere(p.product.chains) ? [] : p.product.chains, only: p.store })),
-    )
+    const id = await addPicks(list === NEW ? { name: newName } : { id: list }, picks)
     busy.current = false
     setSaving(false)
     if (id === undefined) return
     say(picks.length === 1 ? 'Добавен е 1 продукт.' : `Добавени са ${products(picks.length)}.`)
+    done.current = saved.current = true
     onSaved(id)
   }
 
@@ -106,6 +116,8 @@ export function Picks({ found, heard, named, listId, onAgain, onSaved }: { found
           <p className="note mx-1 mt-2">Докосни продукт, за да го смениш с друг.</p>
           <h2 className="mx-1 mt-5 mb-2">В кой списък?</h2>
           <Chips label="Списък" options={[...lists.map((l) => ({ value: l.id, label: l.name })), { value: NEW as string | null, label: `+ ${newName}` }]} value={list} onPick={setList} />
+          <p className="note mx-1 mt-4">Ако излезеш, остава като чернова в „Пазар“.</p>
+          <button onClick={() => { done.current = true; onDrop() }} className="delete-btn">Изтрий черновата</button>
         </>
       )}
       <div className="foot">

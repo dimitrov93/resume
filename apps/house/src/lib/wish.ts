@@ -16,7 +16,7 @@ export type Wish = {
   aisle: Aisle
 }
 /** What the `read-list` function answers. */
-export type Heard = { heard: string; list: string | null; items: Wish[] }
+export type Heard = { heard: string; /** A new list was asked for. */ make?: boolean; list: string | null; items: Wish[] }
 
 /** The product as it was said, for when no store has it. */
 export const saidProduct = (w: Wish) => basicProduct(cap(w.name.trim().replace(/\s+/g, ' ')).slice(0, 120))

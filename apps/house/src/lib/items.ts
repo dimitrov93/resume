@@ -14,6 +14,8 @@ export const basketUrl = (id: string | null) => withParam(listUrl(id), 'kosh', '
 export const storeUrl = (id: string | null, chain: Chain) => withParam(listUrl(id), 'magazin', chain)
 /** Where the AI is told what to put on a list. */
 export const aiUrl = (id: string | null) => (id ? `/pazar/ai?list=${id}` : '/pazar/ai')
+/** What the AI found and is not on a list yet. */
+export const draftUrl = (draft: string, list: string | null) => withParam(aiUrl(list), 'chernova', draft)
 export const recipeUrl = (id: string) => `/pazar/recepti?id=${id}`
 /** The page of a recipe for adding products; `shelf` is a group of products. */
 export const addUrl = (base: string, shelf = 'all') => withParam(base, 'add', shelf)

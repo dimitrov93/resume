@@ -15,6 +15,7 @@ export async function readList(said: File | string, lists: string[]): Promise<He
   const heard = await askAi<Heard>('read-list', body, UNREAD)
   if (typeof heard === 'string') return heard
   const items = heard.items.filter((i) => i.name.trim())
-  if (items.length) return { ...heard, items }
+  // A new list can be made empty.
+  if (items.length || (heard.make && heard.list?.trim())) return { ...heard, items }
   return heard.heard.trim() ? `Чух „${heard.heard.trim().slice(0, 120)}“, но няма продукти в това. Кажи какво да купим.` : 'Не чух нищо. Опитай пак, по-близо до телефона.'
 }
