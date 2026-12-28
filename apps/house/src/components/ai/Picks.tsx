@@ -7,7 +7,7 @@ import { Stepper } from '@/components/shopping/Stepper'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { Chips } from '@/components/ui'
 import { CHAINS } from '@/lib/catalog'
-import { keepDraft, dropDraft, type Draft } from '@/lib/drafts'
+import { listDrafts, type Draft } from '@/lib/drafts'
 import { allLists } from '@/lib/items'
 import { isAbout, sourceOf } from '@/lib/source'
 import { useStore } from '@/lib/store'
@@ -39,11 +39,11 @@ export function Picks({ draft, onAgain, onDrop, onSaved }: { draft: Draft; onAga
   const done = useRef(false)
   const first = useRef(draft)
   useEffect(() => {
-    if (!done.current && picks !== first.current.picks) keepDraft(me, { ...first.current, picks })
+    if (!done.current && picks !== first.current.picks) listDrafts.keep(me, { ...first.current, picks })
   }, [me, picks])
 
   // Only when the list is on the screen, or this page would jump back to its beginning.
-  useEffect(() => () => { if (saved.current) dropDraft(me, first.current.id) }, [me])
+  useEffect(() => () => { if (saved.current) listDrafts.drop(me, first.current.id) }, [me])
 
   const put = (id: string, change: (old: Pick) => Pick) => setPicks((old) => old.map((p) => (p.id === id ? change(p) : p)))
   const drop = (id: string) => {

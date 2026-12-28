@@ -14,27 +14,39 @@ const PROBLEMS = {
   none: 'Този браузър не може да получава известия, но телефоните ви ще напомнят.',
 }
 
-/** The hours at which the phone rings for a task. `due` is the day; `assignee` is null when it is for both. */
-export function Reminders({ hours, due, assignee, onChange }: { hours: string[]; due: string; assignee: string | null; onChange: (hours: string[]) => void }) {
+type Phone = ReturnType<typeof usePush>
+const isForMe = (assignee: string | null, me: string) => assignee === null || assignee === me
+
+/** What can stop the reminders from coming, and the switch for this phone. `assignees` are the people they are for. */
+export function PhoneNotes({ assignees, phone: { push, busy, flip } }: { assignees: (string | null)[]; phone: Phone }) {
   const { data, me } = useStore()
-  const { push, busy, flip } = usePush()
   const [reminded, setReminded] = useState<string[] | null>(null)
   useEffect(() => void remindedMembers().then(setReminded), [])
+  const forMe = assignees.some((a) => isForMe(a, me))
+  const silent = data.members.filter((m) => m.user_id !== me && assignees.some((a) => isForMe(a, m.user_id)) && reminded && !reminded.includes(m.user_id))
+  return (
+    <>
+      {forMe && push && push.phone !== 'ready' && <p className="note">{PROBLEMS[push.phone]}</p>}
+      {silent.map((m) => <p key={m.user_id} className="note">{m.name} още не получава напомняния. Включват се от Профил на другия телефон.</p>)}
+      {forMe && push?.phone === 'ready' && !push.tasks && (
+        <p className="note flex items-center justify-between gap-3">
+          Известията на този телефон са изключени.
+          <button type="button" disabled={busy} onClick={() => void flip('tasks')} className="soft-btn h-11 shrink-0 px-4 text-[16px]">Включи</button>
+        </p>
+      )}
+    </>
+  )
+}
 
-  const forMe = assignee === null || assignee === me
-  const off = forMe && push?.phone === 'ready' && !push.tasks
+/** The hours at which the phone rings for a task. `due` is the day; `assignee` is null when it is for both. */
+export function Reminders({ hours, due, assignee, onChange }: { hours: string[]; due: string; assignee: string | null; onChange: (hours: string[]) => void }) {
+  const { me } = useStore()
+  const phone = usePush()
   const add = () => {
     onChange([...hours, nextHour(due, hours)])
     // The phone asks for permission only right after a tap.
-    if (off) void flip('tasks')
+    if (isForMe(assignee, me) && phone.push?.phone === 'ready' && !phone.push.tasks) void phone.flip('tasks')
   }
-  const silent = data.members.filter((m) => m.user_id !== me && (assignee === null || assignee === m.user_id) && reminded && !reminded.includes(m.user_id))
-  const notes = [
-    hours.some((h) => h && isPast(due, h)) && 'Избрал си час, който вече мина. За него няма да има напомняне.',
-    forMe && push && push.phone !== 'ready' && PROBLEMS[push.phone],
-    ...silent.map((m) => `${m.name} още не получава напомняния. Включват се от Профил на другия телефон.`),
-  ].filter(Boolean)
-
   return (
     <div role="group" aria-label="Напомняне" className="grid gap-2">
       <div className="flex flex-wrap gap-2">
@@ -63,13 +75,8 @@ export function Reminders({ hours, due, assignee, onChange }: { hours: string[];
       </div>
       {hours.length > 0 && (
         <>
-          {notes.map((note) => <p key={String(note)} className="note">{note}</p>)}
-          {off && (
-            <p className="note flex items-center justify-between gap-3">
-              Известията на този телефон са изключени.
-              <button type="button" disabled={busy} onClick={() => void flip('tasks')} className="soft-btn h-11 shrink-0 px-4 text-[16px]">Включи</button>
-            </p>
-          )}
+          {hours.some((h) => h && isPast(due, h)) && <p className="note">Избрал си час, който вече мина. За него няма да има напомняне.</p>}
+          <PhoneNotes assignees={[assignee]} phone={phone} />
         </>
       )}
     </div>

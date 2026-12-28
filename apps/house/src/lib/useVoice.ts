@@ -14,9 +14,9 @@ type Session = { stream: MediaStream; context: AudioContext; chunks: Float32Arra
 
 const problemOf = (e: unknown) => {
   const name = e instanceof Error ? e.name : ''
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Микрофонът е спрян за „Вкъщи“. Разреши го от настройките на телефона или напиши какво да купим.'
-  if (name === 'NotFoundError') return 'Не намирам микрофон. Напиши какво да купим.'
-  return 'Микрофонът не тръгна. Опитай пак или напиши какво да купим.'
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Микрофонът е спрян за „Вкъщи“. Разреши го от настройките на телефона или го напиши.'
+  if (name === 'NotFoundError') return 'Не намирам микрофон. Напиши го.'
+  return 'Микрофонът не тръгна. Опитай пак или го напиши.'
 }
 
 /**

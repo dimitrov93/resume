@@ -7,6 +7,14 @@ import type { Task } from '@/lib/types'
 import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
 
+export const RemindHours = ({ hours }: { hours: string[] }) => (
+  <span className="ml-1.5 whitespace-nowrap font-extrabold text-honey-ink">
+    <Icon name="bell" size={15} weight={2.8} className="mr-0.5 inline align-[-2px]" />
+    <span className="sr-only">Напомня в </span>
+    {hoursLabel(hours)}
+  </span>
+)
+
 export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }) {
   const { setDone, say } = useStore()
   const done = !!task.done_at
@@ -31,11 +39,7 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => 
           <span className="note block break-words">
             <span className={`font-extrabold ${done ? 'text-leaf-ink' : late ? 'text-late' : left === 0 ? 'text-pine' : ''}`}>{done ? doneLabel(task.done_at!) : dueLabel(task.due)}</span>
             {!done && task.due && task.remind.length > 0 && (
-              <span className="ml-1.5 whitespace-nowrap font-extrabold text-honey-ink">
-                <Icon name="bell" size={15} weight={2.8} className="mr-0.5 inline align-[-2px]" />
-                <span className="sr-only">Напомня в </span>
-                {hoursLabel(task.remind)}
-              </span>
+              <RemindHours hours={task.remind} />
             )}
             {details && `. ${details}`}
           </span>

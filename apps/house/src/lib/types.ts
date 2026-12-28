@@ -1,6 +1,6 @@
 import type { Chain } from './catalog'
 import type { PriceUpdate } from './summary'
-import { many } from './text'
+import { many } from './text.ts'
 import type { Unit } from './units'
 
 export type ListId = 'house' | 'home' | 'cars'
@@ -23,6 +23,8 @@ export type Task = {
   last_done: string | null
   done_at: string | null
 }
+/** What a person chooses about a task. */
+export type TaskFields = Omit<Task, 'id' | 'last_done' | 'done_at'>
 /** A product with an amount, on a shopping list or in a recipe. */
 export type Item = {
   id: string

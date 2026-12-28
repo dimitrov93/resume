@@ -1,3 +1,4 @@
+import type { SaidTask } from './said'
 import type { Pick } from './useWishes'
 
 /** What the AI found and nobody has put on a list yet. It stays on this phone until it is added or deleted. */
@@ -11,44 +12,55 @@ export type Draft = {
   listId: string | null
   picks: Pick[]
 }
+/** The tasks that the AI understood and nobody has saved yet. */
+export type TaskDraft = { id: string; heard: string; tasks: SaidTask[] }
+
 /** More than this would fill the menu; the oldest goes. */
 const MAX = 8
-const NAME = 'house-ai-drafts'
-const NONE: Draft[] = []
 
-let known: { me: string; drafts: Draft[] } | null = null
-const watchers = new Set<() => void>()
+/** The drafts of one kind, kept on this phone under `name`; an empty one is not read back. */
+function draftBox<D extends { id: string }>(name: string, isFull: (draft: D) => boolean) {
+  const none: D[] = []
+  let known: { me: string; drafts: D[] } | null = null
+  const watchers = new Set<() => void>()
 
-/** The drafts of one person, the newest first. */
-export function draftsOf(me: string): Draft[] {
-  if (typeof window === 'undefined') return NONE
-  if (known?.me === me) return known.drafts
-  let drafts = NONE
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(`${NAME}:${me}`) ?? '[]')
-    if (Array.isArray(saved)) drafts = (saved as Draft[]).filter((d) => d.picks.length)
-  } catch {}
-  known = { me, drafts }
-  return drafts
+  /** The drafts of one person, the newest first. */
+  const of = (me: string): D[] => {
+    if (typeof window === 'undefined') return none
+    if (known?.me === me) return known.drafts
+    let drafts = none
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(`${name}:${me}`) ?? '[]')
+      if (Array.isArray(saved)) drafts = (saved as D[]).filter(isFull)
+    } catch {}
+    known = { me, drafts }
+    return drafts
+  }
+  const write = (me: string, drafts: D[]) => {
+    known = { me, drafts }
+    try {
+      localStorage.setItem(`${name}:${me}`, JSON.stringify(drafts))
+    } catch {} // Without storage they last until the app is closed.
+    watchers.forEach((w) => w())
+  }
+  return {
+    of,
+    watch: (watcher: () => void) => {
+      watchers.add(watcher)
+      return () => void watchers.delete(watcher)
+    },
+    /** Adds a draft or changes the one with the same id, which keeps its place. */
+    keep: (me: string, draft: D) => {
+      const old = of(me)
+      write(me, old.some((d) => d.id === draft.id) ? old.map((d) => (d.id === draft.id ? draft : d)) : [draft, ...old].slice(0, MAX))
+    },
+    drop: (me: string, id: string) => write(me, of(me).filter((d) => d.id !== id)),
+  }
 }
-function write(me: string, drafts: Draft[]) {
-  known = { me, drafts }
-  try {
-    localStorage.setItem(`${NAME}:${me}`, JSON.stringify(drafts))
-  } catch {} // Without storage they last until the app is closed.
-  watchers.forEach((w) => w())
-}
-export function watchDrafts(watcher: () => void) {
-  watchers.add(watcher)
-  return () => void watchers.delete(watcher)
-}
+export type DraftBox<D extends { id: string }> = ReturnType<typeof draftBox<D>>
 
-/** Adds a draft or changes the one with the same id, which keeps its place. */
-export function keepDraft(me: string, draft: Draft) {
-  const old = draftsOf(me)
-  write(me, old.some((d) => d.id === draft.id) ? old.map((d) => (d.id === draft.id ? draft : d)) : [draft, ...old].slice(0, MAX))
-}
-export const dropDraft = (me: string, id: string) => write(me, draftsOf(me).filter((d) => d.id !== id))
+export const listDrafts = draftBox<Draft>('house-ai-drafts', (d) => d.picks.length > 0)
+export const taskDrafts = draftBox<TaskDraft>('house-ai-tasks', (d) => d.tasks.length > 0)
 
 type Titled = { named: string | null; picks: { product: { title: string } }[] }
 /** The name of the list, or the first products. */
