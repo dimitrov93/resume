@@ -1,10 +1,11 @@
+import { cap } from './text.ts'
+
 const WEEKDAYS = ['неделя', 'понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота']
 const MONTHS = ['яну', 'фев', 'март', 'апр', 'май', 'юни', 'юли', 'авг', 'септ', 'окт', 'ное', 'дек']
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 export const todayIso = () => toIso(new Date())
 
 /** Noon keeps the arithmetic safe across daylight saving changes. */
@@ -54,6 +55,7 @@ export function tripDay(at: string, today = todayIso()) {
   if (day === today) return 'Днес'
   return day === addDays(today, -1) ? 'Вчера' : `${cap(WEEKDAYS[parse(day).getDay()])}, ${shortDate(day, today)}`
 }
+export const clock = (at: string) => new Date(at).toLocaleTimeString('bg-BG', { hour: 'numeric', minute: '2-digit' })
 export function monthName(at: string) {
   const d = new Date(at)
   return `${cap(d.toLocaleDateString('bg-BG', { month: 'long' }))} ${d.getFullYear()}`

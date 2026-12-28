@@ -1,13 +1,15 @@
 // Loads one chain's products from the Consumer Protection Commission's open data (kolkostruva.bg/opendata).
 // With { source: 'web' } it loads the public offers of Kaufland or Lidl instead.
-// pg_cron calls it every night with a token, once per chain to stay inside the CPU limit.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+// pg_cron calls it every morning with a token, once per chain to stay inside the CPU limit.
 import { unzipSync } from 'npm:fflate@0.8.2'
+import { allRows, serve, upsertAll, type Db } from '../_shared/job.ts'
 import { keyOf, tidy } from './names.ts'
 import { readKaufland, readLidl, type Offer } from './offers.ts'
 
 const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i, lidl: /лидл|lidl/i, billa: /билл?а|billa/i }
 const LAST_CATEGORY = 101
+/** A page of offers with fewer than this has changed its shape. */
+const FEWEST_OFFERS = 50
 
 function cells(line: string): string[] {
   const out: string[] = []
@@ -53,56 +55,33 @@ async function fetchOffers(chain: string): Promise<Offer[]> {
   return offers
 }
 
-// deno-lint-ignore no-explicit-any -- the client is not typed with the schema
-async function loadOffers(db: any, chain: string) {
-  try {
-    const offers = await fetchOffers(chain)
-    // A page that suddenly has almost nothing has changed its shape; keep what is there.
-    if (offers.length < 50) return Response.json({ error: 'too few offers', chain, offers: offers.length }, { status: 502 })
-    const official = new Set<string>()
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from('store_products').select('code').eq('chain', chain).eq('source', 'kzp').order('code').range(from, from + 999)
-      if (error) throw error
-      for (const row of data) official.add(row.code)
-      if (data.length < 1000) break
+/** Loads the store's own offer page. */
+async function loadOffers(db: Db, chain: string) {
+  const offers = await fetchOffers(chain)
+  // Keep what is there.
+  if (offers.length < FEWEST_OFFERS) return Response.json({ error: 'too few offers', chain, offers: offers.length }, { status: 502 })
+  const official = new Set((await allRows((from, to) => db.from('store_products').select('code').eq('chain', chain).eq('source', 'kzp').order('code').range(from, to))).map((row) => row.code as string))
+  const today = new Date().toISOString().slice(0, 10)
+  const products = new Map<string, object>()
+  const prices = new Map<string, object>()
+  for (const o of offers.sort((a, b) => a.starts.localeCompare(b.starts))) {
+    const code = [o.code, ...o.codes].find((c) => official.has(c)) ?? o.code
+    if (!official.has(code)) {
+      if (o.category === null) continue
+      const title = tidy(o.title, chain)
+      products.set(code, { chain, code, name: o.title, title, key: keyOf(title, o.category), category: o.category, price: o.old ?? o.price, promo: null, source: 'web', seen_on: today })
     }
-    const today = new Date().toISOString().slice(0, 10)
-    const products = new Map<string, object>()
-    const prices = new Map<string, object>()
-    for (const o of offers.sort((a, b) => a.starts.localeCompare(b.starts))) {
-      const code = [o.code, ...o.codes].find((c) => official.has(c)) ?? o.code
-      if (!official.has(code)) {
-        if (o.category === null) continue
-        const title = tidy(o.title, chain)
-        products.set(code, { chain, code, name: o.title, title, key: keyOf(title, o.category), category: o.category, price: o.old ?? o.price, promo: null, source: 'web', seen_on: today })
-      }
-      prices.set(`${code} ${o.starts}`, { chain, code, starts: o.starts, ends: o.ends, price: o.price, card_price: o.card })
-    }
-    const save = async (table: string, rows: object[]) => {
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error } = await db.from(table).upsert(rows.slice(i, i + 500))
-        if (error) throw error
-      }
-    }
-    await save('store_products', [...products.values()])
-    await save('store_offers', [...prices.values()])
-    const { error } = await db.rpc('tidy_web_products')
-    if (error) throw error
-    return Response.json({ chain, offers: prices.size, newProducts: products.size })
-  } catch (e) {
-    return Response.json({ error: (e as Error).message, chain }, { status: 502 })
+    prices.set(`${code} ${o.starts}`, { chain, code, starts: o.starts, ends: o.ends, price: o.price, card_price: o.card })
   }
+  await upsertAll(db, 'store_products', [...products.values()])
+  await upsertAll(db, 'store_offers', [...prices.values()])
+  const { error } = await db.rpc('tidy_web_products')
+  if (error) throw error
+  return Response.json({ chain, offers: prices.size, newProducts: products.size })
 }
 
-Deno.serve(async (req) => {
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-  const { chain, token, source } = await req.json().catch(() => ({}))
-  const { data: ok } = await db.rpc('is_sync_token', { token: String(token ?? '') })
-  if (!ok) return new Response('Forbidden', { status: 403 })
-  if (!CHAINS[chain]) return new Response('Unknown chain', { status: 400 })
-
-  if (source === 'web') return loadOffers(db, chain)
-
+/** Loads the newest official price file, usually yesterday's. */
+async function loadOfficial(db: Db, chain: string) {
   for (let back = 0; back < 7; back++) {
     const day = new Date(Date.now() - back * 864e5).toISOString().slice(0, 10)
     const res = await fetch(`https://kolkostruva.bg/opendata_files/${day}.zip`)
@@ -135,12 +114,13 @@ Deno.serve(async (req) => {
       const title = tidy(name, chain)
       rows.set(code, { chain, code, name, title, key: keyOf(title, category), category, price: money(r[iPrice]), promo: iPromo < 0 ? null : money(r[iPromo]), source: 'kzp', seen_on: day })
     }
-    const list = [...rows.values()]
-    for (let i = 0; i < list.length; i += 500) {
-      const { error } = await db.from('store_products').upsert(list.slice(i, i + 500))
-      if (error) return Response.json({ error: error.message }, { status: 500 })
-    }
-    return Response.json({ chain, day, products: list.length })
+    await upsertAll(db, 'store_products', [...rows.values()])
+    return Response.json({ chain, day, products: rows.size })
   }
   return Response.json({ error: 'no data in the last 7 days', chain }, { status: 502 })
+}
+
+serve((db, { chain, source }) => {
+  if (!CHAINS[chain]) return Promise.resolve(new Response('Unknown chain', { status: 400 }))
+  return source === 'web' ? loadOffers(db, chain) : loadOfficial(db, chain)
 })

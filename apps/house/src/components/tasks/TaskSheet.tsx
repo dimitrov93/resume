@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { addDays, dueLabel, readDay, todayIso } from '@/lib/dates'
 import { guessList } from '@/lib/guess'
 import { useStore } from '@/lib/store'
+import { optionsOf } from '@/lib/text'
 import { LISTS, REPEATS, type ListId, type Repeat, type Task } from '@/lib/types'
-import { Avatar } from './Avatar'
-import { Chips, Field, Sheet, SheetForm } from './ui'
+import { Avatar } from '@/components/Avatar'
+import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
 
 export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void }) {
   const { data, me, add, edit, remove, say } = useStore()
@@ -59,13 +60,13 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
           value={assignee}
           onPick={setAssignee}
         />
-        <Chips label="Списък" options={(Object.keys(LISTS) as ListId[]).map((value) => ({ value, label: LISTS[value] }))} value={shownList} onPick={setList} />
+        <Chips label="Списък" options={optionsOf(LISTS)} value={shownList} onPick={setList} />
         <details open={!!(task?.repeat || task?.note)}>
           <summary className="flex h-11 cursor-pointer items-center font-extrabold text-pine">Повторение и бележка</summary>
           <div className="grid gap-4 pt-1">
             <Chips
               label="Повтаря се"
-              options={[{ value: null as Repeat | null, label: 'Не се повтаря' }, ...(Object.keys(REPEATS) as Repeat[]).map((value) => ({ value, label: REPEATS[value] }))]}
+              options={[{ value: null as Repeat | null, label: 'Не се повтаря' }, ...optionsOf(REPEATS)]}
               value={repeat}
               onPick={setRepeat}
             />

@@ -1,4 +1,4 @@
-import { CHAINS, groupOf, hasUsualPrice, type Chain, type Product } from './catalog.ts'
+import { CHAINS, CHAIN_IDS, basicProduct, groupOf, hasUsualPrice, isBasic, type Chain, type Product } from './catalog.ts'
 import { fromAbout, fromStore } from './source.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { typicalPrice } from './typical.ts'
@@ -8,7 +8,7 @@ export type Found = { price: number; price_from: string }
 type Row = { chain: Chain; title: string; category: number; price: number }
 
 /** The price of a plain product from these store products, or an approximate one when the stores do not report it. */
-export function plainPrice(plain: Product, unit: Unit, rows: Row[], store: Chain | null): Found | null {
+function plainPrice(plain: Product, unit: Unit, rows: Row[], store: Chain | null): Found | null {
   if (hasUsualPrice(plain)) {
     const found = (store && usualProduct(plain.title, unit, rows.filter((r) => r.chain === store))) || usualProduct(plain.title, unit, rows)
     if (found) return { price: found.price, price_from: fromStore(found.product.chain, found.product.title) }
@@ -20,16 +20,15 @@ export function plainPrice(plain: Product, unit: Unit, rows: Row[], store: Chain
 /** What the stores say about one product. Null when they could not be asked, which is not the same as nothing. */
 async function rowsOf(db: SupabaseClient, key: string, title: string): Promise<Row[] | null> {
   const prices = db.from('store_prices').select('chain, title, category, price')
-  if (!key.startsWith('basic:')) return (await prices.eq('key', key).order('price')).data as Row[] | null
-  const plain = plainOf(key, title)
+  if (!isBasic(key)) return (await prices.eq('key', key).order('price')).data as Row[] | null
+  const plain = basicProduct(title, key)
   const group = groupOf(plain)
   if (!group || !hasUsualPrice(plain)) return []
   return (await prices.in('category', group.categories).ilike('title', `%${stemsOf(title)[0]}%`).order('title').limit(1000)).data as Row[] | null
 }
-const plainOf = (key: string, title: string): Product => ({ key, title, chains: [], price: null, category: 0 })
 
 function priceIn(key: string, title: string, unit: Unit, rows: Row[], store: Chain | null): Found | null {
-  if (key.startsWith('basic:')) return plainPrice(plainOf(key, title), unit, rows, store)
+  if (isBasic(key)) return plainPrice(basicProduct(title, key), unit, rows, store)
   const row = rows.find((r) => r.chain === store) ?? rows[0]
   const price = row ? priceFor(row, unit) : null
   return price === null ? null : { price, price_from: fromStore(row.chain, row.title) }
@@ -44,7 +43,7 @@ export async function findPrice(db: SupabaseClient, key: string, title: string, 
 /** The price in every store that has the product, to compare them. */
 export async function findByStore(db: SupabaseClient, key: string, title: string, unit: Unit) {
   const rows = (await rowsOf(db, key, title)) ?? []
-  return Object.fromEntries((Object.keys(CHAINS) as Chain[]).map((chain) => {
+  return Object.fromEntries(CHAIN_IDS.map((chain) => {
     const own = rows.filter((r) => r.chain === chain)
     const found = own.length ? priceIn(key, title, unit, own, chain) : null
     return [chain, found?.price_from.startsWith(CHAINS[chain]) ? found.price : null]

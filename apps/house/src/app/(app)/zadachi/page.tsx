@@ -2,8 +2,8 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-import { DoneTasks, TaskRow } from '@/components/TaskRow'
-import { TaskSheet } from '@/components/TaskSheet'
+import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
+import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { AddButton, Segmented } from '@/components/ui'
 import { daysUntil } from '@/lib/dates'
 import { useStore } from '@/lib/store'
@@ -51,7 +51,7 @@ function Tasks() {
       {groups.map((g) => (
         <section key={g.title}>
           <h2 className={`mx-1 mt-5 mb-2 ${g.late ? 'text-late' : ''}`}>{g.title}</h2>
-          <ul className="rounded-[24px] bg-white py-1 pr-3 pl-1.5">{g.items.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}</ul>
+          <ul className="card py-1 pr-3 pl-1.5">{g.items.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}</ul>
         </section>
       ))}
       {!groups.length && <p className="mx-1 mt-6 text-soft">Тук няма задачи. С плюса долу добавяте нова.</p>}

@@ -1,11 +1,10 @@
 'use client'
 
-import type { Chain } from './catalog'
+import { keyOfItem, type Chain } from './catalog'
 import { OWN } from './source'
 import { useStore } from './store'
 import { storePrice } from './storePrice'
 import type { Item } from './types'
-import { keyOfItem } from './useProductSettings'
 
 /** Gives products on a list the price of a store. What the household typed itself stays. */
 export function useReprice() {

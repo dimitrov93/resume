@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import '@fontsource-variable/nunito/index.css'
 import './globals.css'
-import { ServiceWorker } from '@/components/ServiceWorker'
+import { ServiceWorker } from '@/components/app/ServiceWorker'
 
 export const metadata: Metadata = {
   title: 'Вкъщи',

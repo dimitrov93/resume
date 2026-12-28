@@ -1,7 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useId, useRef } from 'react'
-import { Icon } from './Icon'
+import { Icon, type IconName } from '@/components/Icon'
+import { daysUntil, inDays } from '@/lib/dates'
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -22,6 +24,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     </dialog>
   )
 }
+
+export const confirmDelete = (question: string) => confirm(`${question} Това не може да се върне.`)
 
 /** Form in a sheet: blocks double submits and closes only when saving worked. */
 export function SheetForm({ save, remove, label = 'Запиши', children }: { save: () => Promise<boolean>; label?: string; remove?: () => Promise<boolean>; children: React.ReactNode }) {
@@ -46,8 +50,8 @@ export function SheetForm({ save, remove, label = 'Запиши', children }: { 
       {remove && (
         <button
           type="button"
-          className="press h-11 font-extrabold text-late"
-          onClick={(e) => confirm('Да го изтрия ли? Това не може да се върне.') && run(e.currentTarget, remove)}
+          className="delete-btn"
+          onClick={(e) => confirmDelete('Да го изтрия ли?') && run(e.currentTarget, remove)}
         >
           Изтрий
         </button>
@@ -85,7 +89,7 @@ export function Chips<T>({ label, options, value, onPick }: { label: string; opt
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
-          className="press flex h-11 items-center gap-2 rounded-2xl bg-[#dfeae6] px-3.5 text-[16px] font-extrabold aria-pressed:bg-pine aria-pressed:text-white"
+          className="press flex h-11 items-center gap-2 rounded-2xl bg-chip px-3.5 text-[16px] font-extrabold aria-pressed:bg-pine aria-pressed:text-white"
         >
           {o.icon}
           {o.label}
@@ -127,10 +131,47 @@ export function AddButton({ label, onClick, floating = true }: { label: string; 
   )
 }
 
-export function Bar({ value, color }: { value: number; color: string }) {
+/** How far along something is, from 0 to 1. */
+export function Bar({ value, late = false }: { value: number; late?: boolean }) {
   return (
     <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
-      <div className="h-full rounded-full transition-transform duration-500 ease-out" style={{ background: color, transform: `translateX(${Math.min(100, Math.max(0, value * 100)) - 100}%)` }} />
+      <div className={`h-full rounded-full transition-transform duration-500 ease-out ${late ? 'bg-coral' : 'bg-leaf'}`} style={{ transform: `translateX(${Math.min(100, Math.max(0, value * 100)) - 100}%)` }} />
     </div>
   )
 }
+
+/** A row of choices that scrolls sideways past the edges of the page. */
+export const PillRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div role="group" aria-label={label} className="-mx-[18px] mt-3 flex gap-2 overflow-x-auto px-[18px] pb-1 [scrollbar-width:none]">{children}</div>
+)
+export const Pill = ({ on, onPick, children }: { on: boolean; onPick: () => void; children: React.ReactNode }) => (
+  <button aria-pressed={on} onClick={(e) => { onPick(); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }} className="press flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-white px-4 text-[16px] font-extrabold whitespace-nowrap aria-pressed:bg-pine aria-pressed:text-white">
+    {children}
+  </button>
+)
+
+/** An icon on a coloured square; `tint` has the colours. */
+export const Tile = ({ icon, tint, size = 24, weight, className = '' }: { icon: IconName; tint: string; size?: number; weight?: number; className?: string }) => (
+  <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tint} ${className}`}><Icon name={icon} size={size} weight={weight} /></span>
+)
+
+/** A name with a small grey line under it; takes the free space in a row. */
+export const TwoLines = ({ title, note }: { title: React.ReactNode; note?: React.ReactNode }) => (
+  <span className="min-w-0 flex-1">
+    <span className="block font-extrabold break-words">{title}</span>
+    {note && <span className="note block break-words">{note}</span>}
+  </span>
+)
+
+/** How many days are left. `soon`: from how many days on it stands out, and with what. */
+export function DueBadge({ date, soon, tint }: { date: string; soon: number; tint: string }) {
+  const left = daysUntil(date)
+  return <span className={`shrink-0 rounded-[13px] px-3 py-1.5 text-[15px] leading-5 font-extrabold ${left < 0 ? 'bg-coral-tint text-coral-ink' : left <= soon ? tint : 'bg-chip'}`}>{inDays(date)}</span>
+}
+
+export const BackLink = ({ href, label }: { href: string; label: string }) => (
+  <Link href={href} aria-label={label} className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="back" size={22} weight={2.6} /></Link>
+)
+
+/** An empty box in the place of something that is still loading. */
+export const Loading = ({ className }: { className: string }) => <div role="status" aria-label="Зарежда се" className={className} />

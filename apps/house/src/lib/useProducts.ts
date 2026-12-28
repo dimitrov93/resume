@@ -1,0 +1,50 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { GROUPS, OFFERS, PRODUCT_FIELDS, latin, rank, type Chain, type Product } from './catalog'
+import { supabase } from './supabase'
+
+/** Supabase gives no more rows than this for one question. */
+export const MAX_ROWS = 1000
+/** How many keys fit in the address of one request. */
+const KEYS = 60
+type Result = { for: string; items: Product[]; failed: boolean }
+
+/** Products of one group, or of all groups when there are words to search for. */
+export function useProducts(groupId: string, chain: Chain | null, search: string): Result | null {
+  const id = [search ? '' : groupId, chain ?? '', search].join('|')
+  const [result, setResult] = useState<Result | null>(null)
+  useEffect(() => {
+    let stale = false
+    const timer = setTimeout(async () => {
+      let query = supabase.from('products').select(PRODUCT_FIELDS)
+      // The key is in Latin letters, so "милка" also finds "Milka".
+      if (search) for (const w of search.split(' ')) query = query.or(`title.ilike.%${w}%,key.ilike.%${latin(w)}%`)
+      else if (groupId === OFFERS) query = query.not('offer', 'is', null)
+      else query = query.in('category', GROUPS.find((g) => g.id === groupId)!.categories)
+      if (chain) query = groupId === OFFERS && !search ? query.eq('offer_chain', chain) : query.contains('chains', [chain])
+      const { data, error } = await (groupId === OFFERS && !search ? query.order('category') : query).order('title').limit(MAX_ROWS)
+      if (stale) return
+      let items = (data ?? []) as Product[]
+      if (chain) {
+        // A product sold in more stores has the lowest price of all of them; show the one of the chosen store.
+        const shared = items.filter((p) => p.chains.length > 1).map((p) => p.key)
+        const parts = Array.from({ length: Math.ceil(shared.length / KEYS) }, (_, i) => shared.slice(i * KEYS, (i + 1) * KEYS))
+        const found = await Promise.all(parts.map((keys) => supabase.from('store_prices').select('key, price').eq('chain', chain).in('key', keys).order('price', { ascending: false })))
+        if (stale) return
+        const prices = new Map(found.flatMap((f) => f.data ?? []).map((r) => [r.key as string, r.price as number]))
+        items = items.map((p) => {
+          if (p.chains.length < 2) return p
+          const card = p.card_chain === chain ? {} : { card_price: null, card_chain: null }
+          return p.offer_chain === chain ? { ...p, ...card } : { ...p, ...card, price: prices.get(p.key) ?? p.price, offer: null, offer_chain: null, offer_until: null }
+        })
+      }
+      setResult({ for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error })
+    }, search ? 250 : 0)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [id, groupId, chain, search])
+  return result?.for === id ? result : null
+}

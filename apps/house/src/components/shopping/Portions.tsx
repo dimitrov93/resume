@@ -1,4 +1,4 @@
-import { Icon } from './Icon'
+import { Icon } from '@/components/Icon'
 
 export function Portions({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   return (

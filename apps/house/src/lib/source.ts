@@ -1,9 +1,10 @@
 import { CHAINS, type Chain } from './catalog.ts'
+import { many } from './text.ts'
 import type { Item } from './types'
 
 /** Where a price is from, kept with the product as "Kaufland: Банани на кг". The part before ":" is what a row shows. */
 export const OWN = 'Твоя цена'
-export const ABOUT = 'Ориентировъчна'
+const ABOUT = 'Ориентировъчна'
 export const fromStore = (chain: Chain, title: string) => `${CHAINS[chain]}: ${title}`.slice(0, 200)
 export const fromAbout = (shop: string) => `${ABOUT}: ${shop}`
 
@@ -24,7 +25,6 @@ export function sourceLine(from: string | null | undefined) {
   return `Цената е от ${label}${rest ? `, „${rest}“` : ''}.`
 }
 
-const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 /** "4 цени от Kaufland, 2 ориентировъчни, 1 без цена" */
 export function sourceSummary(items: Pick<Item, 'price' | 'price_from'>[]) {
   const known = items.filter((i) => i.price !== null)

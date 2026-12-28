@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { convert, costOf, less, more, priceFor, readNumber, scale, showAmount, showPrice, totalOf, unitOfTitle, usualPrice } from './units.ts'
+import { convert, costOf, less, more, priceFor, readNumber, scale, showAmount, showPrice, totalOf, unitOfTitle, usualProduct, type Unit } from './units.ts'
+
+const usualPrice = (name: string, unit: Unit, products: Parameters<typeof usualProduct>[2]) => usualProduct(name, unit, products)?.price ?? null
 
 test('a big tin at the counter is priced per kilogram', () => {
   assert.equal(unitOfTitle('Маслини гръцка салата 10 кг', 62), 'kg')

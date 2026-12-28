@@ -1,5 +1,6 @@
 import type { Chain } from './catalog'
 import type { PriceUpdate } from './summary'
+import { many } from './text'
 import type { Unit } from './units'
 
 export type ListId = 'house' | 'home' | 'cars'
@@ -38,11 +39,14 @@ export type Item = {
 export type ShoppingItem = Item & { /** Where the whole list will be bought; null = anywhere. */ store?: Chain | null; in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
 export type RecipeItem = Item & { recipe_id: string }
 export type Recipe = { id: string; name: string; servings: number; notes: string; meal: Meal | null }
+/** A recipe is saved from the first moment, so products can be added at once; the name can come later. */
+export const UNNAMED = 'Нова рецепта'
+export const portions = (n: number) => many(n, 'порция', 'порции')
 export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 /** One finished shopping. */
 export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null }
 export type ShoppingList = { id: string; name: string }
-export type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
+type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
 export type Car = {
   id: string
   name: string

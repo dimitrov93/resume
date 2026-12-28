@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { StoreProvider, useStore } from '@/lib/store'
 import { hasSavedSession, supabase } from '@/lib/supabase'
-import { Icon, type IconName } from './Icon'
-import { Keyboard } from './Keyboard'
+import { Icon, type IconName } from '@/components/Icon'
+import { Keyboard } from '@/components/app/Keyboard'
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: '/', label: 'Начало', icon: 'home' },
@@ -24,7 +24,7 @@ function Toast() {
       {toast && (
         <div key={toast.id} className="pop pointer-events-auto flex min-h-14 items-center justify-between gap-2 rounded-[20px] bg-ink py-1.5 pr-1.5 pl-[18px] text-[16px] leading-5 text-white">
           <span>{toast.text}</span>
-          {toast.undo && <button onClick={toast.undo} className="h-11 shrink-0 px-3 font-extrabold text-[#ffc95c]">Върни</button>}
+          {toast.undo && <button onClick={toast.undo} className="h-11 shrink-0 px-3 font-extrabold text-honey-bright">Върни</button>}
         </div>
       )}
     </div>

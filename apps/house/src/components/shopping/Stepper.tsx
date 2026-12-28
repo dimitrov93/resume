@@ -1,5 +1,6 @@
+import { keysOf } from '@/lib/text'
 import { UNITS, less, more, showAmount, type Unit } from '@/lib/units'
-import { Icon } from './Icon'
+import { Icon } from '@/components/Icon'
 
 type Props = { name: string; amount: number; unit: Unit }
 
@@ -18,7 +19,7 @@ export function Stepper({ name, amount, unit, onChange, onUnit }: Props & { onCh
       <span className="relative grid h-11 min-w-12 place-items-center rounded-lg focus-within:outline-3 focus-within:outline-sun">
         <span aria-live="polite" className="text-[16px] leading-5 font-black whitespace-nowrap tabular-nums underline decoration-white/60 decoration-dotted decoration-2 underline-offset-4">{showAmount(amount, unit)}</span>
         <select aria-label={`Мярка за ${name}`} value={unit} onChange={(e) => onUnit(e.target.value as Unit)} className="absolute inset-0 size-full cursor-pointer appearance-none text-[16px] text-ink opacity-0">
-          {(Object.keys(UNITS) as Unit[]).map((u) => <option key={u} value={u}>{UNITS[u].name}</option>)}
+          {keysOf(UNITS).map((u) => <option key={u} value={u}>{UNITS[u].name}</option>)}
         </select>
       </span>
       <button aria-label={`Увеличи ${name}`} onClick={() => onChange(more(amount, unit))} className="press grid h-11 w-10 place-items-center"><Icon name="plus" size={20} weight={3} /></button>

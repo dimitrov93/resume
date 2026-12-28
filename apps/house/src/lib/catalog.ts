@@ -1,11 +1,14 @@
 import { CYR } from '../../supabase/functions/sync-products/names.ts'
 import type { Aisle } from './types'
+import { keysOf } from './text.ts'
 import { unitOfTitle, type Unit } from './units.ts'
 
 export type Chain = 'kaufland' | 'lidl' | 'billa'
 export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa' }
+export const CHAIN_IDS = keysOf(CHAINS)
+export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
-export const STORES = [{ value: null as Chain | null, label: 'Всякъде' }, ...(Object.keys(CHAINS) as Chain[]).map((value) => ({ value: value as Chain | null, label: CHAINS[value] }))]
+export const STORES = [{ value: null as Chain | null, label: 'Всякъде' }, ...CHAIN_IDS.map((value) => ({ value: value as Chain | null, label: CHAINS[value] }))]
 export type Product = { key: string; title: string; chains: Chain[]; price: number | null; category: number; seen_on?: string } & Partial<Offer>
 /** `offer` is a promotion for everybody, `card_price` needs Kaufland Card or Lidl Plus. */
 type Offer = { offer: number | null; offer_chain: Chain | null; offer_until: string | null; card_price: number | null; card_chain: Chain | null }
@@ -34,8 +37,14 @@ export const GROUPS: Group[] = [
   { id: 'other', name: 'Друго', aisle: 'other', categories: [78, 212], basics: ['Храна за котки', 'Храна за кучета', 'Котешка тоалетна', 'Цигари', 'Лакомства за кучета', 'Лакомства за котки', 'Цветя', 'Подаръчна торбичка'] },
 ]
 
-export const basicKey = (name: string) => `basic:${name.toLowerCase()}`
-export const basicsOf = (g: Group): Product[] => g.basics.map((title) => ({ key: basicKey(title), title, chains: [], price: null, category: 0 }))
+const BASIC = 'basic:'
+export const basicKey = (name: string) => BASIC + name.toLowerCase()
+export const isBasic = (key: string) => key.startsWith(BASIC)
+/** An everyday product without a brand. */
+export const basicProduct = (title: string, key = basicKey(title)): Product => ({ key, title, chains: [], price: null, category: 0 })
+export const basicsOf = (g: Group) => g.basics.map((title) => basicProduct(title))
+/** An item typed by hand counts as the plain product with that name. */
+export const keyOfItem = (i: { product_key: string | null; name: string }) => i.product_key ?? basicKey(i.name)
 
 const BY_KG = new Set('Домати|Чери домати|Краставици|Картофи|Сладки картофи|Лук|Червен лук|Моркови|Чушки|Люти чушки|Зеле|Тиквички|Тиква|Патладжан|Броколи|Карфиол|Спанак|Червено цвекло|Целина|Праз|Зелен фасул|Банани|Ябълки|Лимони|Портокали|Мандарини|Грейпфрут|Грозде|Круши|Киви|Ягоди|Нар|Райска ябълка|Праскови|Нектарини|Кайсии|Сливи|Череши|Диня|Пъпеш|Пилешко филе|Пилешки бутчета|Цяло пиле|Кайма|Свинско месо|Телешко месо|Пуешко филе|Свински врат|Свински ребра|Агнешко месо|Дроб|Телешка кайма|Червено зеле|Скумрия|Сьомга|Пъстърва|Ципура|Лаврак'.toLowerCase().split('|'))
 const BY_GRAM = new Set(['чесън', 'гъби', 'джинджифил', 'боровинки', 'малини', 'бадеми', 'орехи', 'лешници', 'кедрови ядки', 'пекан', 'макадамия'])
@@ -53,7 +62,7 @@ export const aisleOf = (p: Product): Aisle => groupOf(p)?.aisle ?? 'other'
 
 /** "Billa" or "Kaufland, Lidl"; empty when every store has it. */
 export const onlyIn = (chains: string[]) =>
-  chains.length === 0 || chains.length === 3 ? '' : (Object.keys(CHAINS) as Chain[]).filter((c) => chains.includes(c)).map((c) => CHAINS[c]).join(', ')
+  chains.length === 0 || chains.length === CHAIN_IDS.length ? '' : chainNames(CHAIN_IDS.filter((c) => chains.includes(c)))
 
 /** Words for a search; punctuation would break the database filter. */
 export const searchWords = (q: string) => q.toLowerCase().replace(/[^a-zа-я0-9 ]/gi, ' ').split(/\s+/).filter((w) => w.length > 1).slice(0, 5)

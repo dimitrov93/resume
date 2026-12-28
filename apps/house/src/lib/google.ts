@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 /** Public identifier of the Google OAuth client; there is no secret in this flow. */
-export const GOOGLE_CLIENT_ID =
+const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '277414414416-b207vedkv7ese5ivgk4e0sh3krtuuodp.apps.googleusercontent.com'
 
 const NONCE = 'house-google-nonce'

@@ -1,4 +1,4 @@
-import { UNITS, type Unit } from './units.ts'
+import { UNITS, roundMoney, type Unit } from './units.ts'
 
 /**
  * Prices for everyday products that the store data does not have, checked on 27.12.2026.
@@ -158,5 +158,5 @@ export function typicalPrice(name: string, unit: Unit) {
   const [, price, size, per, shop] = found
   const wanted = UNITS[unit].per
   if (wanted === 'pc' ? per === 'loose' : !size || wanted !== (per === 'loose' ? 'kg' : per)) return null
-  return { price: wanted === 'pc' ? price : Math.round((price / size) * 100) / 100, shop }
+  return { price: wanted === 'pc' ? price : roundMoney(price / size), shop }
 }

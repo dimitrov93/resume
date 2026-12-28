@@ -26,7 +26,7 @@ export default function PrivacyPage() {
   return (
     <main className="page">
       <h1>Поверителност</h1>
-      <div className="mt-4 grid gap-5 rounded-[24px] bg-white p-5">
+      <div className="card mt-4 grid gap-5 p-5">
         {PARTS.map((p) => (
           <section key={p.title}>
             <h2>{p.title}</h2>

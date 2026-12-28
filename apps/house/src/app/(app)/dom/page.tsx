@@ -1,107 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { Icon, type IconName } from '@/components/Icon'
-import { Install } from '@/components/Install'
-import { People } from '@/components/People'
-import { AddButton, Field, Sheet, SheetForm } from '@/components/ui'
-import { inDays, shortDate, todayIso } from '@/lib/dates'
-import { shrink } from '@/lib/files'
+import { Install } from '@/components/app/Install'
+import { DocSheet } from '@/components/house/DocSheet'
+import { NoteSheet } from '@/components/house/NoteSheet'
+import { People } from '@/components/house/People'
+import { SHELVES, type ShelfId } from '@/components/house/shelves'
+import { Icon } from '@/components/Icon'
+import { AddButton, TwoLines } from '@/components/ui'
+import { inDays, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
-import type { Doc, Note, Shelf } from '@/lib/types'
-
-type ShelfId = Shelf | 'documents'
-const SHELVES: Record<ShelfId, { label: string; icon: IconName; tint: string; empty: string; hint: string }> = {
-  sizes: { label: 'Размери и кодове', icon: 'ruler', tint: 'bg-honey-tint text-honey-ink', empty: 'Код на боята, филтри, крушки: всичко, което се забравя в магазина.', hint: 'например боя в коридора' },
-  people: { label: 'Майстори', icon: 'phone', tint: 'bg-leaf-tint text-leaf-ink', empty: 'Запишете кой за какво се търси, с телефон.', hint: 'например водопроводчик' },
-  documents: { label: 'Документи', icon: 'file', tint: 'bg-sky-tint text-sky-ink', empty: 'Снимайте или качете PDF. После го отваряте оттук.', hint: 'например застраховка' },
-  readings: { label: 'Показания', icon: 'bolt', tint: 'bg-coral-tint text-coral-ink', empty: 'Вода и ток по дати.', hint: 'например вода' },
-}
-
-function NoteSheet({ shelf, note, onClose }: { shelf: Shelf; note?: Note; onClose: () => void }) {
-  const { add, edit, remove, say } = useStore()
-  const [title, setTitle] = useState(note?.title ?? '')
-  const [value, setValue] = useState(note?.value ?? '')
-  const [phone, setPhone] = useState(note?.phone ?? '')
-  const [date, setDate] = useState(note?.noted_on ?? (shelf === 'readings' ? todayIso() : ''))
-  const save = async () => {
-    if (!title.trim()) {
-      say('Напиши име.')
-      return false
-    }
-    const row = { shelf, title: title.trim(), value: value.trim(), phone: phone.trim(), noted_on: date || null }
-    return note ? edit('notes', note.id, row) : !!(await add('notes', row))
-  }
-  return (
-    <Sheet title={SHELVES[shelf].label} onClose={onClose}>
-      <SheetForm save={save} remove={note && (() => remove('notes', note.id))}>
-        <Field label="Име" autoFocus={!note} placeholder={SHELVES[shelf].hint} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Field label={shelf === 'people' ? 'Бележка' : shelf === 'readings' ? 'Показание' : 'Размер или код'} maxLength={200} value={value} onChange={(e) => setValue(e.target.value)} />
-        {shelf === 'people' && <Field label="Телефон" type="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />}
-        {shelf === 'readings' && <Field label="Дата" type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
-      </SheetForm>
-    </Sheet>
-  )
-}
-
-function DocSheet({ doc, onClose }: { doc?: Doc; onClose: () => void }) {
-  const { add, edit, remove, putDocument, dropDocument, say } = useStore()
-  const [title, setTitle] = useState(doc?.title ?? '')
-  const [expires, setExpires] = useState(doc?.expires_on ?? '')
-  const [file, setFile] = useState<File | null>(null)
-  const [sending, setSending] = useState(false)
-
-  const save = async () => {
-    const row = { title: title.trim(), expires_on: expires || null }
-    if (!row.title) {
-      say('Напиши име на документа.')
-      return false
-    }
-    if (doc) return edit('documents', doc.id, row)
-    if (!file) {
-      say('Избери снимка или PDF.')
-      return false
-    }
-    setSending(true)
-    try {
-      const small = await shrink(file)
-      const type = small.type || 'application/pdf'
-      const path = await putDocument(small, type)
-      if (!path) {
-        say('Файлът не се качи. Трябва да е PDF или снимка до 20 MB.')
-        return false
-      }
-      const id = await add('documents', { ...row, path, mime: type, size: small.size })
-      if (!id) await dropDocument(path)
-      return !!id
-    } finally {
-      setSending(false)
-    }
-  }
-  const drop = async () => {
-    if (!(await dropDocument(doc!.path))) {
-      say('Не се изтри. Провери връзката и опитай пак.')
-      return false
-    }
-    return remove('documents', doc!.id)
-  }
-  return (
-    <Sheet title={doc ? 'Документ' : 'Нов документ'} onClose={onClose}>
-      <SheetForm save={save} remove={doc && drop}>
-        <Field label="Име" placeholder={SHELVES.documents.hint} maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />
-        {!doc && (
-          <label className="grid gap-1.5">
-            <span className="text-[15px] font-extrabold">Снимка или PDF</span>
-            <input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full text-[16px] file:mr-3 file:h-12 file:rounded-2xl file:border-0 file:bg-mist file:px-4 file:font-extrabold file:text-pine" />
-          </label>
-        )}
-        <Field label="Изтича на (ако има срок)" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
-        {sending && <p role="status" className="text-soft">Качва се…</p>}
-      </SheetForm>
-    </Sheet>
-  )
-}
+import { keysOf } from '@/lib/text'
+import type { Doc, Note } from '@/lib/types'
 
 export default function HouseholdPage() {
   const { data, documentUrl, say } = useStore()
@@ -134,7 +45,7 @@ export default function HouseholdPage() {
       <input type="search" aria-label="Търсене" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Боя, гаранция, водопроводчик…" className="field" />
       {!find && (
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-          {(Object.keys(SHELVES) as ShelfId[]).map((id) => (
+          {keysOf(SHELVES).map((id) => (
             <button key={id} aria-pressed={shelf === id} onClick={() => setShelf(id)} className={`press flex min-h-[104px] flex-col justify-between gap-1 rounded-[24px] p-3.5 text-left font-extrabold ${shelf === id ? 'bg-pine text-white' : SHELVES[id].tint}`}>
               <Icon name={SHELVES[id].icon} size={32} weight={2} />
               {SHELVES[id].label}
@@ -144,23 +55,21 @@ export default function HouseholdPage() {
       )}
       <h2 className="mx-1 mt-5 mb-2">{find ? 'Намерено' : SHELVES[shelf].label}</h2>
       {docs.length + notes.length ? (
-        <ul className="rounded-[24px] bg-white px-4 py-1.5">
+        <ul className="card px-4 py-1.5">
           {docs.map((d) => (
             <li key={d.id} className="flex min-h-[62px] items-center gap-3">
               <button onClick={() => setSheet({ doc: d })} className="press min-w-0 flex-1 py-2 text-left">
-                <span className="block font-extrabold break-words">{d.title}</span>
-                {d.expires_on && <span className="block text-[15px] leading-5 text-soft">До {shortDate(d.expires_on)} ({inDays(d.expires_on)})</span>}
+                <TwoLines title={d.title} note={d.expires_on && `До ${shortDate(d.expires_on)} (${inDays(d.expires_on)})`} />
               </button>
-              <button onClick={() => void openDoc(d)} aria-label={`Отвори ${d.title}`} className="press h-11 shrink-0 rounded-2xl bg-mist px-4 text-[15px] font-extrabold text-pine">Отвори</button>
+              <button onClick={() => void openDoc(d)} aria-label={`Отвори ${d.title}`} className="soft-btn h-11 shrink-0 px-4 text-[15px]">Отвори</button>
             </li>
           ))}
           {notes.map((n) => (
             <li key={n.id} className="flex min-h-[62px] items-center gap-3">
               <button onClick={() => setSheet({ note: n })} className="press min-w-0 flex-1 py-2 text-left">
-                <span className="block font-extrabold break-words">{n.title}</span>
-                <span className="block text-[15px] leading-5 break-words text-soft">{[n.value, n.noted_on && shortDate(n.noted_on)].filter(Boolean).join(', ')}</span>
+                <TwoLines title={n.title} note={[n.value, n.noted_on && shortDate(n.noted_on)].filter(Boolean).join(', ')} />
               </button>
-              {n.phone && <a href={`tel:${n.phone.replace(/[^\d+]/g, '')}`} aria-label={`Обади се на ${n.title}`} className="press grid h-11 shrink-0 place-items-center rounded-2xl bg-mist px-4 text-[15px] font-extrabold text-pine">Обади се</a>}
+              {n.phone && <a href={`tel:${n.phone.replace(/[^\d+]/g, '')}`} aria-label={`Обади се на ${n.title}`} className="soft-btn grid h-11 shrink-0 place-items-center px-4 text-[15px]">Обади се</a>}
             </li>
           ))}
         </ul>
