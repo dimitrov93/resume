@@ -13,7 +13,7 @@ import { addUrl } from '@/lib/items'
 import { products } from '@/lib/text'
 import type { Target } from '@/lib/useCounts'
 
-/** The page for adding products to a list or a recipe: search, what is bought often, and the shelves. `home` is the page it is for. */
+/** The page for adding products to a recipe: search, what is bought often, and the shelves. `home` is the page it is for. */
 export function AddProducts({ target: { store: usual, ...rest }, home, shelf, count }: { target: Target; home: string; shelf: string; count: number }) {
   const router = useRouter()
   const [q, setQ] = useState('')

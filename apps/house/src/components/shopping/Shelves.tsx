@@ -1,11 +1,14 @@
 import { GROUPS, OFFERS, PHARMACY } from '@/lib/catalog'
 
+/** The shelf with everything, one group after another. */
+export const ALL = 'all'
 const LEAF = 'text-leaf-ink'
 const SKY = 'text-sky-ink'
 const CORAL = 'text-coral-ink'
 const HONEY = 'text-honey-ink'
 /** A drawing and its colour for every group in catalog.ts. */
 const LOOKS: Record<string, [string, string]> = {
+  [ALL]: ['text-pine', 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z'],
   [OFFERS]: [CORAL, 'M20 12l-8 8-8-8V4h8zM8.5 8.5h.1'],
   fruit: [LEAF, 'M12 8c-3-3-8-1-8 5s4 8 6 8c1 0 1-.5 2-.5s1 .5 2 .5c2 0 6-2 6-8s-5-8-8-5zM12 8c0-3 1-5 3-6'],
   dairy: [SKY, 'M8 3h8v4l2 4v10H6V11l2-4zM6 13h12M8 7h8'],
@@ -28,18 +31,33 @@ const LOOKS: Record<string, [string, string]> = {
 
 export const SHELVES = [{ id: OFFERS, name: 'Промоции' }, ...GROUPS]
 
+const Drawing = ({ id, size, className = LOOKS[id][0] }: { id: string; size: number; className?: string }) => (
+  <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={className}><path d={LOOKS[id][1]} /></svg>
+)
+
 export const Shelves = ({ onOpen }: { onOpen: (id: string) => void }) => (
   <ul className="grid grid-cols-3 gap-2.5">
-    {SHELVES.map(({ id, name }) => {
-      const [tint, drawing] = LOOKS[id]
-      return (
-        <li key={id}>
-          <button onClick={() => onOpen(id)} className="press flex h-[98px] w-full flex-col items-center justify-center gap-1.5 rounded-[22px] bg-white px-1.5 text-center text-[15px] leading-[18px] font-extrabold">
-            <svg aria-hidden width={32} height={32} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={tint}><path d={drawing} /></svg>
-            {name}
-          </button>
-        </li>
-      )
-    })}
+    {SHELVES.map(({ id, name }) => (
+      <li key={id}>
+        <button onClick={() => onOpen(id)} className="press flex h-[98px] w-full flex-col items-center justify-center gap-1.5 rounded-[22px] bg-white px-1.5 text-center text-[15px] leading-[18px] font-extrabold">
+          <Drawing id={id} size={32} />
+          {name}
+        </button>
+      </li>
+    ))}
+  </ul>
+)
+
+/** The shelves in one row to swipe through, above their products. */
+export const ShelfRow = ({ shelves, open, onOpen }: { shelves: { id: string; name: string }[]; open: string; onOpen: (id: string) => void }) => (
+  <ul aria-label="Рафтове" className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] py-3 [scrollbar-width:none]">
+    {shelves.map(({ id, name }) => (
+      <li key={id} className="shrink-0">
+        <button aria-pressed={id === open} onClick={() => onOpen(id)} className="press flex h-[78px] w-[84px] flex-col items-center justify-center gap-1 rounded-[22px] bg-white px-1 text-center text-[14px] leading-4 font-extrabold aria-pressed:bg-pine aria-pressed:text-white">
+          <Drawing id={id} size={28} className={id === open ? 'text-honey' : undefined} />
+          {name}
+        </button>
+      </li>
+    ))}
   </ul>
 )

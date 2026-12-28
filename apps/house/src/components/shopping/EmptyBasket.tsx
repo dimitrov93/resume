@@ -1,6 +1,6 @@
-/** The cat from the tasks, looking out of an empty shopping basket. */
+/** The cat from the tasks, looking out of the shopping basket. */
 export const EmptyBasket = () => (
-  <svg aria-hidden viewBox="0 0 260 200" className="till mx-auto w-full max-w-[270px]">
+  <svg aria-hidden viewBox="0 0 260 200" className="till mx-auto w-full max-w-[204px]">
     <ellipse cx="130" cy="186" rx="100" ry="8" fill="#d3e0dc" />
     <path d="M62 104C56 30 204 30 198 104" fill="none" stroke="#7a4700" strokeWidth="9" />
     <path d="M92 66l-2-30 27 17z" fill="#f0a03c" stroke="#f0a03c" strokeWidth="6" strokeLinejoin="round" />

@@ -11,7 +11,7 @@ export function QuickAdd({ target, center = false }: { target: Target; center?: 
   const often = useOften()
   const { rowOf, setAmount } = useCounts(target)
   const { settle } = useProductSettings()
-  if (!often) return <Loading className="h-[154px]" />
+  if (!often) return <Loading className={center ? 'h-[208px]' : 'h-[154px]'} />
   return (
     <div className={`flex flex-wrap gap-2 ${center ? 'justify-center' : ''}`}>
       {often.map(({ product, aisle }) => {

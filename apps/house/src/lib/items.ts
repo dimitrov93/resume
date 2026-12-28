@@ -2,13 +2,19 @@ import { keyOfItem, type Chain } from './catalog.ts'
 import type { Data } from './rows.ts'
 import type { Item } from './types.ts'
 
+const withParam = (base: string, name: string, value: string) => `${base}${base.includes('?') ? '&' : '?'}${name}=${value}`
+
 /** The list that is always there. It has no row in the database, so its id is null. */
 export const MAIN_LIST = 'Пазар'
 export const allLists = (data: Data) => [{ id: null as string | null, name: MAIN_LIST }, ...data.shopping_lists]
 export const listUrl = (id: string | null) => (id ? `/pazar?list=${id}` : '/pazar')
+/** What is on a list, to change it and to go shopping. */
+export const basketUrl = (id: string | null) => withParam(listUrl(id), 'kosh', '1')
+/** The products of one store, for adding to a list. */
+export const storeUrl = (id: string | null, chain: Chain) => withParam(listUrl(id), 'magazin', chain)
 export const recipeUrl = (id: string) => `/pazar/recepti?id=${id}`
-/** The page of a list or a recipe for adding products; `shelf` is a group of products. */
-export const addUrl = (base: string, shelf = 'all') => `${base}${base.includes('?') ? '&' : '?'}add=${shelf}`
+/** The page of a recipe for adding products; `shelf` is a group of products. */
+export const addUrl = (base: string, shelf = 'all') => withParam(base, 'add', shelf)
 
 /** What is still to be bought: everywhere, on one list, or in one recipe. */
 export const openItems = (data: Data) => data.shopping.filter((s) => !s.bought_at)

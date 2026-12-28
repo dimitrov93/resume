@@ -8,6 +8,8 @@ import { supabase } from './supabase'
 export const MAX_ROWS = 1000
 /** How many keys fit in the address of one request. */
 const KEYS = 60
+/** The last answers, shown at once while the new ones load. */
+const known = new Map<string, Result>()
 type Result = { for: string; items: Product[]; failed: boolean }
 
 /** Products of one group, or of all groups when there are words to search for. */
@@ -39,12 +41,14 @@ export function useProducts(groupId: string, chain: Chain | null, search: string
           return p.offer_chain === chain ? { ...p, ...card } : { ...p, ...card, price: prices.get(p.key) ?? p.price, offer: null, offer_chain: null, offer_until: null }
         })
       }
-      setResult({ for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error })
+      const next = { for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error }
+      if (!error && !search) known.set(id, next)
+      setResult(next)
     }, search ? 250 : 0)
     return () => {
       stale = true
       clearTimeout(timer)
     }
   }, [id, groupId, chain, search])
-  return result?.for === id ? result : null
+  return result?.for === id && !(result.failed && known.has(id)) ? result : (known.get(id) ?? null)
 }
