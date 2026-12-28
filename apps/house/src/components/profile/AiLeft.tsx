@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react'
 import { ReceiptCat } from '@/components/receipts/ReceiptCat'
 import { Bar, Loading } from '@/components/ui'
 import { nextTime } from '@/lib/dates'
-import { aiUrl } from '@/lib/items'
+import { AI_TASKS, aiUrl } from '@/lib/items'
 import { supabase } from '@/lib/supabase'
 import { many } from '@/lib/text'
 
 type Left = { left: number; top: number; again: string }
 
-/** How many times the AI can still be asked today, for a receipt or for a list. */
+/** How many times the AI can still be asked today, for a receipt, a list or tasks. */
 export function AiLeft() {
   const [ai, setAi] = useState<Left | 'failed' | null>(null)
   useEffect(() => {
@@ -36,11 +36,12 @@ export function AiLeft() {
         {left === 0 ? 'Питанията за днес свършиха' : `Още ${many(left, 'питане', 'питания')} за днес`}
       </p>
       <div className="mt-3 flex"><Bar value={left / top} late={left < top / 10} /></div>
-      <p className="note mt-2 text-center">Едно питане е една бележка или един списък. Безплатни са {top} на ден. Броячът тръгва отначало {nextTime(again)}.</p>
+      <p className="note mt-2 text-center">Едно питане е една бележка, един списък или едно казване на задачи. Безплатни са {top} на ден. Броячът тръгва отначало {nextTime(again)}.</p>
       {left > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link href="/pazar/belezhka" className="soft-btn grid h-12 place-items-center">Снимай бележка</Link>
+          <Link href="/pazar/belezhka" className="soft-btn col-span-2 grid h-12 place-items-center">Снимай бележка</Link>
           <Link href={aiUrl(null)} className="soft-btn grid h-12 place-items-center">Кажи списък</Link>
+          <Link href={AI_TASKS} className="soft-btn grid h-12 place-items-center">Кажи задача</Link>
         </div>
       )}
     </div>

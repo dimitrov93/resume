@@ -1,12 +1,16 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
+import { TaskDraftRows } from '@/components/ai/DraftRows'
+import { Icon } from '@/components/Icon'
 import { NoTasks } from '@/components/tasks/NoTasks'
 import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { AddButton, Segmented } from '@/components/ui'
 import { daysUntil } from '@/lib/dates'
+import { AI_TASKS } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { LISTS, type ListId, type Task } from '@/lib/types'
 
@@ -40,7 +44,10 @@ function Tasks() {
 
   return (
     <main className="page">
-      <h1 className="mx-1 mb-3.5">Задачи</h1>
+      <header className="page-top mb-3.5 flex items-center justify-between gap-2.5">
+        <h1 className="ml-1">Задачи</h1>
+        <Link href={AI_TASKS} aria-label="Кажи задача на AI" className="press grid size-13 place-items-center rounded-[18px] bg-white text-pine"><Icon name="mic" size={26} weight={2.4} /></Link>
+      </header>
       <Segmented
         label="Чии задачи"
         options={[
@@ -52,6 +59,7 @@ function Tasks() {
         value={who}
         onPick={setWho}
       />
+      <TaskDraftRows className="mt-3" />
       {list && LISTS[list] && (
         <button onClick={() => router.replace('/zadachi')} className="press mt-3 h-11 rounded-2xl bg-pine px-4 text-[16px] font-extrabold text-white">
           Само {LISTS[list]}, покажи всички

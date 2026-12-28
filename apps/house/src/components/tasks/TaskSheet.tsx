@@ -6,12 +6,19 @@ import { guessList } from '@/lib/guess'
 import { cleanHours, hourOf } from '@/lib/remind'
 import { useStore } from '@/lib/store'
 import { optionsOf } from '@/lib/text'
-import { LISTS, REPEATS, type ListId, type Repeat, type Task } from '@/lib/types'
+import { LISTS, REPEATS, type ListId, type Repeat, type Task, type TaskFields } from '@/lib/types'
 import { Avatar } from '@/components/Avatar'
 import { Reminders } from '@/components/tasks/Reminders'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
 
-export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void }) {
+type Props = { onClose: () => void } & (
+  | { task?: Task; onSave?: undefined }
+  /** A task that is not in the database yet: the changes go to `onSave`. */
+  | { task: TaskFields; onSave: (row: TaskFields) => void }
+)
+
+export function TaskSheet({ onClose, ...props }: Props) {
+  const { task } = props
   const { data, me, add, edit, remove, say } = useStore()
   const today = todayIso()
   const [text, setText] = useState(task?.title ?? '')
@@ -35,12 +42,17 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
       return false
     }
     const row = { title, due, assignee, list: shownList, repeat, note: note.trim(), remind: due ? cleanHours(hours) : [] }
-    if (task) return edit('tasks', task.id, row)
+    if (props.onSave) {
+      props.onSave(row)
+      return true
+    }
+    if (props.task) return edit('tasks', props.task.id, row)
     const id = await add('tasks', row)
     if (id) say(due ? `Записано: ${dueLabel(due).toLowerCase()}` : 'Записано без дата', () => void remove('tasks', id))
     return !!id
   }
 
+  const own = props.onSave ? undefined : props.task
   const saturday = readDay('събота').due!
   const days = [
     { value: today as string | null, label: 'Днес' },
@@ -50,7 +62,7 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
   ]
   return (
     <Sheet title={task ? 'Задача' : 'Какво има за правене?'} onClose={onClose}>
-      <SheetForm save={save} remove={task && (() => remove('tasks', task.id))}>
+      <SheetForm save={save} remove={own && (() => remove('tasks', own.id))}>
         <input aria-label="Задача" autoFocus={!task} autoComplete="off" maxLength={200} value={text} onChange={(e) => type(e.target.value)} placeholder="например масло в сряда" className="field" />
         <Chips label="Кога" options={days} value={due} onPick={setDue} />
         <Field label="Друга дата" type="date" value={due ?? ''} onChange={(e) => setDue(e.target.value || null)} />
