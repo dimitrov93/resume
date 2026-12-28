@@ -13,9 +13,17 @@ import { LISTS, type ListId, type Task } from '@/lib/types'
 function Tasks() {
   const { data, me } = useStore()
   const router = useRouter()
-  const list = useSearchParams().get('list') as ListId | null
+  const params = useSearchParams()
+  const list = params.get('list') as ListId | null
   const [who, setWho] = useState<string>('all')
   const [sheet, setSheet] = useState<Task | 'new' | null>(null)
+  // A reminder opens its task.
+  const asked = data.tasks.find((t) => t.id === params.get('task'))
+  const shownSheet = sheet ?? asked
+  const close = () => {
+    setSheet(null)
+    if (asked) router.replace('/zadachi')
+  }
   const other = data.members.find((m) => m.user_id !== me)
 
   const shown = data.tasks.filter(
@@ -58,7 +66,7 @@ function Tasks() {
       {!groups.length && <NoTasks />}
       <DoneTasks title="Свършени скоро" tasks={shown.filter((t) => t.done_at)} onOpen={setSheet} />
       <AddButton label="Нова задача" onClick={() => setSheet('new')} />
-      {sheet && <TaskSheet task={sheet === 'new' ? undefined : sheet} onClose={() => setSheet(null)} />}
+      {shownSheet && <TaskSheet key={shownSheet === 'new' ? 'new' : shownSheet.id} task={shownSheet === 'new' ? undefined : shownSheet} onClose={close} />}
     </main>
   )
 }

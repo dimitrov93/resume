@@ -6,7 +6,7 @@ const MONTHS = ['яну', 'фев', 'март', 'апр', 'май', 'юни', '�
 const pad = (n: number) => String(n).padStart(2, '0')
 
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-export const todayIso = () => toIso(new Date())
+export const todayIso = (now = new Date()) => toIso(now)
 
 /** Noon keeps the arithmetic safe across daylight saving changes. */
 const parse = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`)

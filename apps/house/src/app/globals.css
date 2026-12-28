@@ -75,6 +75,15 @@
   .field[type='date']::-webkit-date-and-time-value {
     text-align: left;
   }
+  /* An hour inside a chip, without the box and the icon of the browser. */
+  .hour {
+    appearance: none;
+    background: none;
+    outline: none;
+  }
+  .hour::-webkit-calendar-picker-indicator {
+    display: none;
+  }
   .field:focus {
     border-color: var(--color-pine);
   }

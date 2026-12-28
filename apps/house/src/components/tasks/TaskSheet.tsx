@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { addDays, dueLabel, readDay, todayIso } from '@/lib/dates'
 import { guessList } from '@/lib/guess'
+import { cleanHours, hourOf } from '@/lib/remind'
 import { useStore } from '@/lib/store'
 import { optionsOf } from '@/lib/text'
 import { LISTS, REPEATS, type ListId, type Repeat, type Task } from '@/lib/types'
 import { Avatar } from '@/components/Avatar'
+import { Reminders } from '@/components/tasks/Reminders'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
 
 export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void }) {
@@ -17,6 +19,7 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
   const [assignee, setAssignee] = useState<string | null>(task ? task.assignee : me)
   const [list, setList] = useState<ListId | null>(task?.list ?? null)
   const [repeat, setRepeat] = useState<Repeat | null>(task?.repeat ?? null)
+  const [hours, setHours] = useState(task?.remind.map(hourOf) ?? [])
   const [note, setNote] = useState(task?.note ?? '')
   const shownList = list ?? guessList(text)
 
@@ -31,7 +34,7 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
       say('Напиши какво има за правене.')
       return false
     }
-    const row = { title, due, assignee, list: shownList, repeat, note: note.trim() }
+    const row = { title, due, assignee, list: shownList, repeat, note: note.trim(), remind: due ? cleanHours(hours) : [] }
     if (task) return edit('tasks', task.id, row)
     const id = await add('tasks', row)
     if (id) say(due ? `Записано: ${dueLabel(due).toLowerCase()}` : 'Записано без дата', () => void remove('tasks', id))
@@ -51,6 +54,7 @@ export function TaskSheet({ task, onClose }: { task?: Task; onClose: () => void 
         <input aria-label="Задача" autoFocus={!task} autoComplete="off" maxLength={200} value={text} onChange={(e) => type(e.target.value)} placeholder="например масло в сряда" className="field" />
         <Chips label="Кога" options={days} value={due} onPick={setDue} />
         <Field label="Друга дата" type="date" value={due ?? ''} onChange={(e) => setDue(e.target.value || null)} />
+        {due && <Reminders hours={hours} due={due} assignee={assignee} onChange={setHours} />}
         <Chips
           label="Кой"
           options={[
