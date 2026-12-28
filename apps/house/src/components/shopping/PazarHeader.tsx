@@ -8,7 +8,7 @@ import { Menu, MenuItem, MenuLine } from '@/components/Menu'
 import { ListSheet } from '@/components/shopping/ListSheet'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
-import { allLists, itemsOnList, listUrl, storeUrl } from '@/lib/items'
+import { aiUrl, allLists, itemsOnList, listUrl, storeUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import type { ShoppingList } from '@/lib/types'
 
@@ -58,6 +58,8 @@ export function PazarHeader({ title, at, store, back }: Props) {
                 {CHAIN_IDS.map((chain) => <StoreTile key={chain} name={CHAINS[chain]} on={chain === store} onClick={go(storeUrl(listOf(at), chain))}><StoreLogo chain={chain} size={56} /></StoreTile>)}
                 <StoreTile name="Всички" on={!store && at === listOf(at)} onClick={go(listUrl(listOf(at)))}><span className="grid size-14 place-items-center rounded-2xl bg-mist text-pine"><Icon name="basket" size={30} /></span></StoreTile>
               </div>
+              <MenuLine />
+              <MenuItem icon="mic" onClick={go(aiUrl(listOf(at)))}>Кажи на AI<span className="note block font-semibold">Какво да купим, с глас или писмено</span></MenuItem>
               <MenuLine />
               <div>
                 {allLists(data).map((l) => {

@@ -12,6 +12,19 @@ const KEYS = 60
 const known = new Map<string, Result>()
 type Result = { for: string; items: Product[]; failed: boolean }
 
+/** The products with the prices of one store. One that more stores sell comes with the lowest price of all of them. */
+export async function inStore(items: Product[], chain: Chain): Promise<Product[]> {
+  const shared = items.filter((p) => p.chains.length > 1).map((p) => p.key)
+  const parts = Array.from({ length: Math.ceil(shared.length / KEYS) }, (_, i) => shared.slice(i * KEYS, (i + 1) * KEYS))
+  const found = await Promise.all(parts.map((keys) => supabase.from('store_prices').select('key, price').eq('chain', chain).in('key', keys).order('price', { ascending: false })))
+  const prices = new Map(found.flatMap((f) => f.data ?? []).map((r) => [r.key as string, r.price as number]))
+  return items.map((p) => {
+    if (p.chains.length < 2) return p
+    const card = p.card_chain === chain ? {} : { card_price: null, card_chain: null }
+    return p.offer_chain === chain ? { ...p, ...card } : { ...p, ...card, price: prices.get(p.key) ?? p.price, offer: null, offer_chain: null, offer_until: null }
+  })
+}
+
 /** Products of one group, or of all groups when there are words to search for. */
 export function useProducts(groupId: string, chain: Chain | null, search: string): Result | null {
   const id = [search ? '' : groupId, chain ?? '', search].join('|')
@@ -29,17 +42,8 @@ export function useProducts(groupId: string, chain: Chain | null, search: string
       if (stale) return
       let items = (data ?? []) as Product[]
       if (chain) {
-        // A product sold in more stores has the lowest price of all of them; show the one of the chosen store.
-        const shared = items.filter((p) => p.chains.length > 1).map((p) => p.key)
-        const parts = Array.from({ length: Math.ceil(shared.length / KEYS) }, (_, i) => shared.slice(i * KEYS, (i + 1) * KEYS))
-        const found = await Promise.all(parts.map((keys) => supabase.from('store_prices').select('key, price').eq('chain', chain).in('key', keys).order('price', { ascending: false })))
+        items = await inStore(items, chain)
         if (stale) return
-        const prices = new Map(found.flatMap((f) => f.data ?? []).map((r) => [r.key as string, r.price as number]))
-        items = items.map((p) => {
-          if (p.chains.length < 2) return p
-          const card = p.card_chain === chain ? {} : { card_price: null, card_chain: null }
-          return p.offer_chain === chain ? { ...p, ...card } : { ...p, ...card, price: prices.get(p.key) ?? p.price, offer: null, offer_chain: null, offer_until: null }
-        })
       }
       const next = { for: id, items: search ? rank(items, search.split(' ')) : items, failed: !!error }
       if (!error && !search) known.set(id, next)

@@ -24,7 +24,7 @@ export default function ProfilePage() {
         </div>
       )}
       <Install />
-      <h2 className="mx-1 mt-6 mb-2">Касови бележки с AI</h2>
+      <h2 className="mx-1 mt-6 mb-2">AI помощник</h2>
       <AiLeft />
       <h2 className="mx-1 mt-6 mb-2">Известия</h2>
       <PushSwitches />
