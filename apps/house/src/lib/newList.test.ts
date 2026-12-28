@@ -15,7 +15,7 @@ test('a list that was asked for is made at once, unless it is there', () => {
 test('drafts are kept for each person, a changed one in its place', () => {
   const saved = new Map<string, string>()
   Object.assign(globalThis, { window: {}, localStorage: { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) } })
-  const draft = (id: string, heard = ''): Draft => ({ id, heard, named: null, listId: null, picks: [] })
+  const draft = (id: string, heard = ''): Draft => ({ id, heard, named: null, listId: null, picks: [{} as Draft['picks'][number]] })
   keepDraft('a', draft('1'))
   keepDraft('a', draft('2'))
   keepDraft('a', draft('1', 'друго'))

@@ -14,7 +14,7 @@ import { PazarHeader } from '@/components/shopping/PazarHeader'
 import { QuickAdd } from '@/components/shopping/QuickAdd'
 import { StoreMenu } from '@/components/shopping/StoreMenu'
 import { CHAINS, CHAIN_IDS, keyOfItem } from '@/lib/catalog'
-import { MAIN_LIST, basketUrl, itemsOnList, listUrl } from '@/lib/items'
+import { MAIN_LIST, aiUrl, basketUrl, itemsOnList, listUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { products } from '@/lib/text'
 import type { ShoppingItem } from '@/lib/types'
@@ -67,7 +67,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
     return (
       <main className="page">
         <PazarHeader title={name} at={listId} back={home} />
-        <ItemList items={items} addHref={home} onEdit={setSheet} onAmount={setAmount} onUnit={(s, unit) => void switchUnit(keyOfItem(s), s.name, unit)} />
+        <ItemList items={items} addHref={home} aiHref={aiUrl(listId)} onEdit={setSheet} onAmount={setAmount} onUnit={(s, unit) => void switchUnit(keyOfItem(s), s.name, unit)} />
         <div className="foot">
           <div className="mb-2.5 flex items-center justify-between gap-3">
             <span className="shrink-0 pl-1 text-[20px] font-black tabular-nums">{aboutTotal(items) || 'без сбор'}</span>

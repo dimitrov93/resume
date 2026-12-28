@@ -23,7 +23,8 @@ function AiSteps() {
   const addPicks = useAddPicks()
   const router = useRouter()
   const params = useSearchParams()
-  const listId = data.shopping_lists.find((l) => l.id === params.get('list'))?.id ?? null
+  const list = data.shopping_lists.find((l) => l.id === params.get('list'))
+  const listId = list?.id ?? null
   const draft = useDrafts().find((d) => d.id === params.get('chernova'))
   /** What is being understood now; null when nothing is. */
   const [said, setSaid] = useState<string | null>(null)
@@ -87,6 +88,7 @@ function AiSteps() {
         <BackLink href={listUrl(listId)} label="Назад към пазара" />
         <h1 className="text-[28px]! leading-8!">{at === 'picks' ? 'Намерих това' : 'Какво да купим?'}</h1>
       </div>
+      {at === 'ask' && list && <p className="mx-1 mt-3 text-center text-soft">Ще го добавя в „{list.name}“</p>}
       {at === 'ask' && (
         <>
           <Ask text={text} onText={setText} problem={problem} onProblem={setProblem} onSaid={(what) => void read(what)} />
