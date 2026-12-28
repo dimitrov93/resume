@@ -53,7 +53,7 @@ export function sizeOf(text: string): { amount: number; per: 'kg' | 'l' } | null
   return n ? { amount: /^(кг|kg|л|l)$/i.test(size[2]) ? n : n / 1000, per: /^(кг|kg|г|g)/i.test(size[2]) ? 'kg' : 'l' } : null
 }
 
-const COUNTER = new Set([6, 9, 10, 11, 12, 13, 14, 27, 28])
+const COUNTER = new Set([6, 8, 9, 10, 11, 12, 13, 14, 27, 28])
 /** Loose fruit, vegetables and fresh meat are priced per kilogram; everything in a package is a piece. */
 export function unitOfTitle(title: string, category: number): Unit {
   // Toys and party things: "до 25 кг" there is not a price for a kilogram.

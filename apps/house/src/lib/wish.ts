@@ -52,7 +52,8 @@ export function rankFound(w: Wish, found: Product[]): Product[] {
   }
   const score = (p: Product) => {
     const parts = partsOf(p.title)
-    const starts = stems.filter((spellings) => spellings.some((s) => parts.some((x) => x.startsWith(s) || latin(x).startsWith(latin(s))))).length
+    // Every spelling counts, because the AI sometimes puts two words together as if they were one.
+    const starts = stems.flat().filter((s) => parts.some((x) => x.startsWith(s) || latin(x).startsWith(latin(s)))).length
     const own = size ? sizeOf(p.title) : null
     const sized = !size || (own && own.per === size.per && Math.abs(own.amount - size.amount) < 0.001) ? 0 : 1
     return { p, sized, extra: parts.length - 2 * starts, each: each(p) ?? Infinity, price: priceNow(p) ?? Infinity }

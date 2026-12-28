@@ -25,9 +25,13 @@ test('the simplest name comes first, or the size that was said', () => {
   assert.equal(titles({ words, size: '90 г' }, milka)[0], 'Milka млечен шоколад 90 г')
 })
 
+test('two words given as one still find the right product', () => {
+  assert.equal(titles({ words: [['верея'], ['кисело', 'мляко']] }, [p('Верея прясно мляко 1 л', 1, 6), p('Верея Кисело мляко 2% 400 г', 2, 7)])[0], 'Верея Кисело мляко 2% 400 г')
+})
+
 test('the cheapest is by the kilogram, not by the package', () => {
   const words = [['сирене']]
-  assert.equal(titles({ words, cheapest: true }, [p('Сирене 200 г', 2, 9), p('Сирене 400 г', 3, 9)])[0], 'Сирене 400 г')
+  assert.equal(titles({ words, cheapest: true }, [p('Сирене 200 г', 2, 9), p('Сирене 400 г', 3, 9), p('Сирене / 9 кг', 11, 8)])[0], 'Сирене 400 г')
 })
 
 test('a plain product is not found inside another one', () => {
