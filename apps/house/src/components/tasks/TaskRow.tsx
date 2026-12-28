@@ -1,6 +1,7 @@
 'use client'
 
 import { daysUntil, doneLabel, dueLabel, shortDate } from '@/lib/dates'
+import { hoursLabel } from '@/lib/remind'
 import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
 import { Assignee } from '@/components/Avatar'
@@ -29,6 +30,13 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => 
           <span className={`block font-extrabold break-words ${done ? 'text-soft line-through decoration-2' : ''}`}>{task.title}</span>
           <span className="note block break-words">
             <span className={`font-extrabold ${done ? 'text-leaf-ink' : late ? 'text-late' : left === 0 ? 'text-pine' : ''}`}>{done ? doneLabel(task.done_at!) : dueLabel(task.due)}</span>
+            {!done && task.due && task.remind.length > 0 && (
+              <span className="ml-1.5 whitespace-nowrap font-extrabold text-honey-ink">
+                <Icon name="bell" size={15} weight={2.8} className="mr-0.5 inline align-[-2px]" />
+                <span className="sr-only">Напомня в </span>
+                {hoursLabel(task.remind)}
+              </span>
+            )}
             {details && `. ${details}`}
           </span>
         </span>

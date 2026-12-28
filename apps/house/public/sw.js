@@ -36,9 +36,9 @@ self.addEventListener('fetch', (e) => {
 })
 
 self.addEventListener('push', (e) => {
-  const { title, body, url } = e.data?.json() ?? {}
+  const { title, body, url, tag = 'prices' } = e.data?.json() ?? {}
   // iPhone takes the permission away when a push shows nothing.
-  e.waitUntil(self.registration.showNotification(title ?? 'Вкъщи', { body, icon: '/icon-192.png', tag: 'prices', data: { url: url ?? '/' } }))
+  e.waitUntil(self.registration.showNotification(title ?? 'Вкъщи', { body, icon: '/icon-192.png', tag, renotify: true, data: { url: url ?? '/' } }))
 })
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()

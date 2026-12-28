@@ -18,6 +18,8 @@ export type Task = {
   due: string | null
   assignee: string | null
   repeat: Repeat | null
+  /** Hours of the day it is due, as "18:00" or "18:00:00". */
+  remind: string[]
   last_done: string | null
   done_at: string | null
 }

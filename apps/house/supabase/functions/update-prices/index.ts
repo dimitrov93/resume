@@ -1,7 +1,7 @@
 // Puts today's prices on the open shopping lists and in the recipes, keeps what changed and sends it to the phones that asked for it.
 // pg_cron calls it every morning, after the stores are loaded.
-import webpush from 'npm:web-push@3.6.7'
-import { allRows, serve, type Db } from '../_shared/job.ts'
+import { allRows, serve } from '../_shared/job.ts'
+import { pusher } from '../_shared/push.ts'
 import { addChange, bySize, findPrice, keyOfItem, OWN, pushText, type Chain, type Found, type PriceChange, type Unit } from './rules.ts'
 
 type Item = { id: string; household_id: string; name: string; unit: Unit; price: number | null; price_from: string | null; product_key: string | null; store?: Chain | null }
@@ -9,15 +9,6 @@ type Item = { id: string; household_id: string; name: string; unit: Unit; price:
 const WORKERS = 6
 const KEEP_DAYS = 60
 const FIELDS = 'id, household_id, name, unit, price, price_from, product_key'
-
-async function signer(db: Db) {
-  let { data: keys } = await db.rpc('push_keys')
-  if (!keys?.push_private) {
-    const made = webpush.generateVAPIDKeys()
-    ;({ data: keys } = await db.rpc('push_keys', { new_public: made.publicKey, new_private: made.privateKey }))
-  }
-  return { subject: 'https://house.dimitrov93.eu', publicKey: keys.push_public, privateKey: keys.push_private }
-}
 
 serve(async (db) => {
   const own = new Set((await allRows((from, to) => db.from('product_settings').select('household_id, product_key').not('price', 'is', null).order('id').range(from, to))).map((s) => `${s.household_id} ${s.product_key}`))
@@ -54,27 +45,13 @@ serve(async (db) => {
   await Promise.all(Array.from({ length: WORKERS }, work))
 
   const { data: loads } = await db.rpc('recent_loads')
-  const vapidDetails = await signer(db)
-  const sent: Record<string, number> = {}
+  const { send, sent } = await pusher(db)
   for (const [household_id, keys] of checked) {
     const update = { household_id, checked: keys.size, changes: bySize(changes.get(household_id) ?? []), loads: loads ?? [] }
     const { error } = await db.from('price_updates').insert(update)
     if (error) throw error
-    const { data: phones } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('household_id', household_id)
-    for (const { endpoint, p256dh, auth } of phones ?? []) {
-      try {
-        const push = webpush.generateRequestDetails({ endpoint, keys: { p256dh, auth } }, JSON.stringify({ ...pushText(update), url: '/pazar/ceni' }), { vapidDetails, TTL: 43200 })
-        const { 'Content-Length': _, ...headers } = push.headers
-        const res = await fetch(push.endpoint, { method: 'POST', headers, body: push.body })
-        sent[res.status] = (sent[res.status] ?? 0) + 1
-        await res.body?.cancel()
-        // The app was removed from this phone or the notifications were turned off.
-        if (res.status === 404 || res.status === 410) await db.from('push_subscriptions').delete().eq('endpoint', endpoint)
-      } catch (e) {
-        // One bad phone must not stop the others.
-        sent[(e as Error).message.slice(0, 60)] = 1
-      }
-    }
+    const { data: phones } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('household_id', household_id).eq('prices', true)
+    for (const phone of phones ?? []) await send(phone, { ...pushText(update), url: '/pazar/ceni', tag: 'prices' }, { TTL: 43200 })
   }
   await db.from('price_updates').delete().lt('created_at', new Date(Date.now() - KEEP_DAYS * 864e5).toISOString())
   return Response.json({ households: checked.size, changed: [...changes.values()].flat().length, sent })

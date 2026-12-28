@@ -4,7 +4,7 @@ import { Install } from '@/components/app/Install'
 import { Avatar } from '@/components/Avatar'
 import { AiLeft } from '@/components/profile/AiLeft'
 import { People } from '@/components/profile/People'
-import { PushSwitch } from '@/components/profile/PushSwitch'
+import { PushSwitches } from '@/components/profile/PushSwitches'
 import { useStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
 
@@ -27,7 +27,7 @@ export default function ProfilePage() {
       <h2 className="mx-1 mt-6 mb-2">Касови бележки с AI</h2>
       <AiLeft />
       <h2 className="mx-1 mt-6 mb-2">Известия</h2>
-      <PushSwitch />
+      <PushSwitches />
       <People />
       <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-6 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
     </main>
