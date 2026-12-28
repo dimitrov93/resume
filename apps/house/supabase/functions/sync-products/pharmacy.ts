@@ -43,7 +43,7 @@ export function medicineTitle(raw: string) {
     .replace(/(?<=%|(?<!\d ?)[а-я]{3})\/(?=\d)/g, ' ')
     .replace(/(\d)\s?(мг|мкг|мл|гр|г|л|%)(?![а-я])/g, (_, n, unit) => `${n} ${unit === 'гр' ? 'г' : unit} `)
     // How strong a syrup, a gel or a spray is: "20 мг/мл" says the same as "20 мг".
-    .replace(/ \/(?:мл|г|доза)(?![а-я])/g, ' ')
+    .replace(/ \/(?:мл|гр?|доза)(?![а-я])/g, ' ')
     .replace(/ (?:[хx] ?)(?=\d)/g, ' х')
   const take = (r: RegExp) => {
     const found = [...s.matchAll(r)]

@@ -12,6 +12,7 @@ test('pharmacies write one medicine in many ways and it gets one title', () => {
 test('the strength of a syrup or a spray is not its size', () => {
   assert.equal(medicineTitle('НУРОФЕН СИРОП ЯГОДА 100МГ/5МЛ 100МЛ  + OTC'), 'Нурофен ягода сироп 100 мг/5 мл 100 мл')
   assert.equal(medicineTitle('ОЛИНТ ДУО СПРЕЙ 1 МГ/МЛ + 50 МГ/МЛ 10 МЛ'), 'Олинт дуо спрей 1/50 мг 10 мл')
+  assert.equal(medicineTitle('ДИКЛАК ГЕЛ 12 ЧАСА 23.2 МГ/ГР  100 ГР'), 'Диклак 12 часа гел 23.2 мг 100 г')
   assert.equal(medicineTitle('АЦЦ СИРОП 20 МГ/ МЛ 100 МЛ'), 'Ацц сироп 20 мг 100 мл')
 })
 
