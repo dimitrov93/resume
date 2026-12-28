@@ -338,6 +338,33 @@
     transform: none;
   }
 }
+/* Telling the AI what to buy (components/ai). */
+.ai-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: calc(50% - 9px);
+  border: 9px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+.ai-example {
+  animation: ai-example 0.4s ease-out;
+}
+.ai-tail {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: nap-swing 3.4s ease-in-out infinite;
+}
+.ai-think .ai-tail {
+  animation-duration: 0.9s;
+}
+@keyframes ai-example {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::backdrop {
