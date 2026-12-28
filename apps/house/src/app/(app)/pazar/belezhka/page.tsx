@@ -49,7 +49,7 @@ export default function ReceiptPage() {
           )}
           <PhotoPick label="Избери снимка" className="main-btn mt-5" onPick={(files) => void read(files)} />
           {step.problem && photos.length > 0 && <button onClick={() => void read(photos)} className="soft-btn mt-2 h-12 w-full">Опитай пак със същата</button>}
-          <p className="note mt-4 text-center">Дългата бележка снимай на части, до 4 снимки, и ги избери наведнъж. Снимките се четат от Claude на Anthropic.</p>
+          <p className="note mt-4 text-center">Дългата бележка снимай на части, до 4 снимки, и ги избери наведнъж. Снимките се четат от Gemini на Google.</p>
         </>
       )}
       {step.at === 'reading' && <Reading photo={step.photo} />}

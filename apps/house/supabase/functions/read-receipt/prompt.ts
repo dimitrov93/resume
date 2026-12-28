@@ -1,4 +1,4 @@
-const maybe = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] })
+const maybe = (type: string) => ({ type: [type, 'null'] })
 
 /** The app has the same shape as `Reading` in src/lib/receipt.ts. */
 export const SCHEMA = {

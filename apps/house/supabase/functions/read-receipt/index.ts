@@ -1,12 +1,11 @@
-// Reads the photos of one receipt with Claude and answers with what was bought. It saves nothing; the app does, after a person has looked at it.
-import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0'
+// Reads the photos of one receipt with Gemini and answers with what was bought. It saves nothing; the app does, after a person has looked at it.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { PROMPT, SCHEMA } from './prompt.ts'
 
-const MODEL = 'claude-opus-5-6'
+const MODEL = 'gemini-3.8-flash'
 const MAX_PHOTOS = 4
-/** Claude takes at most 10 MB for one photo in base64; the app sends them well under that. */
-const MAX_BYTES = 7_000_000
+/** Gemini takes at most 20 MB for the whole request in base64; the app sends photos well under this. */
+const MAX_BYTES = 3_500_000
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -32,10 +31,33 @@ function base64(bytes: Uint8Array) {
   return btoa(text)
 }
 
+type Part = { text?: string; thought?: boolean }
+
+/** Asks once more when Google is overloaded. */
+async function ask(key: string, parts: object[]) {
+  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        thinkingConfig: { thinkingLevel: 'low' },
+        responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } },
+      },
+    }),
+    signal: AbortSignal.timeout(60_000),
+  })
+  const first = await send()
+  if (first.status < 500) return first
+  await first.body?.cancel()
+  await new Promise((done) => setTimeout(done, 1500))
+  return send()
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS })
   if (!(await isMember(req))) return fail('forbidden', 403)
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
+  const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return fail('off', 503)
 
   const form = await req.formData().catch(() => null)
@@ -43,32 +65,26 @@ Deno.serve(async (req) => {
   if (!photos.length || photos.length > MAX_PHOTOS || photos.some((p) => !TYPES.includes(p.type) || p.size > MAX_BYTES)) return fail('photo', 400)
 
   const images = await Promise.all(photos.map(async (p) => ({
-    type: 'image' as const,
-    source: { type: 'base64' as const, media_type: p.type as 'image/jpeg', data: base64(new Uint8Array(await p.arrayBuffer())) },
+    inlineData: { mimeType: p.type, data: base64(new Uint8Array(await p.arrayBuffer())) },
+    mediaResolution: { level: 'media_resolution_high' },
   })))
   try {
-    const client = new Anthropic({ apiKey, timeout: 65_000, maxRetries: 1 })
-    const reply = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: [...images, { type: 'text', text: PROMPT }] }],
-    })
-    const text = reply.content.findLast((b) => b.type === 'text')
-    if (reply.stop_reason !== 'end_turn' || text?.type !== 'text') {
-      console.error('no usable answer:', reply.stop_reason)
+    const res = await ask(apiKey, [...images, { text: PROMPT }])
+    if (!res.ok) {
+      const problem = await res.text()
+      console.error('Gemini', res.status, problem.slice(0, 500))
+      // The key is wrong or was removed: trying again will not help.
+      if (res.status === 401 || res.status === 403 || /API_KEY_INVALID/.test(problem)) return fail('off', 503)
+      return fail(res.status === 429 || res.status === 503 ? 'busy' : 'unread', 502)
+    }
+    const [reply] = (await res.json()).candidates ?? []
+    const text = (reply?.content?.parts ?? []).filter((p: Part) => !p.thought).map((p: Part) => p.text ?? '').join('')
+    if (reply?.finishReason !== 'STOP' || !text) {
+      console.error('no usable answer:', reply?.finishReason)
       return fail('unread', 502)
     }
-    return answer(JSON.parse(text.text))
+    return answer(JSON.parse(text))
   } catch (e) {
-    if (e instanceof Anthropic.APIError) {
-      console.error('Claude API', e.status, e.message)
-      // No credit left, or the key was removed: trying again will not help.
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || /credit balance/i.test(e.message)) return fail('off', 503)
-      return fail(e instanceof Anthropic.RateLimitError ? 'busy' : 'unread', 502)
-    }
     console.error(e)
     return fail('unread', 502)
   }
