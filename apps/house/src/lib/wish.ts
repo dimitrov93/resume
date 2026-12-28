@@ -39,13 +39,21 @@ export const filterFor = (spellings: string[]) => spellings.flatMap((s) => [`tit
 
 const partsOf = (title: string) => title.toLowerCase().split(/[^a-zа-я0-9%]+/).filter((p) => /[a-zа-я]{2}/.test(p))
 
+/** Whether a product is of the size that was said. "Two litres of milk" is how much to buy, not a size. */
+const hasSize = (w: Wish, p: Product) => {
+  const asked = w.size && (w.unit ?? 'pc') === 'pc' ? sizeOf(w.size) : null
+  const own = asked && sizeOf(p.title)
+  return asked ? !!own && own.per === asked.per && Math.abs(own.amount - asked.amount) < 0.001 : null
+}
+/** A plain product gives way to a real one when the cheapest was asked for, or a size that is there. */
+export const prefersReal = (w: Wish, found: Product[]) => found.length > 0 && (w.cheapest || hasSize(w, found[0]) === true)
+
 /** The found products, the likeliest first: the size that was said, then the name with the least besides the asked words. With `cheapest`, by price for the same amount. */
 export function rankFound(w: Wish, found: Product[]): Product[] {
   const plain = plainProduct(w)
   const categories = plain && groupOf(plain)!.categories
   const stems = stemsFor(w)
   const fits = found.filter((p) => !categories || (categories.includes(p.category) && isNamed(p.title, stems.flat())))
-  const size = w.size && sizeOf(w.size)
   const each = (p: Product) => {
     const sold = { ...p, price: priceNow(p) }
     return priceFor(sold, 'kg') ?? priceFor(sold, 'l')
@@ -54,9 +62,7 @@ export function rankFound(w: Wish, found: Product[]): Product[] {
     const parts = partsOf(p.title)
     // Every spelling counts, because the AI sometimes puts two words together as if they were one.
     const starts = stems.flat().filter((s) => parts.some((x) => x.startsWith(s) || latin(x).startsWith(latin(s)))).length
-    const own = size ? sizeOf(p.title) : null
-    const sized = !size || (own && own.per === size.per && Math.abs(own.amount - size.amount) < 0.001) ? 0 : 1
-    return { p, sized, extra: parts.length - 2 * starts, each: each(p) ?? Infinity, price: priceNow(p) ?? Infinity }
+    return { p, sized: hasSize(w, p) === false ? 1 : 0, extra: parts.length - 2 * starts, each: each(p) ?? Infinity, price: priceNow(p) ?? Infinity }
   }
   const by = (a: number, b: number) => (a === b ? 0 : a - b)
   return fits

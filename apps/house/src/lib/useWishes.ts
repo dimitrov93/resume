@@ -8,7 +8,7 @@ import type { Aisle } from './types'
 import { UNITS, type Unit } from './units'
 import { useProductSettings } from './useProductSettings'
 import { inStore } from './useProducts'
-import { amountFor, filterFor, joinSame, plainProduct, rankFound, saidProduct, stemsFor, type Wish } from './wish'
+import { amountFor, filterFor, joinSame, plainProduct, prefersReal, rankFound, saidProduct, stemsFor, type Wish } from './wish'
 
 /** How many other products are offered for one that was asked for. */
 const OTHERS = 12
@@ -46,7 +46,7 @@ async function optionsFor(wish: Wish): Promise<{ options: Product[]; known: bool
   const words = stemsFor(wish)
   const plain = plainProduct(wish)
   const found = rankFound(wish, await search(words, wish.store)).slice(0, OTHERS)
-  if (plain) return { options: wish.cheapest || wish.size ? [...found, plain] : [plain, ...found], known: true }
+  if (plain) return { options: prefersReal(wish, found) ? [...found, plain] : [plain, ...found], known: true }
   const said = saidProduct(wish)
   if (found.length) return { options: [...found, said], known: true }
   // Close things are only offered: the same in another store, or what has at least the main word.

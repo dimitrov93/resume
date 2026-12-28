@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { basicProduct, type Chain, type Product } from './catalog.ts'
 import { VOICE_RATE, toWav } from './wav.ts'
-import { amountFor, filterFor, joinSame, plainProduct, rankFound, stemsFor, type Wish } from './wish.ts'
+import { amountFor, filterFor, joinSame, plainProduct, prefersReal, rankFound, stemsFor, type Wish } from './wish.ts'
 
 const wish = (w: Partial<Wish>): Wish => ({ name: 'Нещо', plain: null, words: [], size: null, amount: null, unit: null, store: null, cheapest: false, aisle: 'other', ...w })
 const p = (title: string, price: number, category = 69): Product => ({ key: `${category}:${title}`, title, price, category, chains: ['billa'] })
@@ -27,6 +27,15 @@ test('the simplest name comes first, or the size that was said', () => {
 
 test('two words given as one still find the right product', () => {
   assert.equal(titles({ words: [['верея'], ['кисело', 'мляко']] }, [p('Верея прясно мляко 1 л', 1, 6), p('Верея Кисело мляко 2% 400 г', 2, 7)])[0], 'Верея Кисело мляко 2% 400 г')
+})
+
+test('a plain product becomes a real one only for its size or price', () => {
+  const milk = [p('Прясно мляко 2 л', 3, 6)]
+  assert.equal(prefersReal(wish({ size: '2 л', amount: 2, unit: 'l' }), milk), false)
+  assert.equal(prefersReal(wish({ size: '2 л', amount: 1, unit: 'pc' }), milk), true)
+  assert.equal(prefersReal(wish({ size: '1 л' }), milk), false)
+  assert.equal(prefersReal(wish({ cheapest: true }), milk), true)
+  assert.equal(prefersReal(wish({ cheapest: true }), []), false)
 })
 
 test('the cheapest is by the kilogram, not by the package', () => {
