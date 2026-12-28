@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Stepper } from '@/components/shopping/Stepper'
+import { SwipeRow } from '@/components/shopping/SwipeRow'
 import { CHAINS, onlyIn, type Chain } from '@/lib/catalog'
 import { isMixed } from '@/lib/items'
 import { isAbout, sourceOf } from '@/lib/source'
@@ -17,12 +18,12 @@ export const StoreName = ({ chains, store = null, faded = false }: { chains: str
 
 type Actions<T> = { onEdit: (item: T) => void; onAmount: (item: T, amount: number) => void; onUnit: (item: T, unit: Unit) => void }
 
-/** The products of a list or a recipe. A tap on one opens its amount and price. */
+/** The products of a list or a recipe. A tap on one opens its amount and price, a swipe to the left deletes it. */
 export function ItemList<T extends Item>({ items, addHref, ...actions }: { items: T[]; addHref: string } & Actions<T>) {
   const [open, setOpen] = useState<string | null>(null)
   const mixed = isMixed(items)
   return (
-    <section aria-label="Продукти" className="card mt-3.5 px-4 py-1">
+    <section aria-label="Продукти" className="card mt-3.5 overflow-hidden px-4 py-1">
       <Link href={addHref} className="press flex h-14 items-center gap-2 text-[18px] font-black text-pine"><Icon name="plus" size={22} weight={3} />Добави продукт</Link>
       <ul>{items.map((item) => <Row key={item.id} item={item} mixed={mixed} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} {...actions} />)}</ul>
     </section>
@@ -36,7 +37,7 @@ function Row<T extends Item>({ item, mixed, open, onToggle, onEdit, onAmount, on
   const store = 'store' in item ? (item.store as Chain | null) : null
   const elsewhere = store && from.startsWith('от') && from !== `от ${CHAINS[store]}`
   return (
-    <li className="border-t-2 border-ground">
+    <SwipeRow onDelete={() => onAmount(item, 0)}>
       <button aria-expanded={open} onClick={onToggle} className="press flex min-h-14 w-full items-center gap-3 py-1.5 text-left">
         <span className="min-w-0 flex-1">
           <span className={`block text-[18px] leading-6 font-extrabold break-words ${taken ? 'text-soft line-through decoration-2' : ''}`}>{item.name}<StoreName chains={item.chains} store={mixed ? store : null} faded={taken} /></span>
@@ -53,6 +54,6 @@ function Row<T extends Item>({ item, mixed, open, onToggle, onEdit, onAmount, on
           <Stepper name={item.name} amount={item.amount} unit={item.unit} onChange={(amount) => onAmount(item, amount)} onUnit={(unit) => onUnit(item, unit)} />
         </div>
       )}
-    </li>
+    </SwipeRow>
   )
 }
