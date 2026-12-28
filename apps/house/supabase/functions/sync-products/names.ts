@@ -52,7 +52,8 @@ export function tidy(raw: string, chain: string) {
   if (chain === 'lilly') s = s.replace(/^#\s*/, '').replace(/^[A-Z]{1,2}\d{4}\s+/, '')
   if (isDrugstore(chain)) s = apart(s)
   if (chain === 'billa') for (let i = 0; i < 2; i++) s = s.replace(CODE, '')
-  s = s.split(' ').map(fixScript).join(' ')
+  // Лито writes a brand and a colour as one word ("Hape-Розово").
+  s = s.split(chain === 'lito' ? /([ /-])/ : /( )/).map(fixScript).join('')
   s = s.replace(/([а-яa-z%])\.(?=[а-яa-z])/gi, '$1. ').replace(/,(?=[а-яa-z])/gi, ', ')
   const letters = s.replace(/[^a-zа-я]/gi, '')
   const caps = letters.replace(/[^A-ZА-Я]/g, '').length > letters.length * 0.8

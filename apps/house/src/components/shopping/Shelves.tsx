@@ -20,6 +20,9 @@ const LOOKS: Record<string, [string, string]> = {
   hygiene: [SKY, 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15a3 3 0 0 0 3 3'],
   baby: [CORAL, 'M9 9h6l2 4v8H7v-8zM8 9h8M10 9c0-2 .5-3 .5-5h3c0 2 .5 3 .5 5M7 16h4'],
   [PHARMACY]: [LEAF, 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'],
+  toys: [CORAL, 'M4 10h16v10H4zM7 10V6h3v4M14 10V6h3v4M4 15h16'],
+  party: [HONEY, 'M12 3a5 6 0 0 1 0 12 5 6 0 0 1 0-12zM12 15l-1.5 2h3zM12 17c0 2-2 2-1 4M10 7c.3-.8 1-1.3 1.8-1.5'],
+  school: [SKY, 'M6 10a6 6 0 0 1 12 0v11H6zM9 4V3h6v1M9 14h6v4H9zM9.5 9.5h5'],
   other: [LEAF, 'M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM5 11h.1M9.5 6.5h.1M14.5 6.5h.1M19 11h.1'],
 }
 

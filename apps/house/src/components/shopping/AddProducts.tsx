@@ -8,7 +8,7 @@ import { QuickAdd } from '@/components/shopping/QuickAdd'
 import { SearchField } from '@/components/shopping/Search'
 import { SHELVES, Shelves } from '@/components/shopping/Shelves'
 import { StorePicker } from '@/components/shopping/StoreMenu'
-import { PHARMACY, storesFor, type Chain } from '@/lib/catalog'
+import { onlyStoreFor, storesFor, type Chain } from '@/lib/catalog'
 import { addUrl } from '@/lib/items'
 import { products } from '@/lib/text'
 import type { Target } from '@/lib/useCounts'
@@ -40,8 +40,7 @@ export function AddProducts({ target: { store: usual, ...rest }, home, shelf, co
         {(searching || open) && (
           <div className="mt-2.5 flex min-h-12 items-center justify-between gap-3">
             <h2 className="min-w-0 pl-1 text-[22px]! leading-[26px]!">{searching ? 'Намерени' : open!.name}</h2>
-            {/* Medicines come from one place, so there is nothing to pick. */}
-            {groupId !== PHARMACY && <div className="shrink-0"><StorePicker groupId={groupId} store={target.store} onPick={(store) => setPicked({ store })} /></div>}
+            {!onlyStoreFor(groupId) && <div className="shrink-0"><StorePicker groupId={groupId} store={target.store} onPick={(store) => setPicked({ store })} /></div>}
           </div>
         )}
       </div>

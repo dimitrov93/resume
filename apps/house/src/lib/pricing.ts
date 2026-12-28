@@ -1,4 +1,4 @@
-import { CHAINS, CHAIN_IDS, basicProduct, groupOf, hasUsualPrice, isBasic, isDrugstore, type Chain, type Product } from './catalog.ts'
+import { CHAINS, CHAIN_IDS, basicProduct, groupOf, hasUsualPrice, isBasic, isSideStore, type Chain, type Product } from './catalog.ts'
 import { fromAbout, fromStore } from './source.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { typicalPrice } from './typical.ts'
@@ -11,7 +11,7 @@ type Row = { chain: Chain; title: string; category: number; price: number }
 function plainPrice(plain: Product, unit: Unit, rows: Row[], store: Chain | null): Found | null {
   if (hasUsualPrice(plain)) {
     // The drugstores have many expensive brands, so they count only when the food stores do not sell it.
-    const found = (store && usualProduct(plain.title, unit, rows.filter((r) => r.chain === store))) || usualProduct(plain.title, unit, rows.filter((r) => !isDrugstore(r.chain))) || usualProduct(plain.title, unit, rows)
+    const found = (store && usualProduct(plain.title, unit, rows.filter((r) => r.chain === store))) || usualProduct(plain.title, unit, rows.filter((r) => !isSideStore(r.chain))) || usualProduct(plain.title, unit, rows)
     if (found) return { price: found.price, price_from: fromStore(found.product.chain, found.product.title) }
   }
   const about = typicalPrice(plain.title, unit)

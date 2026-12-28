@@ -1,8 +1,10 @@
 // Loads one chain's products from the Consumer Protection Commission's open data (kolkostruva.bg/opendata).
+// Лито is not there: it comes from its own shop page.
 // With { source: 'web' } it loads the public offers of Kaufland or Lidl instead.
 // pg_cron calls it every morning with a token, once per chain to stay inside the CPU limit.
 import { unzipSync } from 'npm:fflate@0.8.2'
 import { allRows, serve, upsertAll, type Db } from '../_shared/job.ts'
+import { isLastPage, litoPage, readLito, type LitoProduct } from './lito.ts'
 import { keyOf, tidy, unbreak } from './names.ts'
 import { readKaufland, readLidl, type Offer } from './offers.ts'
 import { readMedicines } from './pharmacy.ts'
@@ -11,6 +13,8 @@ const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i,
 const LAST_CATEGORY = 101
 /** A page of offers with fewer than this has changed its shape. */
 const FEWEST_OFFERS = 50
+/** Лито has about 1000 products. */
+const LITO_PAGES = 40
 
 function cells(line: string): string[] {
   const out: string[] = []
@@ -144,7 +148,23 @@ async function loadOfficial(db: Db, chain: string) {
   return Response.json({ error: 'no data in the last 7 days', chain }, { status: 502 })
 }
 
+/** Loads all products of Лито, one page after another. */
+async function loadLito(db: Db) {
+  const found: LitoProduct[] = []
+  for (let page = 1; page <= LITO_PAGES; page++) {
+    const part = await (await get(litoPage(page))).json()
+    found.push(...part)
+    if (isLastPage(part)) break
+  }
+  const products = readLito(found)
+  if (products.length < FEWEST_OFFERS) return Response.json({ error: 'too few products', chain: 'lito', products: products.length }, { status: 502 })
+  const day = new Date().toISOString().slice(0, 10)
+  await upsertAll(db, 'store_products', products.map((p) => ({ ...p, chain: 'lito', source: 'web', seen_on: day })))
+  return Response.json({ chain: 'lito', day, products: products.length })
+}
+
 serve((db, { chain, source }) => {
+  if (chain === 'lito') return loadLito(db)
   if (!CHAINS[chain]) return Promise.resolve(new Response('Unknown chain', { status: 400 }))
   return source === 'web' ? loadOffers(db, chain) : loadOfficial(db, chain)
 })
