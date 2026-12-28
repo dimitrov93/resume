@@ -67,6 +67,14 @@
   .field {
     @apply h-[52px] w-full rounded-[18px] border-2 border-edge bg-white px-4 text-[17px] font-bold text-ink;
   }
+  /* The iPhone draws its own date box, which adds padding and border on top of the size and sticks out. */
+  .field[type='date'] {
+    appearance: none;
+    box-sizing: border-box;
+  }
+  .field[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
   .field:focus {
     border-color: var(--color-pine);
   }
