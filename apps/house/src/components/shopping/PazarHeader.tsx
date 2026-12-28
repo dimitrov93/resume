@@ -1,11 +1,14 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Menu, MenuItem, MenuLine } from '@/components/Menu'
 import { ListSheet } from '@/components/shopping/ListSheet'
-import { allLists, itemsOnList, listUrl } from '@/lib/items'
+import { StoreLogo } from '@/components/shopping/StoreLogo'
+import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
+import { allLists, itemsOnList, listUrl, storeUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import type { ShoppingList } from '@/lib/types'
 
@@ -13,19 +16,29 @@ const PLACES = [
   { at: '/pazar/recepti', title: 'Рецепти', icon: 'pot' },
   { at: '/pazar/istoriya', title: 'История', icon: 'receipt' },
 ] as const
+/** The list to add to from a page: its own, or the main one. */
+const listOf = (at: string | null) => (at?.startsWith('/') ? null : at)
 
-/** The title and the one menu of the shopping part. `at` is the page, or the id of the open list (null = the main one). */
-export function PazarHeader({ title, at }: { title: string; at: string | null }) {
+const StoreTile = ({ name, on, onClick, children }: { name: string; on: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button aria-current={on || undefined} onClick={onClick} className={`press flex min-w-0 flex-col items-center gap-1 rounded-[20px] py-2 text-[15px] leading-[18px] font-extrabold ${on ? 'bg-mist' : ''}`}>{children}{name}</button>
+)
+
+type Props = { title: string; /** The page, or the id of the open list (null = the main one). */ at: string | null; /** The store whose products are open. */ store?: Chain; /** Where the arrow goes back to. */ back?: string }
+
+/** The title and the one menu of the shopping part: the stores, the lists and the other pages. */
+export function PazarHeader({ title, at, store, back }: Props) {
   const { data } = useStore()
   const router = useRouter()
   const [sheet, setSheet] = useState<ShoppingList | 'new' | null>(null)
   const own = data.shopping_lists.find((l) => l.id === at)
   return (
-    <header className="flex h-13 items-center justify-between gap-3">
-      <h1 className="mx-1 min-w-0 truncate">{title}</h1>
+    <header className="page-top flex items-center gap-2.5">
+      {back && <Link href={back} aria-label="Назад" className="press -mr-1.5 -ml-2.5 grid h-13 w-11 shrink-0 place-items-center"><Icon name="back" size={24} weight={2.8} /></Link>}
+      {store && <StoreLogo chain={store} size={46} />}
+      <h1 className={`min-w-0 flex-1 truncate ${back ? 'text-[28px]!' : 'ml-1'}`}>{title}</h1>
       <Menu
         label="Меню на пазара"
-        width="280px"
+        width="354px"
         className="press grid size-13 place-items-center rounded-[18px] bg-white text-pine aria-expanded:bg-pine aria-expanded:text-white"
         button={(open) => <Icon name={open ? 'close' : 'menu'} size={26} weight={2.8} />}
       >
@@ -40,10 +53,16 @@ export function PazarHeader({ title, at }: { title: string; at: string | null })
           }
           return (
             <>
-              <div className="max-h-[40dvh] overflow-y-auto">
+              <h2 className="mx-2 mt-1 mb-1.5 text-[18px]!">Чии продукти да видиш?</h2>
+              <div className="grid grid-cols-4 gap-1">
+                {CHAIN_IDS.map((chain) => <StoreTile key={chain} name={CHAINS[chain]} on={chain === store} onClick={go(storeUrl(listOf(at), chain))}><StoreLogo chain={chain} size={56} /></StoreTile>)}
+                <StoreTile name="Всички" on={!store && at === listOf(at)} onClick={go(listUrl(listOf(at)))}><span className="grid size-14 place-items-center rounded-2xl bg-mist text-pine"><Icon name="basket" size={30} /></span></StoreTile>
+              </div>
+              <MenuLine />
+              <div>
                 {allLists(data).map((l) => {
                   const left = itemsOnList(data, l.id).filter((s) => !s.in_cart).length
-                  return <MenuItem key={l.id ?? 'main'} icon="basket" on={l.id === at} onClick={go(listUrl(l.id))} end={left > 0 && <span className="text-[16px] font-extrabold text-soft">{left}</span>}>{l.name}</MenuItem>
+                  return <MenuItem key={l.id ?? 'main'} icon="basket" on={!store && l.id === at} onClick={go(listUrl(l.id))} end={left > 0 && <span className="text-[16px] font-extrabold text-soft">{left}</span>}>{l.name}</MenuItem>
                 })}
               </div>
               <MenuItem icon="plus" onClick={ask('new')}><span className="text-pine">Нов списък</span></MenuItem>

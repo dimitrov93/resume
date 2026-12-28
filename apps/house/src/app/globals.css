@@ -111,6 +111,16 @@
     /* Fades only: moving the page would carry the fixed buttons in it along, and they would jump. */
     animation: enter 0.24s ease-out;
   }
+  /* The title of the shopping part stays in sight, because its menu changes the store. */
+  .page-top {
+    @apply sticky top-0 z-[25] -mx-[18px] bg-ground px-[18px] pb-2.5;
+    padding-top: calc(env(safe-area-inset-top) + 24px);
+    margin-top: calc(-1 * (env(safe-area-inset-top) + 24px));
+  }
+  /* What is scrolled to stops under that title. */
+  .below-top {
+    scroll-margin-top: calc(env(safe-area-inset-top) + 92px);
+  }
   /* What to do next, always at the same place: above the main menu, or at the very bottom where that is hidden. */
   .foot {
     @apply fixed inset-x-0 z-[21] mx-auto max-w-[520px] bg-ground px-[18px] pt-2.5 pb-3;

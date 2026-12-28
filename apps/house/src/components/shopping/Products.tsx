@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { Edge } from '@/components/shopping/Edge'
 import { Stepper } from '@/components/shopping/Stepper'
 import { ProductSheet } from '@/components/shopping/UnitPrice'
 import { Loading } from '@/components/ui'
-import { CHAINS, GROUPS, PHARMACY, aisleOf, basicProduct, basicsOf, onlyIn, onlyStoreFor, rank, searchWords, unitOf, type Product } from '@/lib/catalog'
+import { CHAINS, GROUPS, OFFERS, PHARMACY, aisleOf, basicProduct, basicsOf, onlyIn, onlyStoreFor, rank, searchWords, unitOf, type Product } from '@/lib/catalog'
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { shelfPrice } from '@/lib/shelfPrice'
@@ -17,10 +18,11 @@ import { useCounts, type Target } from '@/lib/useCounts'
 import { MAX_ROWS, useProducts } from '@/lib/useProducts'
 import { useProductSettings } from '@/lib/useProductSettings'
 
-/** How many products are drawn at first and with every "Покажи още". */
+/** How many products are drawn at first and every time the end comes near. */
 const PAGE = 60
+type Props = { target: Target; groupId: string; q: string; /** Only what the stores sell, under the name of the group, for a page with more groups. */ brief?: boolean; onEnd?: () => void }
 /** The products of one group, or of all while searching. With a store picked, only what that store has. */
-export function Products({ target, groupId, q }: { target: Target; groupId: string; q: string }) {
+export function Products({ target, groupId, q, brief = false, onEnd }: Props) {
   const chain = target.store
   const [more, setMore] = useState({ for: '', pages: 1 })
   const { rowOf, setAmount, setUnit } = useCounts(target)
@@ -40,7 +42,7 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
   const date = result?.items.map((p) => p.seen_on ?? '').sort().at(-1)
 
   const row = (p: Product, isOwn = false) => {
-    const only = single ? '' : onlyIn(p.chains)
+    const only = single || chain ? '' : onlyIn(p.chains)
     const found = shelfPrice(p, chain, isOwn || !result ? null : result.items)
     const storePrice = found?.price ?? null
     const { unit, price, isOwn: isSet } = settle(p.key, unitOf(p), storePrice)
@@ -74,27 +76,26 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
   )
   const priced = (
     <section>
-      <h2 className="mx-1 mt-5 mb-2">{chain ? `От ${CHAINS[chain]}` : single ? `От ${single === PHARMACY ? 'аптеките' : CHAINS[single]}` : 'От магазините'}{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
+      <h2 className="mx-1 mt-5 mb-2">{brief ? GROUPS.find((g) => g.id === groupId)!.name : chain ? `${groupId === OFFERS && !search ? 'Промоции от' : 'От'} ${CHAINS[chain]}` : single ? `От ${single === PHARMACY ? 'аптеките' : CHAINS[single]}` : 'От магазините'}{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
       {!result ? (
         <Loading className="h-40 rounded-[24px] bg-white/70" />
       ) : result.items.length ? (
         <ul className="card py-1.5 pr-2.5 pl-4">{result.items.slice(0, shown).map((p) => row(p))}</ul>
       ) : (
-        <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : basics.length ? 'Магазините не дават цени за това. Добави го от „Обикновени“.' : 'Няма го в данните на магазините. Добави го, както си го написал.'}</p>
+        <p className="mx-1 text-soft">{result.failed ? 'Продуктите не се заредиха. Провери връзката.' : groupId === OFFERS && !search ? 'Днес няма промоции.' : basics.length ? 'Магазините не дават цени за това. Добави го от „Обикновени“.' : 'Няма го в данните на магазините. Добави го, както си го написал.'}</p>
       )}
-      {result && result.items.length > shown && (
-        <button onClick={() => setMore({ for: view, pages: shown / PAGE + 1 })} className="soft-btn mt-3 h-12 w-full">Покажи още</button>
-      )}
+      {/* A new line every time, because the old one tells only once that it is near. */}
+      {result && result.items.length > shown ? <Edge key={shown} onNear={() => setMore({ for: view, pages: shown / PAGE + 1 })} /> : result && !result.failed && onEnd && <Edge onNear={onEnd} />}
     </section>
   )
 
   return (
     <>
       {/* With a store picked, its own products go first. */}
-      {!chain || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
-      <p className="mx-1 mt-5 text-[14px] leading-5 text-soft">
+      {brief ? priced : !chain || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
+      {!brief && <p className="mx-1 mt-5 text-[14px] leading-5 text-soft">
         Продукти и цени: Комисия за защита на потребителите, „Колко струва“, офертите на kaufland.bg и lidl.bg и магазинът lito.bg{date && `, към ${shortDate(date)}`}. {single === PHARMACY ? 'Цената е средната от няколко вериги аптеки, в твоята може да е друга.' : 'Цената може да е различна в твоя магазин.'}
-      </p>
+      </p>}
       {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
     </>
   )
