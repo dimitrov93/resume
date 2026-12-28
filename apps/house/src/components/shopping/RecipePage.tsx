@@ -62,7 +62,7 @@ export function RecipePage({ recipe }: { recipe: Recipe }) {
     if (confirmDelete(`Да изтрия ли „${recipe.name}“?`) && (await remove('recipes', recipe.id))) router.replace('/pazar/recepti')
   }
   const add = addUrl(recipeUrl(recipe.id))
-  if (shelf) return <AddProducts target={{ recipe: recipe.id }} home={recipeUrl(recipe.id)} shelf={shelf} count={items.length} />
+  if (shelf) return <AddProducts target={{ recipe: recipe.id, store: null }} home={recipeUrl(recipe.id)} shelf={shelf} count={items.length} />
   return (
     <main className="page">
       <h1 className="sr-only">{recipe.name}</h1>

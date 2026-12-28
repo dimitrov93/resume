@@ -1,4 +1,4 @@
-import { keyOfItem } from './catalog.ts'
+import { keyOfItem, type Chain } from './catalog.ts'
 import type { Data } from './rows.ts'
 import type { Item } from './types.ts'
 
@@ -14,5 +14,10 @@ export const addUrl = (base: string, shelf = 'all') => `${base}${base.includes('
 export const openItems = (data: Data) => data.shopping.filter((s) => !s.bought_at)
 export const itemsOnList = (data: Data, list: string | null) => openItems(data).filter((s) => s.list_id === list)
 export const itemsOfRecipe = (data: Data, recipe: string) => data.recipe_items.filter((i) => i.recipe_id === recipe)
+
+/** Products of one list can be for different stores. */
+export const isMixed = (items: object[]) => new Set(items.map((i) => (i as { store?: Chain | null }).store ?? null)).size > 1
+/** The store everything on a list is for, or null when it is for any store or for several. */
+export const storeOf = (items: { store?: Chain | null }[]) => (items.length && !isMixed(items) ? (items[0].store ?? null) : null)
 
 export const findItem = <T extends Item>(items: T[], key: string) => items.find((i) => keyOfItem(i) === key)

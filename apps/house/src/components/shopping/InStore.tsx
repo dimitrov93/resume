@@ -4,18 +4,19 @@ import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { StoreName } from '@/components/shopping/ItemList'
 import { Bar, Sheet } from '@/components/ui'
+import { isMixed } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { keysOf, products } from '@/lib/text'
 import { AISLES, type ShoppingItem } from '@/lib/types'
 import { aboutTotal, showAmount } from '@/lib/units'
 
 /** One big target per product. */
-const ShopRow = ({ item: s, onToggle }: { item: ShoppingItem; onToggle: (item: ShoppingItem) => void }) => (
+const ShopRow = ({ item: s, mixed, onToggle }: { item: ShoppingItem; mixed: boolean; onToggle: (item: ShoppingItem) => void }) => (
   <li className="border-t-2 border-ground first:border-0">
     <button aria-pressed={s.in_cart} onClick={() => onToggle(s)} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
       <span className={`grid size-[34px] shrink-0 place-items-center rounded-full border-[2.5px] ${s.in_cart ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge'}`}>{s.in_cart && <Icon name="check" size={20} weight={3.4} className="pop" />}</span>
       <span className={`min-w-0 flex-1 ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>
-        <span className="block text-[19px] leading-6 font-extrabold break-words">{s.name}<StoreName chains={s.chains} faded={s.in_cart} /></span>
+        <span className="block text-[19px] leading-6 font-extrabold break-words">{s.name}<StoreName chains={s.chains} store={mixed ? s.store : null} faded={s.in_cart} /></span>
         {s.qty && <span className="note block break-words">{s.qty}</span>}
       </span>
       <span className={`shrink-0 text-[17px] font-black whitespace-nowrap ${s.in_cart ? 'text-soft' : ''}`}>{showAmount(s.amount, s.unit)}</span>
@@ -42,7 +43,7 @@ export function InStore({ items, onFinish, onBack }: { items: ShoppingItem[]; on
         return group.length > 0 && (
           <section key={aisle}>
             <h2 className="mx-1 mt-4 mb-2 text-[16px]! leading-5! font-extrabold! text-soft">{AISLES[aisle]}</h2>
-            <ul className="card px-4 py-0.5">{group.map((s) => <ShopRow key={s.id} item={s} onToggle={() => void edit('shopping', s.id, { in_cart: !s.in_cart })} />)}</ul>
+            <ul className="card px-4 py-0.5">{group.map((s) => <ShopRow key={s.id} item={s} mixed={isMixed(items)} onToggle={() => void edit('shopping', s.id, { in_cart: !s.in_cart })} />)}</ul>
           </section>
         )
       })}

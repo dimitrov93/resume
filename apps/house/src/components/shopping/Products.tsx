@@ -19,9 +19,9 @@ import { useProductSettings } from '@/lib/useProductSettings'
 
 /** How many products are drawn at first and with every "Покажи още". */
 const PAGE = 60
-/** The products of one group, or of all while searching. A list for one store shows only what that store has. */
+/** The products of one group, or of all while searching. With a store picked, only what that store has. */
 export function Products({ target, groupId, q }: { target: Target; groupId: string; q: string }) {
-  const chain = 'store' in target ? target.store : null
+  const chain = target.store
   const [more, setMore] = useState({ for: '', pages: 1 })
   const { rowOf, setAmount, setUnit } = useCounts(target)
   const { settle } = useProductSettings()
