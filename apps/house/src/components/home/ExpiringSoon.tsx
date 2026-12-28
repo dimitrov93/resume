@@ -15,7 +15,7 @@ type Expiring = { what: string; of: string; date: string | null; href: string; i
 export function ExpiringSoon() {
   const { data } = useStore()
   const all: Expiring[] = [
-    ...data.cars.flatMap((c) => carDates(c).map((d) => ({ what: d.short, of: c.name, date: d.date, href: '/koli', icon: 'car' as const }))),
+    ...data.cars.flatMap((c) => carDates(c).map((d) => ({ what: d.short, of: c.name, date: d.date, href: '/dom/garazh', icon: 'car' as const }))),
     ...data.documents.map((d) => ({ what: d.title, of: 'Документ', date: d.expires_on, href: '/dom', icon: 'file' as const })),
   ]
   const soon = all

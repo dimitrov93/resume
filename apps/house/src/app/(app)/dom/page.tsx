@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ProfileLink } from '@/components/profile/ProfileLink'
+import { GarageTile } from '@/components/cars/GarageTile'
 import { DocSheet } from '@/components/house/DocSheet'
 import { NoteSheet } from '@/components/house/NoteSheet'
 import { SHELVES, type ShelfId } from '@/components/house/shelves'
@@ -39,10 +39,7 @@ export default function HouseholdPage() {
 
   return (
     <main className="page">
-      <header className="mb-3.5 flex items-center justify-between">
-        <h1 className="mx-1">Дом</h1>
-        <ProfileLink />
-      </header>
+      <h1 className="mx-1 mb-3.5">Дом</h1>
       <input type="search" aria-label="Търсене" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Боя, гаранция, водопроводчик…" className="field" />
       {!find && (
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
@@ -52,6 +49,7 @@ export default function HouseholdPage() {
               {SHELVES[id].label}
             </button>
           ))}
+          <GarageTile />
         </div>
       )}
       <h2 className="mx-1 mt-5 mb-2">{find ? 'Намерено' : SHELVES[shelf].label}</h2>
