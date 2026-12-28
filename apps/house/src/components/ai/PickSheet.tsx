@@ -7,6 +7,7 @@ import { Chips, Loading, Sheet, TwoLines } from '@/components/ui'
 import { STORES, chainNames, isBasic, isEverywhere, priceNow, unitOf, type Chain, type Product } from '@/lib/catalog'
 import { showPrice } from '@/lib/units'
 import type { Pick } from '@/lib/useWishes'
+import { plainProduct } from '@/lib/wish'
 
 /** Another product for the same wish, or another store. */
 export function PickSheet({ pick, onProduct, onStore, onRemove, onClose }: { pick: Pick; onProduct: (p: Product) => void; onStore: (store: Chain | null) => Promise<void>; onRemove: () => void; onClose: () => void }) {
@@ -18,7 +19,7 @@ export function PickSheet({ pick, onProduct, onStore, onRemove, onClose }: { pic
     setBusy(false)
   }
   const noteOf = (p: Product) => {
-    if (isBasic(p.key)) return p.title === pick.options.find((o) => isBasic(o.key))?.title && !pick.known ? 'Както го каза' : 'Без марка'
+    if (isBasic(p.key)) return p.key === plainProduct(pick.wish)?.key ? 'Без марка' : 'Както го каза'
     const price = priceNow(p)
     return [price !== null && showPrice(price, unitOf(p)), isEverywhere(p.chains) ? 'навсякъде' : chainNames(p.chains)].filter(Boolean).join(', ')
   }

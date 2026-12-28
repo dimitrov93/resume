@@ -59,7 +59,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
                 <StoreTile name="Всички" on={!store && at === listOf(at)} onClick={go(listUrl(listOf(at)))}><span className="grid size-14 place-items-center rounded-2xl bg-mist text-pine"><Icon name="basket" size={30} /></span></StoreTile>
               </div>
               <MenuLine />
-              <MenuItem icon="mic" onClick={go(aiUrl(listOf(at)))}>Кажи на AI<span className="note block font-semibold">Говориш или пишеш, той намира продуктите</span></MenuItem>
+              <MenuItem icon="mic" onClick={go(aiUrl(listOf(at)))}>Кажи на AI<span className="note block font-semibold">Какво да купим, с глас или писмено</span></MenuItem>
               <MenuLine />
               <div>
                 {allLists(data).map((l) => {

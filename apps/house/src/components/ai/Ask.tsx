@@ -42,7 +42,7 @@ export function Ask({ text, onText, problem, onProblem, onSaid }: { text: string
           <button onClick={() => { onProblem(''); void start() }} disabled={state === 'starting'} aria-label="Говори" className="press mx-auto mt-4 grid size-[84px] place-items-center rounded-full bg-sun shadow-[0_6px_16px_rgb(18_48_43/0.18)] disabled:opacity-60"><Icon name="mic" size={40} weight={2.2} /></button>
           <p className="mt-2 font-extrabold">{state === 'starting' ? 'Пускам микрофона…' : 'Докосни и говори'}</p>
           <form className="mt-5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSaid(text.trim()) }}>
-            <textarea aria-label="Какво да купим" rows={2} maxLength={MAX_TEXT} placeholder="или го напиши тук" value={text} onChange={(e) => onText(e.target.value)} className="field field-sizing-content h-auto! max-h-[220px] min-h-[76px] py-3 text-left" />
+            <textarea aria-label="Какво да купим" rows={2} maxLength={MAX_TEXT} placeholder="или го напиши тук" value={text} onChange={(e) => onText(e.target.value)} className="field field-sizing-content resize-none h-auto! max-h-[220px] min-h-[76px] py-3 text-left" />
             {text.trim() && <button className="main-btn mt-2.5">Намери продуктите</button>}
           </form>
           <p className="note mt-3">Казаното се разбира от Gemini на Google.</p>
