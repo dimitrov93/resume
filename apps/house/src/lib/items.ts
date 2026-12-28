@@ -6,6 +6,9 @@ import type { Item } from './types.ts'
 export const MAIN_LIST = 'Пазар'
 export const allLists = (data: Data) => [{ id: null as string | null, name: MAIN_LIST }, ...data.shopping_lists]
 export const listUrl = (id: string | null) => (id ? `/pazar?list=${id}` : '/pazar')
+export const recipeUrl = (id: string) => `/pazar/recepti?id=${id}`
+/** The page of a list or a recipe for adding products; `shelf` is a group of products. */
+export const addUrl = (base: string, shelf = 'all') => `${base}${base.includes('?') ? '&' : '?'}add=${shelf}`
 
 /** What is still to be bought: everywhere, on one list, or in one recipe. */
 export const openItems = (data: Data) => data.shopping.filter((s) => !s.bought_at)

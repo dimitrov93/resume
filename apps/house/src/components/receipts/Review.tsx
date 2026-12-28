@@ -11,15 +11,15 @@ import { products } from '@/lib/text'
 import { readMoney, showAmount, showMoney, showNumber } from '@/lib/units'
 import { useSaveReceipt } from '@/lib/useSaveReceipt'
 
-/** What was read, to be looked over and corrected before it is saved. */
-export function Review({ receipt, photos, onSaved, onAgain }: { receipt: Receipt; photos: File[]; onSaved: () => void; onAgain: () => void }) {
+/** What was read, to be looked over and corrected before it is saved. `trip`: the shopping it was photographed for. */
+export function Review({ receipt, photos, trip, onSaved, onAgain }: { receipt: Receipt; photos: File[]; trip: string | null; onSaved: () => void; onAgain: () => void }) {
   const { data, say } = useStore()
   const saveReceipt = useSaveReceipt()
   const [store, setStore] = useState(receipt.store)
   const [date, setDate] = useState(receipt.date)
   const [lines, setLines] = useState(receipt.lines)
   const [total, setTotal] = useState(receipt.total === null ? '' : showNumber(receipt.total))
-  const [instead, setInstead] = useState<string | null>(null)
+  const [instead, setInstead] = useState(trip)
   const [sheet, setSheet] = useState<Line | 'new' | null>(null)
   const [saving, setSaving] = useState(false)
   const busy = useRef(false)
@@ -46,7 +46,7 @@ export function Review({ receipt, photos, onSaved, onAgain }: { receipt: Receipt
 
   return (
     <>
-      <div className="mt-4 grid grid-cols-[1fr_164px] gap-3">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_164px] gap-3">
         <Field label="Магазин" maxLength={40} value={store} onChange={(e) => setStore(e.target.value)} />
         <Field label="Дата" type="date" max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
       </div>

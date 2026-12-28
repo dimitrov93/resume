@@ -8,7 +8,7 @@ export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl
 export const CHAIN_IDS = keysOf(CHAINS)
 export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
-export const STORES = [{ value: null as Chain | null, label: 'Всякъде' }, ...CHAIN_IDS.map((value) => ({ value: value as Chain | null, label: CHAINS[value] }))]
+export const STORES = [{ value: null as Chain | null, label: 'Всички магазини' }, ...CHAIN_IDS.map((value) => ({ value: value as Chain | null, label: CHAINS[value] }))]
 export type Product = { key: string; title: string; chains: Chain[]; price: number | null; category: number; seen_on?: string } & Partial<Offer>
 /** `offer` is a promotion for everybody, `card_price` needs Kaufland Card or Lidl Plus. */
 type Offer = { offer: number | null; offer_chain: Chain | null; offer_until: string | null; card_price: number | null; card_chain: Chain | null }

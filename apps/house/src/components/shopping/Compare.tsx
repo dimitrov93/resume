@@ -1,31 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { CHAINS, CHAIN_IDS, keyOfItem, type Chain } from '@/lib/catalog'
-import { compareStores, type Offered } from '@/lib/compare'
-import { pricesByStore } from '@/lib/storePrice'
+import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
 import type { ShoppingItem } from '@/lib/types'
 import { showAmount, showMoney } from '@/lib/units'
+import { useComparison } from '@/lib/useComparison'
 import { Loading, Sheet } from '@/components/ui'
 
 /** What the list costs in every store. */
 export function Compare({ items, store, onPick, onClose }: { items: ShoppingItem[]; store: Chain | null; onPick: (store: Chain) => void; onClose: () => void }) {
-  const [offered, setOffered] = useState<Offered[] | null>(null)
-  // The list as it was when the page was opened; the sheet covers it.
-  const [asked] = useState(items)
-  useEffect(() => {
-    let gone = false
-    void Promise.all(asked.map(async (i) => ({ name: i.name, amount: i.amount, unit: i.unit, prices: await pricesByStore(keyOfItem(i), i.name, i.unit) }))).then((all) => { if (!gone) setOffered(all) })
-    return () => {
-      gone = true
-    }
-  }, [asked])
-  const result = offered && compareStores(offered)
-  const cheapest = result && result.shared > 0 && result.stores[1].total !== null && result.stores[0].total! < result.stores[1].total ? result.stores[0].chain : null
+  const { asked, offered, result, cheapest } = useComparison(items)
   const same = result?.shared === asked.length ? 'Сборът е за всички продукти в списъка.' : result?.shared === 1 ? 'Сборът е само за продукта, който има цена във всичките.' : `Сборът е само за ${result?.shared} продукта, които имат цена във всичките.`
   return (
     <Sheet title="Къде е по-евтино" onClose={onClose}>
-      {!result ? (
+      {!result || !offered ? (
         <Loading className="h-56 rounded-[18px] bg-ground" />
       ) : (
         <>

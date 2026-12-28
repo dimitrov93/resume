@@ -1,7 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
 import { Reading } from '@/components/receipts/Reading'
 import { ReceiptCat } from '@/components/receipts/ReceiptCat'
@@ -14,9 +14,10 @@ import { useStore } from '@/lib/store'
 
 type Step = { at: 'start'; problem?: string } | { at: 'reading'; photo: string } | { at: 'review'; receipt: Receipt }
 
-export default function ReceiptPage() {
+function ReceiptSteps() {
   const { say } = useStore()
   const router = useRouter()
+  const trip = useSearchParams().get('trip')
   const [step, setStep] = useState<Step>({ at: 'start' })
   const [photos, setPhotos] = useState<File[]>([])
   const url = useRef('')
@@ -57,6 +58,7 @@ export default function ReceiptPage() {
         <Review
           receipt={step.receipt}
           photos={photos}
+          trip={trip}
           onAgain={() => setStep({ at: 'start' })}
           onSaved={() => {
             say('Бележката е в „История“.')
@@ -65,5 +67,13 @@ export default function ReceiptPage() {
         />
       )}
     </main>
+  )
+}
+
+export default function ReceiptPage() {
+  return (
+    <Suspense>
+      <ReceiptSteps />
+    </Suspense>
   )
 }
