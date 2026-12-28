@@ -58,10 +58,17 @@ export function tripDay(at: string, today = todayIso()) {
   if (day === today) return 'Днес'
   return day === addDays(today, -1) ? 'Вчера' : `${cap(WEEKDAYS[parse(day).getDay()])}, ${shortDate(day, today)}`
 }
-export const clock = (at: string) => new Date(at).toLocaleTimeString('bg-BG', { hour: 'numeric', minute: '2-digit' })
-export function monthName(at: string) {
+/** The number and the short weekday of a finished shopping: 27 and "нед". */
+export function dayAndWeekday(at: string) {
   const d = new Date(at)
-  return `${cap(d.toLocaleDateString('bg-BG', { month: 'long' }))} ${d.getFullYear()}`
+  return { day: d.getDate(), weekday: WEEKDAYS[d.getDay()].slice(0, 3) }
+}
+export const clock = (at: string) => new Date(at).toLocaleTimeString('bg-BG', { hour: 'numeric', minute: '2-digit' })
+/** "Декември", with the year when it is not this one. */
+export function monthName(at: string, today = todayIso()) {
+  const d = new Date(at)
+  const year = d.getFullYear() === parse(today).getFullYear() ? '' : ` ${d.getFullYear()}`
+  return cap(d.toLocaleDateString('bg-BG', { month: 'long' })) + year
 }
 
 export function inDays(iso: string, today = todayIso()) {

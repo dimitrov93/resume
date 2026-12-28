@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ReceiptPhotos } from '@/components/receipts/ReceiptPhotos'
-import { StoreName } from '@/components/shopping/Chosen'
+import { StoreName } from '@/components/shopping/ItemList'
 import { Loading, Sheet, confirmDelete } from '@/components/ui'
 import { tripDay } from '@/lib/dates'
 import { useStore } from '@/lib/store'

@@ -140,16 +140,6 @@ export function Bar({ value, late = false }: { value: number; late?: boolean }) 
   )
 }
 
-/** A row of choices that scrolls sideways past the edges of the page. */
-export const PillRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div role="group" aria-label={label} className="-mx-[18px] mt-3 flex gap-2 overflow-x-auto px-[18px] pb-1 [scrollbar-width:none]">{children}</div>
-)
-export const Pill = ({ on, onPick, children }: { on: boolean; onPick: () => void; children: React.ReactNode }) => (
-  <button aria-pressed={on} onClick={(e) => { onPick(); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }} className="press flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-white px-4 text-[16px] font-extrabold whitespace-nowrap aria-pressed:bg-pine aria-pressed:text-white">
-    {children}
-  </button>
-)
-
 /** An icon on a coloured square; `tint` has the colours. */
 export const Tile = ({ icon, tint, size = 24, weight, className = '' }: { icon: IconName; tint: string; size?: number; weight?: number; className?: string }) => (
   <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tint} ${className}`}><Icon name={icon} size={size} weight={weight} /></span>

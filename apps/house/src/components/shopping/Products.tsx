@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { Stepper } from '@/components/shopping/Stepper'
 import { ProductSheet } from '@/components/shopping/UnitPrice'
-import { Loading, Pill, PillRow, Segmented } from '@/components/ui'
-import { CHAINS, GROUPS, OFFERS, STORES, aisleOf, basicProduct, basicsOf, onlyIn, rank, searchWords, unitOf, type Chain, type Product } from '@/lib/catalog'
+import { Loading } from '@/components/ui'
+import { CHAINS, GROUPS, aisleOf, basicProduct, basicsOf, onlyIn, rank, searchWords, unitOf, type Product } from '@/lib/catalog'
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { shelfPrice } from '@/lib/shelfPrice'
@@ -19,11 +19,9 @@ import { useProductSettings } from '@/lib/useProductSettings'
 
 /** How many products are drawn at first and with every "Покажи още". */
 const PAGE = 60
-/** `onStore`: the page that has the products chooses the store itself, so here it is only repeated while searching. */
-export function Products({ target, q, onStore }: { target: Target; q: string; onStore?: (store: Chain | null) => void }) {
-  const [groupId, setGroupId] = useState(GROUPS[0].id)
-  const [picked, setPicked] = useState<Chain | null>(null)
-  const chain = 'store' in target ? target.store : picked
+/** The products of one group, or of all while searching. A list for one store shows only what that store has. */
+export function Products({ target, groupId, q }: { target: Target; groupId: string; q: string }) {
+  const chain = 'store' in target ? target.store : null
   const [more, setMore] = useState({ for: '', pages: 1 })
   const { rowOf, setAmount, setUnit } = useCounts(target)
   const { settle } = useProductSettings()
@@ -75,7 +73,7 @@ export function Products({ target, q, onStore }: { target: Target; q: string; on
   )
   const priced = (
     <section>
-      <h2 className="mx-1 mt-5 mb-2">От магазините{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
+      <h2 className="mx-1 mt-5 mb-2">{chain ? `От ${CHAINS[chain]}` : 'От магазините'}{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
       {!result ? (
         <Loading className="h-40 rounded-[24px] bg-white/70" />
       ) : result.items.length ? (
@@ -91,25 +89,12 @@ export function Products({ target, q, onStore }: { target: Target; q: string; on
 
   return (
     <>
-      {(!onStore || search) && <div className="mt-3"><Segmented label="Магазин" options={STORES} value={chain} onPick={onStore ?? setPicked} /></div>}
-      {!search && (
-        <PillRow label="Група">
-          {[{ id: OFFERS, name: 'Промоции' }, ...GROUPS].map((g) => <Pill key={g.id} on={g.id === groupId} onPick={() => setGroupId(g.id)}>{g.name}</Pill>)}
-        </PillRow>
-      )}
       {/* With a store picked, its own products go first. */}
       {!chain || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
-      <p className="mx-1 mt-5 pb-16 text-[14px] leading-5 text-soft">
+      <p className="mx-1 mt-5 text-[14px] leading-5 text-soft">
         Продукти и цени: Комисия за защита на потребителите, „Колко струва“, и офертите на kaufland.bg и lidl.bg{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
       </p>
       {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
     </>
   )
 }
-
-/** The yellow button above the tabs. */
-export const ToList = ({ count, total, label = 'Към списъка', onClick }: { count: number; label?: string; total: string; onClick: () => void }) => (
-  <div className="at-bottom pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-[520px] px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 90px)' }}>
-    <button onClick={onClick} className="press pointer-events-auto flex h-14 w-full items-center justify-center rounded-[20px] bg-sun text-[17px] font-black shadow-[0_6px_16px_rgb(18_48_43/0.24)]">{label} ({count}){total && ` – ${total}`}</button>
-  </div>
-)

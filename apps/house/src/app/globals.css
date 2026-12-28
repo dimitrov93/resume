@@ -102,6 +102,32 @@
     /* Fades only: moving the page would carry the fixed buttons in it along, and they would jump. */
     animation: enter 0.24s ease-out;
   }
+  /* What to do next, always at the same place: above the main menu, or at the very bottom where that is hidden. */
+  .foot {
+    @apply fixed inset-x-0 z-[21] mx-auto max-w-[520px] bg-ground px-[18px] pt-2.5 pb-3;
+    bottom: calc(env(safe-area-inset-bottom) + 77px);
+  }
+  .page:has(> .foot) {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 250px);
+  }
+  /* Pages for one job, without the main menu. */
+  .focused > .foot {
+    bottom: 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
+  }
+  body:has(.focused) .main-nav {
+    display: none;
+  }
+  .toast {
+    bottom: calc(env(safe-area-inset-bottom) + 96px);
+  }
+  body:has(.page:not(.focused) > .foot) .toast {
+    bottom: calc(env(safe-area-inset-bottom) + 220px);
+    padding-right: 18px !important;
+  }
+  .menu {
+    animation: menu 0.2s var(--ease-spring);
+  }
   .pop {
     animation: pop 0.32s var(--ease-spring);
   }
@@ -127,6 +153,12 @@
 @keyframes pop {
   from {
     scale: 0.2;
+  }
+}
+@keyframes menu {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
   }
 }
 @keyframes rise {

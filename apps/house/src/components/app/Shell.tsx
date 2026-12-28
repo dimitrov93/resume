@@ -20,7 +20,7 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 function Toast() {
   const { toast } = useStore()
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 z-30 mx-auto max-w-[520px] pr-[92px] pl-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)' }}>
+    <div role="status" className="toast pointer-events-none fixed inset-x-0 z-30 mx-auto max-w-[520px] pr-[92px] pl-[18px]">
       {toast && (
         <div key={toast.id} className="pop pointer-events-auto flex min-h-14 items-center justify-between gap-2 rounded-[20px] bg-ink py-1.5 pr-1.5 pl-[18px] text-[16px] leading-5 text-white">
           <span>{toast.text}</span>
@@ -74,7 +74,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {children}
       <Toast />
       <Keyboard />
-      <nav aria-label="Основно меню" className="at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav aria-label="Основно меню" className="main-nav at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto grid h-[76px] max-w-[520px] grid-cols-5 px-2 pt-2">
           {TABS.map((t) => {
             const on = t.href === '/' ? path === '/' : path.startsWith(t.href)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { OWN, fromAbout, fromStore, isAbout, sourceLine, sourceOf, sourceSummary } from './source.ts'
+import { OWN, fromAbout, fromStore, isAbout, sourceLine, sourceOf } from './source.ts'
 import { typicalPrice } from './typical.ts'
 import { aboutTotal, fairTotal, usualProduct } from './units.ts'
 
@@ -13,10 +13,6 @@ test('a price says where it is from', () => {
   assert.equal(sourceOf(OWN), 'твоя цена')
   assert.equal(sourceOf(null), '')
   assert.equal(sourceLine('Kaufland: Банани на кг'), 'Цената е от Kaufland, „Банани на кг“.')
-})
-
-test('a list counts its sources', () => {
-  assert.equal(sourceSummary([item(1, 'Lidl: Мляко'), item(1, 'Kaufland: Хляб'), item(1, 'Kaufland: Сол'), item(2, fromAbout('eBag')), item(3, OWN), item(null)]), '2 цени от Kaufland, 1 от Lidl, 1 ориентировъчна, 1 твоя, 1 без цена')
 })
 
 test('a sum with missing prices does not pass for the whole sum', () => {
