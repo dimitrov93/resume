@@ -6,16 +6,23 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { StoreProvider, useStore } from '@/lib/store'
 import { hasSavedSession, supabase } from '@/lib/supabase'
+import { Avatar } from '@/components/Avatar'
 import { Icon, type IconName } from '@/components/Icon'
 import { Keyboard } from '@/components/app/Keyboard'
 
-const TABS: { href: string; label: string; icon: IconName }[] = [
+const TABS: { href: string; label: string; /** Without one it is my picture. */ icon?: IconName }[] = [
   { href: '/', label: 'Начало', icon: 'home' },
   { href: '/zadachi', label: 'Задачи', icon: 'tasks' },
   { href: '/pazar', label: 'Пазар', icon: 'basket' },
-  { href: '/koli', label: 'Коли', icon: 'car' },
   { href: '/dom', label: 'Дом', icon: 'shelf' },
+  { href: '/profil', label: 'Профил' },
 ]
+
+function MyPicture() {
+  const { data, me } = useStore()
+  const member = data.members.find((m) => m.user_id === me)
+  return member && <span aria-hidden><Avatar member={member} size={26} /></span>
+}
 
 function Toast() {
   const { toast } = useStore()
@@ -80,7 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
             return (
               <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
-                <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}><Icon name={t.icon} /></span>
+                <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}>{t.icon ? <Icon name={t.icon} /> : <MyPicture />}</span>
                 {t.label}
               </Link>
             )

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CarPicture } from '@/components/cars/CarPicture'
 import { CarSheet, KmSheet, LogSheet } from '@/components/cars/CarSheets'
 import { Icon } from '@/components/Icon'
-import { Bar, DueBadge, Segmented, TwoLines } from '@/components/ui'
+import { BackLink, Bar, DueBadge, Segmented, TwoLines } from '@/components/ui'
 import { OIL_SOON, carDates, km } from '@/lib/cars'
 import { shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
@@ -20,7 +20,10 @@ export default function CarsPage() {
   if (!car)
     return (
       <main className="page">
-        <h1>Коли</h1>
+        <div className="flex items-center gap-3">
+          <BackLink href="/dom" label="Към дома" />
+          <h1>Гараж</h1>
+        </div>
         <p className="my-4 text-soft">Още няма записана кола.</p>
         <button className="main-btn" onClick={() => setSheet('new')}>Добави кола</button>
         {sheet === 'new' && <CarSheet onClose={close} />}
@@ -38,14 +41,15 @@ export default function CarsPage() {
           <path d="M0 206c70-36 130-26 200-12s130-6 190-26v120H0z" fill="#2f8270" />
           <path d="M0 246h390v42H0z" fill="#12302b" />
         </svg>
-        <div className="absolute left-[22px] right-4 flex items-start justify-between" style={{ top: 'calc(env(safe-area-inset-top) + 22px)' }}>
-          <div className="min-w-0">
+        <div className="absolute left-[18px] right-[18px] flex items-start gap-3 text-ink" style={{ top: 'calc(env(safe-area-inset-top) + 22px)' }}>
+          <BackLink href="/dom" label="Към дома" />
+          <div className="min-w-0 flex-1 text-white">
             <h1 className="truncate">{car.name}</h1>
             <button onClick={() => setSheet('km')} className="h-11 font-extrabold underline decoration-2 underline-offset-4">{car.km === null ? 'Добави километри' : `${km(car.km)} км`}</button>
           </div>
           <button aria-label="Промени данните за колата" onClick={() => setSheet('edit')} className="press grid size-12 shrink-0 place-items-center rounded-[18px] bg-white text-pine"><Icon name="pencil" /></button>
         </div>
-        <CarPicture key={car.id} paint={car.paint} />
+        <CarPicture key={car.id} paint={car.paint} className="top-[148px] left-1/2 w-[306px] -translate-x-1/2" />
       </div>
 
       <div className="relative -mt-6 rounded-t-[28px] bg-white px-[18px] pt-4">
