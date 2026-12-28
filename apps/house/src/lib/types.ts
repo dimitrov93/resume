@@ -91,7 +91,7 @@ export type Tables = {
 }
 export type TableName = keyof Tables
 
-export const LISTS: Record<ListId, string> = { house: 'Къща', home: 'Домакинство', cars: 'Коли' }
+export const LISTS: Record<ListId, string> = { house: 'Къща', home: 'Домакинство', cars: 'Гараж' }
 export const MEALS: Record<Meal, string> = { breakfast: 'Закуска', lunch: 'Обяд', snack: 'Следобедна', dinner: 'Вечеря' }
 export const REPEATS: Record<Repeat, string> = {
   week: 'Седмица',
