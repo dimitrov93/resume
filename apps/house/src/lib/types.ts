@@ -36,7 +36,7 @@ export type Item = {
   product_key: string | null
   chains: string[]
 }
-export type ShoppingItem = Item & { /** Where the whole list will be bought; null = anywhere. */ store?: Chain | null; in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null }
+export type ShoppingItem = Item & { /** Where the whole list will be bought; null = anywhere. */ store?: Chain | null; in_cart: boolean; bought_at: string | null; list_id: string | null; trip_id: string | null; /** For the whole row, from a receipt. */ paid?: number | null }
 export type RecipeItem = Item & { recipe_id: string }
 export type Recipe = { id: string; name: string; servings: number; notes: string; meal: Meal | null }
 /** A recipe is saved from the first moment, so products can be added at once; the name can come later. */
@@ -44,7 +44,7 @@ export const UNNAMED = 'Нова рецепта'
 export const portions = (n: number) => many(n, 'порция', 'порции')
 export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 /** One finished shopping. */
-export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null }
+export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null; /** Paths of the photos of the receipt, when it came from one. */ receipt: string[] }
 export type ShoppingList = { id: string; name: string }
 type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
 export type Car = {

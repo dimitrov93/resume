@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ReceiptLink } from '@/components/receipts/ReceiptLink'
 import { AddToList } from '@/components/shopping/AddToList'
 import { PazarTabs } from '@/components/shopping/PazarTabs'
 import { TripSheet } from '@/components/shopping/TripSheet'
@@ -21,7 +22,8 @@ export default function HistoryPage() {
     <main className="page">
       <PazarTabs at="/pazar/istoriya" />
       <h1 className="mx-1 mt-3">История</h1>
-      {!months.length && <p className="mx-1 mt-3 text-soft">Тук ще са приключените пазарувания: какво сте купили, кога и за колко.</p>}
+      <ReceiptLink />
+      {!months.length && <p className="mx-1 mt-4 text-soft">Тук ще са приключените пазарувания: какво сте купили, кога и за колко.</p>}
       {months.map((month) => {
         const trips = data.shopping_trips.filter((t) => monthName(t.finished_at) === month)
         const total = trips.reduce((sum, t) => sum + (t.total ?? 0), 0)
@@ -35,7 +37,7 @@ export default function HistoryPage() {
               {trips.map((t) => (
                 <li key={t.id}>
                   <button onClick={() => setOpen(t)} className="press flex min-h-[64px] w-full items-center gap-3 py-2 text-left">
-                    <Tile icon="check" size={22} weight={3} tint="bg-leaf-tint text-leaf-ink" />
+                    {t.receipt.length ? <Tile icon="receipt" tint="bg-honey-tint text-honey-ink" /> : <Tile icon="check" size={22} weight={3} tint="bg-leaf-tint text-leaf-ink" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-extrabold">{t.name}</span>
                       <span className="note block">{tripDay(t.finished_at)}, {products(t.items)}</span>
@@ -48,7 +50,7 @@ export default function HistoryPage() {
           </section>
         )
       })}
-      {months.length > 0 && <p className="mx-1 mt-4 text-[14px] leading-5 text-soft">Сумите са приблизителни, по цените в списъка.</p>}
+      {months.length > 0 && <p className="mx-1 mt-4 text-[14px] leading-5 text-soft">Сумите от касови бележки са точни. Другите са приблизителни, по цените в списъка.</p>}
       {open && <TripSheet trip={open} onClose={() => setOpen(null)} onAgain={(items) => { setAgain({ name: open.name, items }); setOpen(null) }} />}
       {again && <AddToList name={again.name} items={again.items} onClose={() => setAgain(null)} />}
     </main>

@@ -31,8 +31,13 @@ export function readNumber(text: string) {
   return text.trim() && Number.isFinite(n) && n > 0 && n < 100000 ? roundAmount(n) : null
 }
 
+/** Like readNumber, to the cent; something can be free. */
+export const readMoney = (text: string) => (/^\s*0+([.,]0*)?\s*$/.test(text) ? 0 : ((n) => n && roundMoney(n))(readNumber(text)))
+
 type Priced = { amount: number; unit: Unit; price: number | null }
 export const costOf = (i: Priced) => (i.price === null ? null : i.price * i.amount * UNITS[i.unit].factor)
+/** What the receipt says, or else the same by the price. */
+export const paidOr = (i: Priced & { paid?: number | null }) => i.paid ?? costOf(i)
 export const totalOf = (items: Priced[]) => items.reduce((sum, i) => sum + (costOf(i) ?? 0), 0)
 /** The sum, or 0 when half or more of the products have no price and it would mislead. */
 export const fairTotal = (items: Priced[]) => (items.filter((i) => i.price !== null).length * 2 > items.length ? totalOf(items) : 0)

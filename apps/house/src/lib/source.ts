@@ -6,6 +6,7 @@ import type { Item } from './types'
 export const OWN = 'Твоя цена'
 const ABOUT = 'Ориентировъчна'
 export const fromStore = (chain: Chain, title: string) => `${CHAINS[chain]}: ${title}`.slice(0, 200)
+export const fromReceipt = (shop: string) => (shop ? `касова бележка: ${shop}` : 'касова бележка')
 export const fromAbout = (shop: string) => `${ABOUT}: ${shop}`
 
 const labelOf = (from: string | null | undefined) => (from ?? '').split(':')[0]
