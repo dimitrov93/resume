@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon'
 import { Stepper } from '@/components/shopping/Stepper'
 import { ProductSheet } from '@/components/shopping/UnitPrice'
 import { Loading } from '@/components/ui'
-import { CHAINS, GROUPS, aisleOf, basicProduct, basicsOf, onlyIn, rank, searchWords, unitOf, type Product } from '@/lib/catalog'
+import { CHAINS, GROUPS, PHARMACY, aisleOf, basicProduct, basicsOf, onlyIn, rank, searchWords, unitOf, type Product } from '@/lib/catalog'
 import { shortDate } from '@/lib/dates'
 import { guessAisle } from '@/lib/guess'
 import { shelfPrice } from '@/lib/shelfPrice'
@@ -39,7 +39,7 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
   const date = result?.items.map((p) => p.seen_on ?? '').sort().at(-1)
 
   const row = (p: Product, isOwn = false) => {
-    const only = onlyIn(p.chains)
+    const only = !search && groupId === PHARMACY ? '' : onlyIn(p.chains)
     const found = shelfPrice(p, chain, isOwn || !result ? null : result.items)
     const storePrice = found?.price ?? null
     const { unit, price, isOwn: isSet } = settle(p.key, unitOf(p), storePrice)
@@ -52,7 +52,7 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
         <button aria-label={`Мярка и цена: ${p.title}`} onClick={() => setEditing({ product: p, unit: unitOf(p), found })} className="press min-h-11 min-w-0 flex-1 text-left">
           <span className="block font-extrabold break-words">{p.title}{only && <span className="text-coral-ink"> – {only}</span>}</span>
           <span className="note flex items-center gap-1.5"><span className="min-w-0">
-              {promo ? <><b className="text-leaf-ink">{showPrice(price!, unit)}</b> <s aria-label={`преди ${showMoney(p.price!)}`}>{showMoney(p.price!)}</s>{p.chains.length > 1 && ` в ${CHAINS[p.offer_chain!]}`}{p.offer_until && ` до ${shortDate(p.offer_until)}`}</> : price !== null && !(card && price === p.card_price) ? `${isAbout(from) ? 'около ' : ''}${showPrice(price, unit)}${p.category === 0 || from === OWN || (!only && !chain) ? ` ${sourceOf(from)}` : ''}` : isOwn ? 'Както го написа' : !card && (chain ? `без цена в ${CHAINS[chain]}` : 'без цена')}
+              {promo ? <><b className="text-leaf-ink">{showPrice(price!, unit)}</b> <s aria-label={`преди ${showMoney(p.price!)}`}>{showMoney(p.price!)}</s>{p.chains.length > 1 && ` в ${CHAINS[p.offer_chain!]}`}{p.offer_until && ` до ${shortDate(p.offer_until)}`}</> : price !== null && !(card && price === p.card_price) ? `${isAbout(from) || (p.chains[0] === PHARMACY && from !== OWN) ? 'около ' : ''}${showPrice(price, unit)}${p.category === 0 || from === OWN || (!only && !chain && groupId !== PHARMACY) ? ` ${sourceOf(from)}` : ''}` : isOwn ? 'Както го написа' : !card && (chain ? `без цена в ${CHAINS[chain]}` : 'без цена')}
               {card && <span className="font-bold text-honey-ink">{(promo || (price !== null && price !== p.card_price)) && ', '}{card}</span>}
             </span><Icon name="pencil" size={15} weight={2.6} className="shrink-0" /></span>
         </button>
@@ -73,7 +73,7 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
   )
   const priced = (
     <section>
-      <h2 className="mx-1 mt-5 mb-2">{chain ? `От ${CHAINS[chain]}` : 'От магазините'}{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
+      <h2 className="mx-1 mt-5 mb-2">{chain ? `От ${CHAINS[chain]}` : !search && groupId === PHARMACY ? 'От аптеките' : 'От магазините'}{result && result.items.length > 0 && <span className="text-soft"> {result.items.length}{result.items.length === MAX_ROWS && '+'}</span>}</h2>
       {!result ? (
         <Loading className="h-40 rounded-[24px] bg-white/70" />
       ) : result.items.length ? (
@@ -92,7 +92,7 @@ export function Products({ target, groupId, q }: { target: Target; groupId: stri
       {/* With a store picked, its own products go first. */}
       {!chain || search ? <>{plain}{priced}</> : <>{priced}{plain}</>}
       <p className="mx-1 mt-5 text-[14px] leading-5 text-soft">
-        Продукти и цени: Комисия за защита на потребителите, „Колко струва“, и офертите на kaufland.bg и lidl.bg{date && `, към ${shortDate(date)}`}. Цената може да е различна в твоя магазин.
+        Продукти и цени: Комисия за защита на потребителите, „Колко струва“, и офертите на kaufland.bg и lidl.bg{date && `, към ${shortDate(date)}`}. {!search && groupId === PHARMACY ? 'Цената е средната от няколко вериги аптеки, в твоята може да е друга.' : 'Цената може да е различна в твоя магазин.'}
       </p>
       {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
     </>

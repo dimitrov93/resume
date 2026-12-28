@@ -1,4 +1,4 @@
-import { GROUPS, OFFERS } from '@/lib/catalog'
+import { GROUPS, OFFERS, PHARMACY } from '@/lib/catalog'
 
 const LEAF = 'text-leaf-ink'
 const SKY = 'text-sky-ink'
@@ -19,6 +19,7 @@ const LOOKS: Record<string, [string, string]> = {
   home: [SKY, 'M9 4h7l2 3h-6v3H9zM9 10h4l2 4v7H7v-7zM19 4h1M20 7h1'],
   hygiene: [SKY, 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15a3 3 0 0 0 3 3'],
   baby: [CORAL, 'M9 9h6l2 4v8H7v-8zM8 9h8M10 9c0-2 .5-3 .5-5h3c0 2 .5 3 .5 5M7 16h4'],
+  [PHARMACY]: [LEAF, 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'],
   other: [LEAF, 'M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM5 11h.1M9.5 6.5h.1M14.5 6.5h.1M19 11h.1'],
 }
 
