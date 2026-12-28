@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { DraftRows } from '@/components/ai/DraftRows'
 import { Icon } from '@/components/Icon'
 import { Browse } from '@/components/shopping/Browse'
 import { EmptyBasket } from '@/components/shopping/EmptyBasket'
@@ -86,6 +87,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
         <Browse key={chain} target={{ list: listId, store: chain }} />
       ) : (
         <>
+          <DraftRows className="mt-1 mb-4" />
           <div className="-mt-2 text-center">
             <EmptyBasket />
             <h2 aria-live="polite" className="mt-2 text-[24px]! leading-[30px]!">{items.length ? `${products(items.length)} за купуване` : 'Нищо за купуване'}</h2>
