@@ -2,7 +2,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { PROMPT, SCHEMA } from './prompt.ts'
 
-const MODEL = 'gemini-3.8-flash'
+/** The small model reads receipts well in about 5 seconds; the bigger one is slower and is for when Google has no room on it. */
+const MODELS = [{ name: 'gemini-3.5-flash-lite', wait: 40_000 }, { name: 'gemini-3.6-flash', wait: 80_000 }]
 const MAX_PHOTOS = 4
 /** Gemini takes at most 20 MB for the whole request in base64; the app sends photos well under this. */
 const MAX_BYTES = 3_500_000
@@ -33,31 +34,42 @@ function base64(bytes: Uint8Array) {
 
 type Part = { text?: string; thought?: boolean }
 
-/** Asks once more when Google is overloaded. */
+/** Tries the next model when one is overloaded or does not answer in time. */
 async function ask(key: string, parts: object[]) {
-  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        thinkingConfig: { thinkingLevel: 'low' },
-        responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } },
-      },
-    }),
-    signal: AbortSignal.timeout(60_000),
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      thinkingConfig: { thinkingLevel: 'medium' },
+      responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } },
+    },
   })
-  const first = await send()
-  if (first.status < 500) return first
-  await first.body?.cancel()
-  await new Promise((done) => setTimeout(done, 1500))
-  return send()
+  let last: Response | null = null
+  for (const { name, wait } of MODELS) {
+    try {
+      last = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(wait),
+      })
+      if (last.status < 500 && last.status !== 429) return last
+      console.error(name, last.status)
+    } catch (e) {
+      console.error(name, (e as Error).message)
+    }
+  }
+  return last ?? new Response('No answer in time', { status: 503 })
+}
+
+async function geminiKey(): Promise<string | null> {
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+  return (await db.rpc('gemini_key')).data
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS })
   if (!(await isMember(req))) return fail('forbidden', 403)
-  const apiKey = Deno.env.get('GEMINI_API_KEY')
+  const apiKey = await geminiKey()
   if (!apiKey) return fail('off', 503)
 
   const form = await req.formData().catch(() => null)

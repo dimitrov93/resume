@@ -24,8 +24,10 @@ const NOON = '12:00'
 
 /** Makes a reading safe to show and save: euro only, a real date, no empty rows. */
 export function toReceipt(r: Reading, today = todayIso()): Receipt {
-  const money = (n: number | null) => (n === null || !Number.isFinite(n) || n < 0 ? null : roundMoney(r.currency === 'BGN' ? n / LEVA_IN_EURO : n))
   const dated = r.date !== null && isDate(r.date) && daysUntil(r.date, today) <= 0
+  // From 2026 on only the total is printed in leva too, so the rows are in euro whatever the answer says.
+  const leva = r.currency === 'BGN' && (dated ? r.date! : today) < '2026'
+  const money = (n: number | null) => (n === null || !Number.isFinite(n) || n < 0 ? null : roundMoney(leva ? n / LEVA_IN_EURO : n))
   return {
     store: (r.store ?? '').trim().slice(0, 40),
     date: dated ? r.date! : today,
@@ -42,7 +44,7 @@ export function toReceipt(r: Reading, today = todayIso()): Receipt {
         cost: money(i.cost),
         aisle: i.aisle,
       })),
-    total: money(r.total),
+    total: money(r.currency === 'BGN' && !leva && r.total !== null ? r.total / LEVA_IN_EURO : r.total),
   }
 }
 

@@ -19,7 +19,7 @@ export function Reading({ photo }: { photo: string }) {
         <div aria-hidden className="till-beam absolute inset-0" />
       </div>
       <p role="status" key={step} className="pop mt-5 text-[20px] font-black">{STEPS[step]}</p>
-      <p className="note mt-1">Обикновено отнема под минута. Не затваряй екрана.</p>
+      <p className="note mt-1">Обикновено отнема няколко секунди. Не затваряй екрана.</p>
     </div>
   )
 }

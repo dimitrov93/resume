@@ -36,7 +36,7 @@ Copy what is printed. When something can't be read, use null instead of a guess,
 
 - store: the short name people use for the shop, such as "Lidl", "Kaufland", "Billa", "dm", not the company or the address.
 - date and time: of the purchase. Bulgarian receipts print day, month, year.
-- currency: Bulgaria used the lev (BGN) until the end of 2025 and the euro (EUR) since then. Many receipts print both. Use EUR for every number when the rows are in euro; use BGN only when the rows are in leva.
+- currency: Bulgaria used the lev (BGN) until the end of 2025 and the euro (EUR) since then. Many receipts print both. From 2026 on the rows are in euro, so use EUR for every number and skip the total in leva. Use BGN only when the rows themselves are in leva.
 - items: every product in the order of the receipt.
   - name: in Bulgarian, readable, starting with a capital letter. Write out abbreviations when you are sure of them ("КИС.МЛЯКО 3.6% 400Г" is "Кисело мляко 3,6% 400 г"). Loose fruit, vegetables and meat are just the plain name, such as "Домати". Leave out codes and the VAT letter.
   - amount and unit: "2 x 1,29" is 2 pc; "0,734 кг x 2,49" is 0.734 kg. A package is 1 pc whatever its weight. Without a printed amount it is 1 pc.

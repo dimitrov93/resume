@@ -25,9 +25,12 @@ test('a reading becomes a receipt', () => {
 })
 
 test('leva become euro', () => {
-  const r = toReceipt({ ...reading, currency: 'BGN', total: 19.56, items: [{ ...reading.items[0], cost: 1.96 }] }, today)
+  const r = toReceipt({ ...reading, date: '2025-12-27', currency: 'BGN', total: 19.56, items: [{ ...reading.items[0], cost: 1.96 }] }, today)
   assert.equal(r.total, 10)
   assert.equal(r.lines[0].cost, 1)
+  // Since 2026 only the total can be in leva.
+  const now = toReceipt({ ...reading, currency: 'BGN', total: 11.77 }, today)
+  assert.deepEqual([now.lines[0].cost, now.total], [2, 6.02])
 })
 
 test('a date that is missing, impossible or in the future is not used', () => {
