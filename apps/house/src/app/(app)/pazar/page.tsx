@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { ReceiptLink } from '@/components/receipts/ReceiptLink'
 import { Chosen } from '@/components/shopping/Chosen'
 import { Compare } from '@/components/shopping/Compare'
 import { InStore } from '@/components/shopping/InStore'
@@ -113,6 +114,7 @@ function Shopping() {
             <p className="mx-1 mt-4 text-soft">Списъкът е празен. Избери от продуктите отдолу или напиши нещо в търсачката.</p>
           )}
 
+          <ReceiptLink />
           <PricesLink />
           <h2 className="mx-1 mt-8 text-[24px]!">Продукти от магазините</h2>
         </>

@@ -8,7 +8,8 @@
 - Offers and products missing there come from kaufland.bg and lidl.bg (`offers.ts`, `source: 'web'`). Billa's brochure site forbids robots, so do not read it; its promotions come from the official data.
 - Every morning at 8 the `morning-prices` cron job loads the stores, then `update-prices` puts the new prices on the open lists and recipes, writes `price_updates` and sends the notification.
 - What a product costs is decided in `src/lib/pricing.ts` (`source.ts` says where a price is from, `typical.ts` has the approximate ones). `update-prices` has these rules bundled in, so deploy it again after changing them; the command is in its `rules.ts`.
-- Both functions start from `supabase/functions/_shared/job.ts`: the token check, paging and saving in batches.
+- Receipts (`/pazar/belezhka`): the `read-receipt` function sends the photos to Claude (secret `ANTHROPIC_API_KEY`) and saves nothing; its answer is `Reading` in `src/lib/receipt.ts`. After the person checks it, it becomes a finished shopping with `receipt` photos, and `paid` on every row.
+- Both scheduled functions start from `supabase/functions/_shared/job.ts`: the token check, paging and saving in batches.
 - A unit or price set by hand is kept per household in `product_settings` and wins over the store data (`useProductSettings`).
 - Pages in `src/app` only put things together. Components are in `src/components` by part of the app (`shopping`, `tasks`, `cars`, `house`, `home`, `app`); what more than one part uses is in `ui.tsx`.
 - Before writing a helper look in `src/lib`: `text.ts` (counted words, options from a table of labels), `items.ts` (what is on a list or in a recipe), `units.ts` (amounts, money, rounding), `catalog.ts` (chains, product keys), `cars.ts`.

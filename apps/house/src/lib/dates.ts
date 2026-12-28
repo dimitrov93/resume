@@ -11,6 +11,9 @@ export const todayIso = () => toIso(new Date())
 /** Noon keeps the arithmetic safe across daylight saving changes. */
 const parse = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`)
 
+/** A day that exists: "2026-02-30" is not one. */
+export const isDate = (iso: string) => /^\d{4}-\d\d-\d\d$/.test(iso) && !Number.isNaN(parse(iso).getTime()) && toIso(parse(iso)) === iso
+
 export function addDays(iso: string, days: number) {
   const d = parse(iso)
   d.setDate(d.getDate() + days)

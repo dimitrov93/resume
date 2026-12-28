@@ -17,8 +17,12 @@ const PARTS = [
     text: 'Профилът и всичко записано в приложението се пазят в Supabase, на сървъри в Европейския съюз. Виждат ги само членовете на домакинството. Сайтът работи на Vercel.',
   },
   {
+    title: 'Касовите бележки',
+    text: 'Когато снимаш касова бележка, снимката се изпраща на Anthropic, за да я прочете техният AI Claude. Те я пазят до 30 дни. Прочетеното и снимката остават при другите ти данни.',
+  },
+  {
     title: 'Какво не правим',
-    text: 'Няма реклами и проследяване. Не продаваме и не даваме данните на други и не ги ползваме за нищо извън приложението.',
+    text: 'Няма реклами и проследяване. Не продаваме данните. Освен за четенето на бележки, не ги даваме на други и не ги ползваме за нищо извън приложението.',
   },
 ]
 
@@ -39,7 +43,7 @@ export default function PrivacyPage() {
             За да изтрием профила и данните ти, пиши на <a href="mailto:ts.dimitrov93@gmail.com" className="font-extrabold text-pine underline underline-offset-4">ts.dimitrov93@gmail.com</a>.
           </p>
         </section>
-        <p className="text-[15px] text-soft">Последна промяна: 27 декември 2026</p>
+        <p className="text-[15px] text-soft">Последна промяна: 28 декември 2026</p>
       </div>
       <Link href="/vlez" className="mt-4 flex h-11 items-center justify-center font-extrabold text-pine">Към входа</Link>
     </main>
