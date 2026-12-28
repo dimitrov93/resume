@@ -1,7 +1,7 @@
 'use client'
 
 import { keyOfItem, type Chain } from './catalog'
-import { findItem, itemsOnList } from './items'
+import { findItem, itemsOnList, storeOf } from './items'
 import { useStore } from './store'
 import { storePrice } from './storePrice'
 import type { Item } from './types'
@@ -22,7 +22,7 @@ export function useAddToList() {
     } else listId = list.id
 
     const there = itemsOnList(data, listId)
-    const store = 'name' in list ? list.store : (there[0]?.store ?? null)
+    const store = 'name' in list ? list.store : storeOf(there)
     const fresh: Item[] = []
     const saved = [true]
     for (const item of items) {

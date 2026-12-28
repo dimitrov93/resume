@@ -8,8 +8,8 @@ import type { Aisle, Item } from './types'
 import { EGGS, UNITS, more, type Unit } from './units'
 import { useProductSettings } from './useProductSettings'
 
-/** Where products are added: a shopping list (null = the main one), bought in one store or anywhere, or a recipe. */
-export type Target = { list: string | null; store: Chain | null } | { recipe: string }
+/** Where products are added: a shopping list (null = the main one), or a recipe. `store`: whose products and prices to use, null = of all stores. */
+export type Target = { list: string | null; store: Chain | null } | { recipe: string; store: Chain | null }
 
 /** How much of each product is on a list or in a recipe. */
 export function useCounts(target: Target) {
@@ -30,7 +30,7 @@ export function useCounts(target: Target) {
     const id = crypto.randomUUID()
     const added = add(table, { id, name: product.title, aisle, price: found?.price ?? null, price_from: found?.price_from ?? null, product_key: product.key, chains: product.chains.length === CHAIN_IDS.length ? [] : product.chains, ...own })
     // The page shows only the chosen store; another one may have a price.
-    if (!found) void Promise.all([storePrice(product.key, product.title, unit, inRecipe ? null : target.store), added]).then(([late, ok]) => { if (late && ok) void edit(table, id, late) })
+    if (!found) void Promise.all([storePrice(product.key, product.title, unit, target.store), added]).then(([late, ok]) => { if (late && ok) void edit(table, id, late) })
   }
   const setUnit = (product: Product, unit: Unit) => {
     const row = rowOf(product.key)

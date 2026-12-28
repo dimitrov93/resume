@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import type { Chain } from './catalog'
+import { storeOf } from './items'
 import { useStore } from './store'
 import type { ShoppingItem } from './types'
 import { useReprice } from './useReprice'
@@ -14,7 +15,7 @@ export function useListStore(listId: string | null, items: ShoppingItem[]) {
   const reprice = useReprice()
   const turn = useRef(0)
   const id = listId ?? ''
-  const store = items.length ? (items[0].store ?? null) : (chosen[id] ?? null)
+  const store = items.length ? storeOf(items) : (chosen[id] ?? null)
 
   const pick = async (next: Chain | null) => {
     setChosen((old) => ({ ...old, [id]: next }))

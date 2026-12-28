@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { OWN, sourceLine } from '@/lib/source'
-import { allLists, itemsOnList } from '@/lib/items'
+import { allLists, itemsOnList, storeOf } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { cap, optionsOf } from '@/lib/text'
 import { AISLES, type Aisle, type RecipeItem, type ShoppingItem } from '@/lib/types'
@@ -40,7 +40,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
     }
     const inRecipe = table === 'recipe_items'
     const moved = 'list_id' in item && item.list_id !== list
-    const store = moved ? (itemsOnList(data, list)[0]?.store ?? null) : 'store' in item ? (item.store ?? null) : null
+    const store = moved ? storeOf(itemsOnList(data, list)) : 'store' in item ? (item.store ?? null) : null
     if (!inRecipe && !(await learn(item, unit, cost))) return false
     const saved = await edit(table, item.id, { amount: much, unit, price: cost, price_from: cost === null ? null : unchanged(cost) ? (item.price_from ?? null) : OWN, name: cap(clean), qty: qty.trim(), aisle, ...(inRecipe ? {} : { list_id: list, store }) })
     // The other list may be for another store.

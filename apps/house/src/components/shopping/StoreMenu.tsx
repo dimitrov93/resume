@@ -39,18 +39,29 @@ function Stores({ items, store, onPick, onCompare }: Props & { onCompare: () => 
   )
 }
 
+/** The button of a menu for picking a store. */
+const lookOf = (store: Chain | null, any = STORES[0].label) => {
+  const name = store ? CHAINS[store] : any
+  return {
+    label: `Магазин: ${name}`,
+    className: 'press flex h-12 max-w-full items-center gap-1.5 rounded-2xl bg-white pr-3 pl-4 text-[16px] font-extrabold',
+    button: (open: boolean) => <><span className="truncate">{name}</span><Icon name="down" size={18} weight={3} className={`shrink-0 text-pine transition-transform ${open ? 'rotate-180' : ''}`} /></>,
+  }
+}
+
+/** Whose products to show while adding. */
+export const StorePicker = ({ store, onPick }: Pick<Props, 'store' | 'onPick'>) => (
+  <Menu width="240px" {...lookOf(store, 'Всички')}>
+    {(close) => STORES.map(({ value, label }) => <MenuItem key={label} on={value === store} onClick={() => { close(); onPick(value) }}>{label}</MenuItem>)}
+  </Menu>
+)
+
 /** Where the list will be bought. */
 export function StoreMenu({ items, store, onPick }: Props) {
   const [comparing, setComparing] = useState(false)
   return (
     <>
-      <Menu
-        up
-        label={`Магазин: ${store ? CHAINS[store] : STORES[0].label}`}
-        width="300px"
-        className="press flex h-12 max-w-full items-center gap-1.5 rounded-2xl bg-white pr-3 pl-4 text-[16px] font-extrabold"
-        button={(open) => <><span className="truncate">{store ? CHAINS[store] : STORES[0].label}</span><Icon name="down" size={18} weight={3} className={`shrink-0 text-pine transition-transform ${open ? 'rotate-180' : ''}`} /></>}
-      >
+      <Menu up width="300px" {...lookOf(store)}>
         {(close) => <Stores items={items} store={store} onPick={(next) => { close(); onPick(next) }} onCompare={() => { close(); setComparing(true) }} />}
       </Menu>
       {comparing && <Compare items={items} store={store} onPick={onPick} onClose={() => setComparing(false)} />}
