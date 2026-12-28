@@ -5,8 +5,9 @@ import { unzipSync } from 'npm:fflate@0.8.2'
 import { allRows, serve, upsertAll, type Db } from '../_shared/job.ts'
 import { keyOf, tidy, unbreak } from './names.ts'
 import { readKaufland, readLidl, type Offer } from './offers.ts'
+import { readMedicines } from './pharmacy.ts'
 
-const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i, lidl: /лидл|lidl/i, billa: /билл?а|billa/i, lilly: /lilly|лили дрогерие/i, dm: /дм българия/i }
+const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i, lidl: /лидл|lidl/i, billa: /билл?а|billa/i, lilly: /lilly|лили дрогерие/i, dm: /дм българия/i, pharmacy: /аптек|фарм/i }
 const LAST_CATEGORY = 101
 /** A page of offers with fewer than this has changed its shape. */
 const FEWEST_OFFERS = 50
@@ -80,6 +81,44 @@ async function loadOffers(db: Db, chain: string) {
   return Response.json({ chain, offers: prices.size, newProducts: products.size })
 }
 
+type Row = { name: string; category: number; price: number | null; promo: number | null }
+/** The products in the file of one chain by code; null when its columns are not the known ones. */
+function readFile(text: string) {
+  const lines = text.split('\n')
+  const head = cells(lines[0].replace(/^\ufeff/, '')).map((h) => h.trim().toLowerCase())
+  const col = (word: string) => head.findIndex((h) => h.includes(word))
+  const [iName, iCode, iCat, iPrice, iPromo] = [col('наименование'), col('код'), col('категор'), col('дребно'), col('промоц')]
+  if (Math.min(iName, iCode, iCat, iPrice) < 0) return null
+
+  const rows = new Map<string, Row>()
+  for (let i = 1; i < lines.length; i++) {
+    const r = cells(lines[i])
+    const code = r[iCode]?.trim()
+    const name = r[iName]?.trim()
+    if (!code || !name || rows.has(code)) continue
+    const category = Number(r[iCat]?.trim())
+    // A few rows come with broken quotes and shifted columns.
+    if (!Number.isInteger(category) || category < 1 || category > LAST_CATEGORY) continue
+    rows.set(code, { name, category, price: money(r[iPrice]), promo: iPromo < 0 ? null : money(r[iPromo]) })
+  }
+  return rows
+}
+
+/** What goes in the catalog: the products of a chain, or one list of medicines from all pharmacies. */
+function catalogOf(chain: string, files: Map<string, Row>[]) {
+  if (chain === 'pharmacy') return readMedicines(files.map((rows) => [...rows.values()])).map((m) => {
+    const key = keyOf(m.title, m.category)
+    return { ...m, name: m.title, code: key, key, promo: null }
+  })
+  const rows = [...files[0]]
+  const names = rows.map(([, p]) => p.name)
+  const readable = chain === 'lilly' ? unbreak(names) : names
+  return rows.map(([code, p], i) => {
+    const title = tidy(readable[i], chain)
+    return { ...p, name: p.name.replace(/\s+/g, ' '), code, title, key: keyOf(title, p.category) }
+  })
+}
+
 /** Loads the newest official price file, usually yesterday's. */
 async function loadOfficial(db: Db, chain: string) {
   for (let back = 0; back < 7; back++) {
@@ -93,33 +132,14 @@ async function loadOfficial(db: Db, chain: string) {
     const utf8 = new TextDecoder()
     // Older zip tools leave names without the UTF-8 flag; fflate then returns raw bytes as Latin-1.
     const real = (n: string) => (/[^\u0000-\u00ff]/.test(n) ? n : utf8.decode(Uint8Array.from(n, (c) => c.charCodeAt(0))))
-    const file = Object.values(unzipSync(bytes, { filter: (f) => CHAINS[chain].test(real(f.name)) }))[0]
-    if (!file) continue
+    const found = Object.values(unzipSync(bytes, { filter: (f) => CHAINS[chain].test(real(f.name)) }))
+    if (!found.length) continue
 
-    const lines = utf8.decode(file).split('\n')
-    const head = cells(lines[0].replace(/^\ufeff/, '')).map((h) => h.trim().toLowerCase())
-    const col = (word: string) => head.findIndex((h) => h.includes(word))
-    const [iName, iCode, iCat, iPrice, iPromo] = [col('наименование'), col('код'), col('категор'), col('дребно'), col('промоц')]
-    if (Math.min(iName, iCode, iCat, iPrice) < 0) return Response.json({ error: 'columns', head }, { status: 502 })
-
-    const rows = new Map<string, { name: string; category: number; price: number | null; promo: number | null }>()
-    for (let i = 1; i < lines.length; i++) {
-      const r = cells(lines[i])
-      const code = r[iCode]?.trim()
-      const name = r[iName]?.trim()
-      if (!code || !name || rows.has(code)) continue
-      const category = Number(r[iCat]?.trim())
-      // A few rows come with broken quotes and shifted columns.
-      if (!Number.isInteger(category) || category < 1 || category > LAST_CATEGORY) continue
-      rows.set(code, { name, category, price: money(r[iPrice]), promo: iPromo < 0 ? null : money(r[iPromo]) })
-    }
-    const names = [...rows.values()].map((p) => p.name)
-    const readable = chain === 'lilly' ? unbreak(names) : names
-    await upsertAll(db, 'store_products', [...rows].map(([code, p], i) => {
-      const title = tidy(readable[i], chain)
-      return { ...p, name: p.name.replace(/\s+/g, ' '), chain, code, title, key: keyOf(title, p.category), source: 'kzp', seen_on: day }
-    }))
-    return Response.json({ chain, day, products: rows.size })
+    const files = found.map((file) => readFile(utf8.decode(file))).filter((rows) => rows !== null)
+    if (!files.length) return Response.json({ error: 'columns', chain }, { status: 502 })
+    const products = catalogOf(chain, files)
+    await upsertAll(db, 'store_products', products.map((p) => ({ ...p, chain, source: 'kzp', seen_on: day })))
+    return Response.json({ chain, day, products: products.length })
   }
   return Response.json({ error: 'no data in the last 7 days', chain }, { status: 502 })
 }

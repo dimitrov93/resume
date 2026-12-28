@@ -3,8 +3,8 @@ import type { Aisle } from './types'
 import { keysOf } from './text.ts'
 import { unitOfTitle, type Unit } from './units.ts'
 
-export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm'
-export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm' }
+export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm' | 'pharmacy'
+export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm', pharmacy: 'Аптеки' }
 export const CHAIN_IDS = keysOf(CHAINS)
 export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
@@ -17,11 +17,13 @@ export const PRODUCT_FIELDS = 'key, title, chains, price, category, seen_on, off
 export const priceNow = (p: Pick<Product, 'price' | 'offer' | 'card_price'>) => p.offer ?? p.price ?? p.card_price ?? null
 /** The chip with all promotions; it is not a group of its own. */
 export const OFFERS = 'offers'
-/** The drugstores report prices only for these groups. */
-const DRUGSTORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'] }
+/** Medicines; only the pharmacies have them. Their prices come from a few chains, so they count as one store with the middle price. */
+export const PHARMACY = 'pharmacy'
+/** The drugstores and the pharmacies report prices only for these groups. */
+const DRUGSTORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'], pharmacy: [PHARMACY] }
 export const isDrugstore = (chain: Chain) => chain in DRUGSTORES
 /** The stores worth asking about a group of products; all of them for a search. */
-export const storesFor = (groupId: string | null) => STORES.filter(({ value }) => !value || !groupId || (DRUGSTORES[value]?.includes(groupId) ?? true))
+export const storesFor = (groupId: string | null) => STORES.filter(({ value }) => !value || !groupId || (DRUGSTORES[value]?.includes(groupId) ?? groupId !== PHARMACY))
 /** Sold in all big food stores, so there is no need to say where. */
 export const isEverywhere = (chains: string[]) => CHAIN_IDS.every((c) => isDrugstore(c) || chains.includes(c))
 
@@ -41,6 +43,7 @@ export const GROUPS: Group[] = [
   { id: 'home', name: 'За къщата', aisle: 'home', categories: [79, 85, 209], basics: ['Тоалетна хартия', 'Кухненска хартия', 'Препарат за съдове', 'Таблетки за миялна', 'Прах за пране', 'Омекотител', 'Препарат за под', 'Препарат за баня', 'Белина', 'Гъби за съдове', 'Торби за смет', 'Фолио', 'Хартия за печене', 'Батерии', 'Крушки', 'Прах за бяло пране', 'Гел за пране', 'Препарат за петна', 'Препарат за стъкло', 'Препарат за тоалетна', 'Препарат за варовик', 'Сол за миялна', 'Гланц за миялна', 'Универсални кърпи', 'Гумени ръкавици', 'Салфетки', 'Пликове за фризер', 'Стреч фолио', 'Ароматизатор', 'Свещи', 'Кибрит', 'Чаши за еднократна употреба'] },
   { id: 'hygiene', name: 'Хигиена', aisle: 'home', categories: [80, 81, 82, 83, 84, 210], basics: ['Паста за зъби', 'Четка за зъби', 'Шампоан', 'Душ гел', 'Сапун', 'Мокри кърпи', 'Дезодорант', 'Самобръсначки', 'Памук', 'Дамски превръзки', 'Балсам за коса', 'Течен сапун', 'Вода за уста', 'Конец за зъби', 'Пяна за бръснене', 'Крем за ръце', 'Крем за лице', 'Клечки за уши', 'Тампони', 'Дневни превръзки', 'Мицеларна вода', 'Лепенки', 'Боя за коса'] },
   { id: 'baby', name: 'Бебе', aisle: 'other', categories: [63, 64, 65, 211], basics: ['Памперси', 'Бебешко пюре', 'Бебешка каша', 'Адаптирано мляко', 'Бебешки мокри кърпи', 'Бебешки сок', 'Бебешки бисквити', 'Бебешки шампоан', 'Крем за подсичане'] },
+  { id: PHARMACY, name: 'Аптека', aisle: 'other', categories: [86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101], basics: ['Парацетамол', 'Аналгин', 'Аспирин', 'Нурофен', 'Сироп за кашлица', 'Спрей за нос', 'Таблетки за гърло', 'Медицински спирт', 'Йодасепт', 'Пробиотик', 'Витамин C', 'Витамин D', 'Магнезий', 'Марли и бинт', 'Термометър'] },
   { id: 'other', name: 'Друго', aisle: 'other', categories: [78, 212], basics: ['Храна за котки', 'Храна за кучета', 'Котешка тоалетна', 'Цигари', 'Лакомства за кучета', 'Лакомства за котки', 'Цветя', 'Подаръчна торбичка'] },
 ]
 
