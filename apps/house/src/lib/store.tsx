@@ -37,7 +37,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], notes: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], notes: [], bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
@@ -47,6 +47,7 @@ const SHOW_NEW: Partial<Record<TableName, Row>> = {
   recipe_items: { qty: '', aisle: 'other', amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
   shopping_lists: {},
   product_settings: { price: null },
+  bills: {},
 }
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
 
@@ -69,6 +70,8 @@ function query(table: TableName) {
     case 'shopping_lists':
     case 'product_settings':
       return all.order('created_at')
+    case 'bills':
+      return all.order('month', { ascending: false }).order('created_at')
     case 'cars':
       return all.order('position')
     case 'car_log':

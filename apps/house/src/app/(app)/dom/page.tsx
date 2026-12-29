@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { GarageTile } from '@/components/cars/GarageTile'
+import { BillsTile } from '@/components/house/BillsTile'
 import { DocSheet } from '@/components/house/DocSheet'
 import { NoteSheet } from '@/components/house/NoteSheet'
 import { SHELVES, type ShelfId } from '@/components/house/shelves'
@@ -59,6 +60,7 @@ export default function HouseholdPage() {
               {SHELVES[id].label}
             </button>
           ))}
+          <BillsTile />
           <GarageTile />
         </div>
       )}
