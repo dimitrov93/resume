@@ -52,6 +52,14 @@
     @apply font-sans text-[17px] leading-[23px] font-semibold;
     min-height: 100dvh;
     overscroll-behavior-y: none;
+    /* Holding or swiping must not mark text; only what is typed can be marked. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
   h1 {
     @apply text-[34px] leading-[40px] font-black;
@@ -164,7 +172,10 @@
     mask: linear-gradient(to right, transparent, #000 45%);
   }
   .sheet {
-    @apply m-0 mx-auto mt-auto w-full max-w-[520px] rounded-t-[30px] bg-white p-5 text-ink;
+    @apply m-0 mx-auto mt-auto w-full max-w-[520px] rounded-t-[30px] bg-white p-5 text-ink outline-none;
+    /* The browser lets the text of an open dialog be marked again. */
+    -webkit-user-select: none;
+    user-select: none;
     max-height: 90dvh;
     overflow-y: auto;
     padding-bottom: calc(env(safe-area-inset-bottom) + 24px);

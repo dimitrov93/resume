@@ -10,13 +10,16 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const id = useId()
   useEffect(() => {
     const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    // The browser goes to the first button, which is the one for closing, and draws a ring around it.
+    if (document.activeElement?.matches('.close')) dialog.focus()
   }, [])
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+    <dialog ref={ref} tabIndex={-1} className="sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 id={id} className="text-[24px]! leading-[30px]!">{title}</h2>
-        <button type="button" aria-label="Затвори" className="press grid size-11 shrink-0 place-items-center rounded-2xl bg-ground" onClick={() => ref.current?.close()}>
+        <button type="button" aria-label="Затвори" className="close press grid size-11 shrink-0 place-items-center rounded-2xl bg-ground" onClick={() => ref.current?.close()}>
           <Icon name="close" size={20} weight={2.6} />
         </button>
       </div>

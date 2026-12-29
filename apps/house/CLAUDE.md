@@ -36,5 +36,6 @@
 - What is added from a store's page is for that store, so products of one list can have different `store`s (`storeOf`, `isMixed`). Recipes add products on a screen of their own (`AddProducts`, `?add=`). A page with `focused` hides the main navigation.
 - UI copy is Bulgarian, short and informal. Phone first: 44px touch targets, sheets from the bottom, safe-area insets.
 - The installed app does not zoom (`NoZoom.tsx`, `touch-action` in `globals.css`); in the browser it does. What has small print needs its own way to get bigger, like the receipt photos.
+- Text can't be marked by holding it (`user-select` in `globals.css`), except in fields.
 - Colors are tokens in `src/app/globals.css`. Text contrast stays at 4.5:1 or better.
 - Dates are `YYYY-MM-DD` strings; use the helpers in `src/lib/dates.ts`, not `new Date(iso)`.
