@@ -23,9 +23,12 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** Opened from its icon, not in the browser. */
+export const isInstalled = () => !!(navigator as Navigator & { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches
+
 function way(): InstallWay {
-  const nav = navigator as Navigator & { standalone?: boolean }
-  if (nav.standalone || matchMedia('(display-mode: standalone)').matches) return 'none'
+  const nav = navigator
+  if (isInstalled()) return 'none'
   if (event) return 'dialog'
   return /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1) ? 'steps' : 'none'
 }

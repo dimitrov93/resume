@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import '@fontsource-variable/nunito/index.css'
 import './globals.css'
+import { NoZoom } from '@/components/app/NoZoom'
 import { ServiceWorker } from '@/components/app/ServiceWorker'
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="bg">
       <body>
         {children}
+        <NoZoom />
         <ServiceWorker />
       </body>
     </html>
