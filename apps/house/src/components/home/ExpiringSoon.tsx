@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Icon, type IconName } from '@/components/Icon'
 import { DueBadge, TwoLines } from '@/components/ui'
-import { carDates } from '@/lib/cars'
+import { carDates, carUrl } from '@/lib/cars'
 import { daysUntil, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 
@@ -15,7 +15,7 @@ type Expiring = { what: string; of: string; date: string | null; href: string; i
 export function ExpiringSoon() {
   const { data } = useStore()
   const all: Expiring[] = [
-    ...data.cars.flatMap((c) => carDates(c).map((d) => ({ what: d.short, of: c.name, date: d.date, href: '/dom/garazh', icon: 'car' as const }))),
+    ...data.cars.flatMap((c) => carDates(c).map((d) => ({ what: d.short, of: c.name, date: d.date, href: carUrl(c.id), icon: 'car' as const }))),
     ...data.documents.map((d) => ({ what: d.title, of: 'Документ', date: d.expires_on, href: '/dom', icon: 'file' as const })),
   ]
   const soon = all

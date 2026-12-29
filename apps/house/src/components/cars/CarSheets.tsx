@@ -12,7 +12,8 @@ import { useStore } from '@/lib/store'
 import { keysOf } from '@/lib/text'
 import type { Car, CarLog, Paint } from '@/lib/types'
 
-export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
+/** A new car asks only for what makes it that car; the rest is filled in later, on its page. */
+export function CarSheet({ car, onClose, onAdded }: { car?: Car; onClose: () => void; onAdded?: (id: string) => void }) {
   const { data, add, edit, remove, dropDocument, say } = useStore()
   const [f, setF] = useState({
     name: car?.name ?? '',
@@ -41,7 +42,7 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
     const found = toCarFields(reading)
     if (!Object.keys(found).length) return setScan({ text: 'Не се чете нищо за колата. Опитай по-отблизо и на светло.', failed: true })
     // What the person added after the model and the year ("quattro") stays.
-    setF((old) => ({ ...old, ...found, ...(found.info && old.info.startsWith(found.info) && { info: old.info }), name: old.name || (found.info?.split(',')[0] ?? '') }))
+    setF((old) => ({ ...old, ...found, ...(found.info && old.info.startsWith(found.info) && { info: old.info }) }))
     if (reading.paint) setPaint(reading.paint)
     setScan({ text: 'Попълних каквото намерих. Прегледай го и запиши.', failed: false })
   }
@@ -52,13 +53,14 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
       say('VIN номерът е от 17 знака, без буквите I, O и Q.')
       return false
     }
-    if (!f.name.trim()) {
-      say('Напиши име на колата.')
+    const name = f.name.trim() || f.info.split(',')[0].trim().slice(0, 40)
+    if (!name) {
+      say('Напиши модела на колата.')
       return false
     }
     const row = {
       ...f,
-      name: f.name.trim(),
+      name,
       paint,
       plate,
       vin,
@@ -73,7 +75,10 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
       ...(plate !== (car?.plate ?? '') && { vignette_found: null, vignette_checked_at: null }),
       ...(f.vignette_due !== (car?.vignette_due ?? '') && { vignette_found: null }),
     }
-    return car ? edit('cars', car.id, row) : !!(await add('cars', { ...row, position: data.cars.length }))
+    if (car) return edit('cars', car.id, row)
+    const id = await add('cars', { ...row, position: Math.max(-1, ...data.cars.map((c) => c.position)) + 1 })
+    if (id) onAdded?.(id)
+    return !!id
   }
   const drop = async () => {
     const ok = await remove('cars', car!.id)
@@ -95,8 +100,8 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
             <p className="note mt-2 text-center">Става и с полицата или прегледа. Снимай само данните за колата и закрий името и ЕГН: снимката се чете от Gemini на Google и не се пази тук.</p>
           )}
         </div>
-        <Field label="Име" maxLength={40} {...bind('name')} />
         <Field label="Модел и година" placeholder="например Audi A6, 2012" maxLength={80} {...bind('info')} />
+        <Field label="Име в гаража" placeholder={f.info.split(',')[0].trim() || 'както я наричате'} maxLength={40} {...bind('name')} />
         <Field label="Регистрационен номер" autoCapitalize="characters" maxLength={14} {...bind('plate')} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Двигател" placeholder="3.0 дизел" maxLength={60} {...bind('engine')} />
@@ -104,17 +109,27 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
         </div>
         <Field label="VIN (номер на рамата)" autoCapitalize="characters" maxLength={20} {...bind('vin')} />
         <Chips label="Цвят" options={keysOf(PAINTS).map((value) => ({ value, label: PAINTS[value].label }))} value={paint} onPick={setPaint} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Километри" inputMode="numeric" {...bind('km')} />
-          <Field label="Масло на (км)" inputMode="numeric" {...bind('oil_due_km')} />
-        </div>
-        <Field label="Масло през колко км" inputMode="numeric" {...bind('oil_interval_km')} />
-        <Field label="Винетка до" type="date" {...bind('vignette_due')} />
-        <Field label="Гражданска до" type="date" {...bind('insurance_due')} />
-        <Field label="Технически преглед до" type="date" {...bind('inspection_due')} />
-        <Field label="Гуми" placeholder="размер" maxLength={60} {...bind('tires')} />
-        <Field label="Масло" placeholder="вид и норма" maxLength={60} {...bind('oil_spec')} />
-        <Field label="Другите гуми" placeholder="къде са" maxLength={60} {...bind('spare_tires')} />
+        {car ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Километри" inputMode="numeric" {...bind('km')} />
+              <Field label="Масло на (км)" inputMode="numeric" {...bind('oil_due_km')} />
+            </div>
+            <Field label="Масло през колко км" inputMode="numeric" {...bind('oil_interval_km')} />
+            <Field label="Винетка до" type="date" {...bind('vignette_due')} />
+            <Field label="Гражданска до" type="date" {...bind('insurance_due')} />
+            <Field label="Технически преглед до" type="date" {...bind('inspection_due')} />
+            <Field label="Гуми" placeholder="размер" maxLength={60} {...bind('tires')} />
+            <Field label="Масло" placeholder="вид и норма" maxLength={60} {...bind('oil_spec')} />
+            <Field label="Другите гуми" placeholder="къде са" maxLength={60} {...bind('spare_tires')} />
+          </>
+        ) : (
+          <>
+            {/* Only when they were read from a photo. */}
+            {f.insurance_due && <Field label="Гражданска до" type="date" {...bind('insurance_due')} />}
+            {f.inspection_due && <Field label="Технически преглед до" type="date" {...bind('inspection_due')} />}
+          </>
+        )}
       </SheetForm>
     </Sheet>
   )

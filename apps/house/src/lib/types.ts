@@ -79,6 +79,7 @@ export type Car = {
   /** What the official check said last; null when it was not asked. */
   vignette_found: boolean | null
   vignette_checked_at: string | null
+  position: number
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null; /** What a repairer does. */ trade?: Trade | null }
