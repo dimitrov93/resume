@@ -38,7 +38,9 @@ function Line({ points, unit }: { points: PricePoint[]; unit: Unit }) {
       </p>
       <div className="relative mt-2">
         <svg aria-hidden viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block w-full overflow-visible">
-          <path d={`${line}V${HEIGHT}H${steps[0].from}Z`} className="fill-leaf-tint" />
+          {/* It fades out, because the bottom is the lowest price and not zero. */}
+          <linearGradient id="price-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--color-leaf)" stopOpacity={0.3} /><stop offset="1" stopColor="var(--color-leaf)" stopOpacity={0} /></linearGradient>
+          <path d={`${line}V${HEIGHT}H${steps[0].from}Z`} fill="url(#price-fade)" />
           <path d={line} pathLength={1} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="price-line stroke-pine" />
           {back > 0 && <path d={`M${x} 0V${HEIGHT}`} strokeWidth={1.5} className="stroke-edge" />}
           <circle cx={x} cy={step.y} r={6.5} strokeWidth={3} className="fill-sun stroke-white" />
