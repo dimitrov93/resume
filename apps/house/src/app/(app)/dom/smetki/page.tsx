@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { BillBars } from '@/components/house/BillBars'
 import { BillSheet } from '@/components/house/BillSheet'
+import { PeriodPick } from '@/components/house/PeriodPick'
 import { Icon } from '@/components/Icon'
 import { Menu, MenuItem } from '@/components/Menu'
 import { BackLink, Tile, TwoLines } from '@/components/ui'
-import { SUBS, addMonths, averageOf, bigMoney, billLook, billOf, groupBills, isPartial, lastFull, monthTitle, monthWord, monthsOf, sumOf } from '@/lib/bills'
+import { SUBS, addMonths, averageOf, bigMoney, billLook, billOf, groupBills, isIn, isPartial, lastFull, monthShort, monthTitle, monthWord, monthsOf, oneMonth, periodTitle, sumOf, wholeYear, type Period } from '@/lib/bills'
 import { todayIso } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import type { Bill } from '@/lib/types'
@@ -18,24 +19,36 @@ function Change({ now, before, month }: { now: number; before: number; month: st
   return <span className={`inline-block rounded-[13px] px-3 py-1 text-[15px] leading-5 font-extrabold ${part > 0 ? 'bg-coral-tint text-coral-ink' : part < 0 ? 'bg-leaf-tint text-leaf-ink' : 'bg-chip'}`}>{part ? `${part > 0 ? '+' : '−'}${Math.abs(part)}% от ${monthWord(month)}` : `колкото през ${monthWord(month)}`}</span>
 }
 
-const Fact = ({ label, value }: { label: string; value: number | null }) => (
-  <div className="rounded-[20px] bg-white px-4 py-3"><dt className="note">{label}</dt><dd className="text-[22px] leading-7 font-black">{value === null ? 'няма' : bigMoney(value, false)}</dd></div>
-)
+/** One number; with `onOpen` a tap shows what it is made of. */
+function Fact({ label, value, onOpen }: { label: string; value: number | null; onOpen?: () => void }) {
+  const sum = value === null ? 'няма' : bigMoney(value, false)
+  return (
+    <div className="relative rounded-[20px] bg-white px-4 py-3">
+      <dt className="note">{label}</dt>
+      <dd className="text-[22px] leading-7 font-black">{onOpen ? <button onClick={onOpen} className="flex w-full items-center justify-between after:absolute after:inset-0 after:rounded-[20px]">{sum}<Icon name="back" size={18} weight={2.8} className="rotate-180 text-pine" /></button> : sum}</dd>
+    </div>
+  )
+}
 
 export default function BillsPage() {
   const { bills } = useStore().data
   const today = todayIso()
   /** The open bill; null = all of them. */
   const [name, setName] = useState<string | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState<Period | null>(null)
   const [sheet, setSheet] = useState<'new' | Bill | null>(null)
-  const month = picked ?? lastFull(bills, today)
+  const period = picked ?? oneMonth(lastFull(bills, today))
+  const month = period.to
+  const single = period.from === period.to
+  const months = monthsOf(bills, today)
   const partial = (m: string) => !name && isPartial(bills, m, today)
 
   const shown = name ? bills.filter((b) => billOf(b) === name) : bills
-  const inMonth = shown.filter((b) => b.month === month)
+  const inPeriod = shown.filter((b) => isIn(period, b.month))
   const sumIn = (m: string) => sumOf(shown.filter((b) => b.month === m))
   const year = month.slice(0, 4)
+  const paid = months.map((m) => ({ month: m, sum: sumIn(m) })).filter((m) => isIn(period, m.month) && m.sum)
+  const top = paid.toSorted((a, b) => b.sum - a.sum)[0]
   const names = groupBills(bills, billOf).map((g) => g.name)
   const open = (to: string | null) => {
     setName(to)
@@ -58,28 +71,31 @@ export default function BillsPage() {
 
       {bills.length ? (
         <>
-          <p className="mx-1 mt-4 flex flex-wrap items-baseline gap-x-2.5"><b className="text-[42px] leading-[46px] font-black tabular-nums">{inMonth.length ? bigMoney(sumIn(month)) : 'Няма'}</b><span className="note">{monthTitle(month)}</span></p>
-          <p className="mx-1 mt-1.5 min-h-7">{partial(month) && inMonth.length ? <span className="inline-block rounded-[13px] bg-chip px-3 py-1 text-[15px] leading-5 font-extrabold">още не е пълен</span> : <Change now={sumIn(month)} before={sumIn(addMonths(month, -1))} month={addMonths(month, -1)} />}</p>
-          <BillBars months={monthsOf(bills, today).map((m) => ({ month: m, sum: sumIn(m), partial: partial(m) }))} picked={month} onPick={setPicked} />
+          <PeriodPick months={months} value={period} onPick={setPicked} />
+          <p className="mx-1 mt-3.5 text-[42px] leading-[46px] font-black tabular-nums">{inPeriod.length ? bigMoney(sumOf(inPeriod)) : 'Няма'}</p>
+          <p className="mx-1 mt-1.5 min-h-7">
+            {!single ? <span className="note">{paid.length === 1 ? 'за 1 месец' : `за ${paid.length} месеца`}</span> : partial(month) && inPeriod.length ? <span className="inline-block rounded-[13px] bg-chip px-3 py-1 text-[15px] leading-5 font-extrabold">още не е пълен</span> : <Change now={sumIn(month)} before={sumIn(addMonths(month, -1))} month={addMonths(month, -1)} />}
+          </p>
+          <BillBars months={months.map((m) => ({ month: m, sum: sumIn(m), partial: partial(m) }))} picked={period} onPick={(m) => setPicked(oneMonth(m))} />
           <dl className="mt-3 grid grid-cols-2 gap-2.5">
-            <Fact label={`Общо за ${year}`} value={sumOf(shown.filter((b) => b.month.startsWith(year)))} />
-            <Fact label={name ? 'Средна сметка' : 'Средно на месец'} value={averageOf(shown, partial)} />
+            {single ? <Fact label={`Общо за ${year}`} value={sumOf(shown.filter((b) => b.month.startsWith(year)))} onOpen={() => setPicked(wholeYear(year))} /> : <Fact label={top ? `Най-много, ${monthShort(top.month)}` : 'Най-много'} value={top?.sum ?? null} onOpen={top && (() => setPicked(oneMonth(top.month)))} />}
+            <Fact label={name ? 'Средна сметка' : 'Средно на месец'} value={averageOf(single ? shown : inPeriod, partial)} />
           </dl>
-          {inMonth.length > 0 && (
+          {inPeriod.length > 0 && (
             <>
-              <h2 className="mx-1 mt-5 mb-2">{name ? monthTitle(month) : 'За какво'}</h2>
+              <h2 className="mx-1 mt-5 mb-2">{name ? periodTitle(period) : 'За какво'}</h2>
               <ul className="card divide-y-2 divide-ground px-4 py-1">
                 {name
-                  ? inMonth.toSorted((a, b) => b.amount - a.amount).map((b) => (
+                  ? inPeriod.toSorted((a, b) => b.month.localeCompare(a.month) || b.amount - a.amount).map((b) => (
                       <li key={b.id}>
-                        <button aria-label={`Промени ${b.name}, ${bigMoney(b.amount)}`} onClick={() => setSheet(b)} className="press flex min-h-[58px] w-full items-center gap-3 py-2 text-left">
-                          <TwoLines title={b.name} />
+                        <button aria-label={`Промени ${b.name}, ${monthTitle(b.month)}, ${bigMoney(b.amount)}`} onClick={() => setSheet(b)} className="press flex min-h-[58px] w-full items-center gap-3 py-2 text-left">
+                          <TwoLines title={single || b.subscription ? b.name : monthTitle(b.month)} note={!single && b.subscription && monthTitle(b.month)} />
                           <b className="font-black tabular-nums">{bigMoney(b.amount)}</b>
                           <Icon name="pencil" size={18} className="shrink-0 text-soft" />
                         </button>
                       </li>
                     ))
-                  : groupBills(inMonth, billOf).map((g) => (
+                  : groupBills(inPeriod, billOf).map((g) => (
                       <li key={g.name}>
                         <button onClick={() => open(g.name)} className="press flex min-h-[62px] w-full items-center gap-3 py-2 text-left">
                           <Tile {...billLook(g.name)} />
@@ -97,7 +113,7 @@ export default function BillsPage() {
       )}
 
       <div className="foot"><button className="main-btn" onClick={() => setSheet('new')}>{name === SUBS ? 'Добави абонамент' : 'Добави сметка'}</button></div>
-      {sheet && <BillSheet bill={sheet === 'new' ? undefined : sheet} name={name ?? undefined} month={sheet === 'new' && !picked ? `${today.slice(0, 7)}-01` : month} onSaved={setPicked} onClose={() => setSheet(null)} />}
+      {sheet && <BillSheet bill={sheet === 'new' ? undefined : sheet} name={name ?? undefined} month={sheet === 'new' && !picked ? `${today.slice(0, 7)}-01` : month} onSaved={(m) => setPicked(oneMonth(m))} onClose={() => setSheet(null)} />}
     </main>
   )
 }

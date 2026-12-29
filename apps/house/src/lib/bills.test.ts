@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SUBS, addMonths, averageOf, bigMoney, billOf, groupBills, isPartial, lastFull, monthTitle, monthsOf, sumOf } from './bills.ts'
+import { SUBS, addMonths, averageOf, bigMoney, billOf, groupBills, isPartial, lastFull, monthTitle, monthsOf, oneMonth, periodTitle, stepPeriod, sumOf, wholeYear } from './bills.ts'
 import type { Bill } from './types.ts'
 
 const bill = (name: string, month: string, amount: number, subscription = false): Bill => ({ id: name + month, name, month, amount, subscription })
@@ -31,6 +31,19 @@ test('a month waiting for its bills is not the last full one', () => {
   assert.equal(averageOf(rows, (m) => isPartial(rows, m, TODAY)), 40)
   assert.equal(averageOf([]), null)
   assert.equal(lastFull([], TODAY), '2027-03-01')
+})
+
+test('a period has a name, and months and years have neighbours', () => {
+  const months = ['2026-11-01', '2026-12-01', '2027-01-01']
+  assert.equal(periodTitle(oneMonth('2026-10-01')), 'Октомври 2026')
+  assert.equal(periodTitle(wholeYear('2026')), '2026 година')
+  assert.equal(periodTitle({ from: '2026-06-01', to: '2026-10-01' }), 'юни – окт 2026')
+  assert.equal(periodTitle({ from: '2025-06-01', to: '2026-10-01' }), 'юни 2025 – окт 2026')
+  assert.deepEqual(stepPeriod(oneMonth('2026-12-01'), 1, months), oneMonth('2027-01-01'))
+  assert.equal(stepPeriod(oneMonth('2027-01-01'), 1, months), null)
+  assert.deepEqual(stepPeriod(wholeYear('2027'), -1, months), wholeYear('2026'))
+  assert.equal(stepPeriod(wholeYear('2026'), -1, months), null)
+  assert.equal(stepPeriod({ from: '2026-11-01', to: '2027-01-01' }, 1, months), null)
 })
 
 test('big sums have a space', () => {
