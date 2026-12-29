@@ -40,8 +40,10 @@ export function useFirstPhoto(car: Car | undefined) {
     if (!id || !info || photo || tried.has(id + info)) return
     tried.add(id + info)
     const taken = data.cars.map((c) => c.photo && 'url' in c.photo && c.photo.url)
+    // Two new cars of one model look at the same time, so each takes the next photo.
+    const turn = data.cars.filter((c) => c.info === info && !c.photo).findIndex((c) => c.id === id)
     void findCarPhotos(info).then((found) => {
-      const free = found?.find((p) => !taken.includes(p.url)) ?? found?.[0]
+      const free = found?.filter((p) => !taken.includes(p.url))[turn] ?? found?.[0]
       if (free) void edit('cars', id, { photo: free })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only another car or model starts it

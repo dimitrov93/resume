@@ -14,6 +14,9 @@ export const readKm = (s: string) => {
   const digits = s.replace(/\D/g, '')
   return digits ? Number(digits) : null
 }
+export const carUrl = (id: string) => `/dom/garazh?kola=${id}`
+/** The year, written after the model: "Audi A6, 2012". */
+export const yearOf = (car: Pick<Car, 'info'>) => car.info.match(/\b(?:19|20)\d\d\b/)?.[0] ?? ''
 /** What has to be paid or checked by a date. `short` is for the home page. */
 export const carDates = (car: Car) => [
   { key: 'vignette_due' as const, name: 'Винетка', short: 'Винетка', date: car.vignette_found === false ? null : car.vignette_due },
