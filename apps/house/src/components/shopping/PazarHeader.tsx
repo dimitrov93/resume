@@ -56,7 +56,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
           return (
             <>
               <h2 className="mx-2 mt-1 mb-1.5 text-[18px]!">Чии продукти да видиш?</h2>
-              <div className="grid grid-cols-4 gap-1">
+              <div className="grid grid-cols-3 gap-1">
                 {CHAIN_IDS.map((chain) => <StoreTile key={chain} name={CHAINS[chain]} on={chain === store} onClick={go(storeUrl(listOf(at), chain))}><StoreLogo chain={chain} size={56} /></StoreTile>)}
                 <StoreTile name="Всички" on={!store && at === listOf(at)} onClick={go(listUrl(listOf(at)))}><span className="grid size-14 place-items-center rounded-2xl bg-mist text-pine"><Icon name="basket" size={30} /></span></StoreTile>
               </div>

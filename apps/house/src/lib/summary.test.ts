@@ -22,8 +22,8 @@ test('the notification starts with the biggest changes', () => {
 })
 
 test('a quiet morning is reported too, with the stores that failed', () => {
-  const loads = [{ chain: 'kaufland' as const, products: 10 }, { chain: 'kaufland' as const, offers: 5 }, { chain: 'lidl' as const, products: 3 }, { chain: 'lilly' as const, products: 1 }, { chain: 'dm' as const, products: 1 }, { chain: 'pharmacy' as const, products: 1 }, { chain: 'lito' as const, products: 1 }, { chain: 'billa' as const, error: 'no data' }]
-  assert.equal(loadLine(loads), 'Обновени: Kaufland, Lidl, Lilly, dm, Аптеки, Лито и 5 промоции. Без нови данни: Billa.')
+  const loads = [{ chain: 'kaufland' as const, products: 10 }, { chain: 'kaufland' as const, offers: 5 }, { chain: 'lidl' as const, products: 3 }, { chain: 'bogat' as const, products: 1 }, { chain: 'lilly' as const, products: 1 }, { chain: 'dm' as const, products: 1 }, { chain: 'pharmacy' as const, products: 1 }, { chain: 'lito' as const, products: 1 }, { chain: 'billa' as const, error: 'no data' }]
+  assert.equal(loadLine(loads), 'Обновени: Kaufland, Lidl, Богат Беден, Lilly, dm, Аптеки, Лито и 5 промоции. Без нови данни: Billa.')
   assert.deepEqual(pushText({ checked: 1, loads, changes: [] }), { title: 'Няма промяна в цените', body: 'Проверено: 1 продукт в списъците и рецептите. Без нови данни: Billa.' })
   assert.equal(loadLine([]), '')
 })

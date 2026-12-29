@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compareStores } from './compare.ts'
 
-const item = (kaufland: number | null, lidl: number | null, billa: number | null, amount = 1, dm: number | null = null) => ({ name: 'x', amount, unit: 'kg' as const, prices: { kaufland, lidl, billa, lilly: null, dm, pharmacy: null, lito: null } })
+const item = (kaufland: number | null, lidl: number | null, billa: number | null, amount = 1, dm: number | null = null) => ({ name: 'x', amount, unit: 'kg' as const, prices: { kaufland, lidl, billa, bogat: null, lilly: null, dm, pharmacy: null, lito: null } })
 
 test('stores are compared only by the products that all of them have', () => {
   const { shared, stores } = compareStores([item(2, 1, 3, 2), item(1, 2, 1), item(5, null, null), item(null, null, null)])

@@ -4,12 +4,13 @@
 // pg_cron calls it every morning with a token, once per chain to stay inside the CPU limit.
 import { unzipSync } from 'npm:fflate@0.8.2'
 import { allRows, serve, upsertAll, type Db } from '../_shared/job.ts'
+import { spell } from './bogat.ts'
 import { isLastPage, litoPage, readLito, type LitoProduct } from './lito.ts'
 import { keyOf, tidy, unbreak } from './names.ts'
 import { readKaufland, readLidl, type Offer } from './offers.ts'
 import { readMedicines } from './pharmacy.ts'
 
-const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i, lidl: /лидл|lidl/i, billa: /билл?а|billa/i, lilly: /lilly|лили дрогерие/i, dm: /дм българия/i, pharmacy: /аптек|фарм/i }
+const CHAINS: Record<string, RegExp> = { kaufland: /кауфланд|kaufland/i, lidl: /лидл|lidl/i, billa: /билл?а|billa/i, bogat: /богат беден/i, lilly: /lilly|лили дрогерие/i, dm: /дм българия/i, pharmacy: /аптек|фарм/i }
 const LAST_CATEGORY = 101
 /** A page of offers with fewer than this has changed its shape. */
 const FEWEST_OFFERS = 50
@@ -116,7 +117,7 @@ function catalogOf(chain: string, files: Map<string, Row>[]) {
   })
   const rows = [...files[0]]
   const names = rows.map(([, p]) => p.name)
-  const readable = chain === 'lilly' ? unbreak(names) : names
+  const readable = chain === 'lilly' ? unbreak(names) : chain === 'bogat' ? rows.map(([, p]) => spell(p.name, p.category)) : names
   return rows.map(([code, p], i) => {
     const title = tidy(readable[i], chain)
     return { ...p, name: p.name.replace(/\s+/g, ' '), code, title, key: keyOf(title, p.category) }
