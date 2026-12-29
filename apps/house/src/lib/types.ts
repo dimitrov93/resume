@@ -7,6 +7,7 @@ export type ListId = 'house' | 'home' | 'cars'
 export type Repeat = 'week' | 'month' | 'quarter' | 'half' | 'year'
 export type Aisle = 'produce' | 'fridge' | 'pantry' | 'home' | 'other'
 export type Shelf = 'sizes' | 'people' | 'readings'
+export type Trade = 'cars' | 'heating' | 'plumbing' | 'electric' | 'cooling' | 'appliances' | 'repairs' | 'roof' | 'windows' | 'furniture' | 'locks' | 'garden' | 'computers' | 'other'
 export type Paint = 'light' | 'red' | 'blue' | 'dark' | 'amber'
 
 export type Member = { user_id: string; household_id: string; name: string; avatar_url: string }
@@ -67,7 +68,7 @@ export type Car = {
   spare_tires: string
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
-export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null }
+export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null; /** What a repairer does. */ trade?: Trade | null }
 export type Doc = {
   id: string
   household_id: string

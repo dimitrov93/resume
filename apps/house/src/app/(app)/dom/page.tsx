@@ -5,23 +5,33 @@ import { GarageTile } from '@/components/cars/GarageTile'
 import { DocSheet } from '@/components/house/DocSheet'
 import { NoteSheet } from '@/components/house/NoteSheet'
 import { SHELVES, type ShelfId } from '@/components/house/shelves'
+import { TradeMenu } from '@/components/house/TradePick'
+import { TRADES, tradeOf } from '@/components/house/trades'
 import { Icon } from '@/components/Icon'
-import { AddButton, TwoLines } from '@/components/ui'
+import { AddButton, Tile, TwoLines } from '@/components/ui'
 import { inDays, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 import { keysOf } from '@/lib/text'
-import type { Doc, Note } from '@/lib/types'
+import type { Doc, Note, Trade } from '@/lib/types'
 
 export default function HouseholdPage() {
   const { data, documentUrl, say } = useStore()
   const [shelf, setShelf] = useState<ShelfId>('documents')
+  const [trade, setTrade] = useState<Trade | null>(null)
   const [q, setQ] = useState('')
   const [sheet, setSheet] = useState<'new' | { note: Note } | { doc: Doc } | null>(null)
   const close = () => setSheet(null)
   const find = q.trim().toLowerCase()
   const matches = (...parts: string[]) => parts.join(' ').toLowerCase().includes(find)
 
-  const notes = data.notes.filter((n) => (find ? matches(n.title, n.value, n.phone, SHELVES[n.shelf].label) : n.shelf === shelf))
+  const people = data.notes.filter((n) => n.shelf === 'people')
+  const picking = !find && shelf === 'people'
+  const about = (n: Note) => (n.shelf === 'people' && n.trade ? TRADES[n.trade].label : '')
+  const notes = find
+    ? data.notes.filter((n) => matches(n.title, n.value, n.phone, about(n), SHELVES[n.shelf].label))
+    : picking
+      ? people.filter((n) => !trade || tradeOf(n) === trade)
+      : data.notes.filter((n) => n.shelf === shelf)
   const docs = data.documents.filter((d) => (find ? matches(d.title, SHELVES.documents.label) : shelf === 'documents'))
   if (!find && shelf === 'readings') notes.sort((a, b) => (b.noted_on ?? '').localeCompare(a.noted_on ?? ''))
 
@@ -52,7 +62,10 @@ export default function HouseholdPage() {
           <GarageTile />
         </div>
       )}
-      <h2 className="mx-1 mt-5 mb-2">{find ? 'Намерено' : SHELVES[shelf].label}</h2>
+      <div className="mt-5 mb-2 flex min-h-[26px] items-center justify-between gap-3">
+        <h2 className="mx-1">{find ? 'Намерено' : SHELVES[shelf].label}</h2>
+        {picking && <TradeMenu people={people} value={trade} onPick={setTrade} />}
+      </div>
       {docs.length + notes.length ? (
         <ul className="card px-4 py-1.5">
           {docs.map((d) => (
@@ -65,19 +78,20 @@ export default function HouseholdPage() {
           ))}
           {notes.map((n) => (
             <li key={n.id} className="flex min-h-[62px] items-center gap-3">
-              <button onClick={() => setSheet({ note: n })} className="press min-w-0 flex-1 py-2 text-left">
-                <TwoLines title={n.title} note={[n.value, n.noted_on && shortDate(n.noted_on)].filter(Boolean).join(', ')} />
+              <button onClick={() => setSheet({ note: n })} className="press flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
+                {n.shelf === 'people' && <Tile icon={TRADES[tradeOf(n)].icon} tint={TRADES[tradeOf(n)].tint} />}
+                <TwoLines title={n.title} note={[about(n), n.value, n.noted_on && shortDate(n.noted_on)].filter(Boolean).join(', ')} />
               </button>
               {n.phone && <a href={`tel:${n.phone.replace(/[^\d+]/g, '')}`} aria-label={`Обади се на ${n.title}`} className="soft-btn grid h-11 shrink-0 place-items-center px-4 text-[15px]">Обади се</a>}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : SHELVES[shelf].empty}</p>
+        <p className="mx-1 text-soft">{find ? 'Няма такова нещо записано. Пробвай с друга дума.' : picking && trade && people.length ? `Още няма майстор за „${TRADES[trade].label}“. Добави го с плюса.` : SHELVES[shelf].empty}</p>
       )}
 
       {!find && <AddButton label={`Добави: ${SHELVES[shelf].label}`} onClick={() => setSheet('new')} />}
-      {sheet === 'new' && (shelf === 'documents' ? <DocSheet onClose={close} /> : <NoteSheet shelf={shelf} onClose={close} />)}
+      {sheet === 'new' && (shelf === 'documents' ? <DocSheet onClose={close} /> : <NoteSheet shelf={shelf} trade={trade} onClose={close} />)}
       {sheet && sheet !== 'new' && 'doc' in sheet && <DocSheet doc={sheet.doc} onClose={close} />}
       {sheet && sheet !== 'new' && 'note' in sheet && <NoteSheet shelf={sheet.note.shelf} note={sheet.note} onClose={close} />}
     </main>
