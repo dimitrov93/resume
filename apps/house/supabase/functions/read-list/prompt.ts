@@ -22,7 +22,7 @@ export const SCHEMA = {
           size: maybe('string'),
           amount: maybe('number'),
           unit: { type: ['string', 'null'], enum: ['pc', 'kg', 'g', 'l', 'ml', null] },
-          store: { type: ['string', 'null'], enum: ['kaufland', 'lidl', 'billa', 'lilly', 'dm', 'pharmacy', 'lito', null] },
+          store: { type: ['string', 'null'], enum: ['kaufland', 'lidl', 'billa', 'bogat', 'lilly', 'dm', 'pharmacy', 'lito', null] },
           cheapest: { type: 'boolean' },
           aisle: { type: 'string', enum: ['produce', 'fridge', 'pantry', 'home', 'other'] },
         },
@@ -43,7 +43,7 @@ export const promptFor = (plain: string[], lists: string[]) => `Someone in Bulga
   - words: 1 to 4 words that must be in the name of the product in the store, the most important first. Each word is a list of its own with the spellings of that one word, in lower case: a brand in Latin and in Cyrillic letters, a Bulgarian word as it is on a package. "Кисело мляко Верея" is [["верея"], ["кисело"], ["мляко"]] and "Милка с лешници" is [["milka", "милка"], ["лешници"]]. No amounts, sizes, stores or small words.
   - size: the size of one package when it was said ("кола от 2 литра" is "2 л"), else null.
   - amount and unit: how much to buy, null for both when it was not said. "две кутии мляко" is 2 pc; "кило и половина" is 1.5 kg; "300 грама" is 300 g; "десет яйца" is 10 pc. "Две коли от 2 литра" is 2 pc with size "2 л".
-  - store: the store for this product. A store said for several products counts for all of them, until another one is said ("от Лидл мляко и хляб, а от Билла кафе"). Null when none was said. kaufland = Кауфланд; lidl = Лидл; billa = Била, Билла; lilly = Лили; dm = ДМ, де ем; pharmacy = any pharmacy; lito = Лито.
+  - store: the store for this product. A store said for several products counts for all of them, until another one is said ("от Лидл мляко и хляб, а от Билла кафе"). Null when none was said. kaufland = Кауфланд; lidl = Лидл; billa = Била, Билла; bogat = Богат Беден, Богат-беден, ББ; lilly = Лили; dm = ДМ, де ем; pharmacy = any pharmacy; lito = Лито.
   - cheapest: true when the person wants the cheapest one or one on promotion.
   - aisle: produce = fruit and vegetables; fridge = milk, eggs, meat, fish, frozen; pantry = bread, drinks, sweets and other food; home = cleaning, cosmetics, things for the house; other = the rest.
 

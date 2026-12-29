@@ -3,8 +3,8 @@ import type { Aisle } from './types'
 import { keysOf } from './text.ts'
 import { unitOfTitle, type Unit } from './units.ts'
 
-export type Chain = 'kaufland' | 'lidl' | 'billa' | 'lilly' | 'dm' | 'pharmacy' | 'lito'
-export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', lilly: 'Lilly', dm: 'dm', pharmacy: 'Аптеки', lito: 'Лито' }
+export type Chain = 'kaufland' | 'lidl' | 'billa' | 'bogat' | 'lilly' | 'dm' | 'pharmacy' | 'lito'
+export const CHAINS: Record<Chain, string> = { kaufland: 'Kaufland', lidl: 'Lidl', billa: 'Billa', bogat: 'Богат Беден', lilly: 'Lilly', dm: 'dm', pharmacy: 'Аптеки', lito: 'Лито' }
 export const CHAIN_IDS = keysOf(CHAINS)
 export const chainNames = (chains: Chain[]) => chains.map((c) => CHAINS[c]).join(', ')
 /** The answers to "where will you shop?". */
@@ -19,8 +19,8 @@ export const priceNow = (p: Pick<Product, 'price' | 'offer' | 'card_price'>) => 
 export const OFFERS = 'offers'
 /** Medicines; only the pharmacies have them. Their prices come from a few chains, so they count as one store with the middle price. */
 export const PHARMACY = 'pharmacy'
-/** Stores that sell only some of the groups: the drugstores, the pharmacies and Лито. */
-const SIDE_STORES: Partial<Record<Chain, string[]>> = { lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'], pharmacy: [PHARMACY], lito: [OFFERS, 'toys', 'party', 'school', 'baby'] }
+/** Stores that have only a part of what people buy: the drugstores, the pharmacies, Лито, and Богат Беден, which reports little fruit and meat. */
+const SIDE_STORES: Partial<Record<Chain, string[]>> = { bogat: [OFFERS, 'fruit', 'dairy', 'meat', 'bread', 'pantry', 'sweets', 'coffee', 'drinks', 'home', 'hygiene', 'baby', 'other'], lilly: [OFFERS, 'hygiene', 'baby', 'home'], dm: ['hygiene', 'baby', 'home', 'coffee'], pharmacy: [PHARMACY], lito: [OFFERS, 'toys', 'party', 'school', 'baby'] }
 /** Groups that no food store has. */
 const SIDE_GROUPS = [PHARMACY, 'toys', 'party', 'school']
 export const isSideStore = (chain: Chain) => chain in SIDE_STORES
