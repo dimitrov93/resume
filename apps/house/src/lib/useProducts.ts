@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { RECEIPTS } from './bought'
 import { GROUPS, OFFERS, PRODUCT_FIELDS, latin, rank, type Chain, type Product } from './catalog'
 import { supabase } from './supabase'
 
@@ -29,7 +30,9 @@ export async function inStore(items: Product[], chain: Chain): Promise<Product[]
 export function useProducts(groupId: string, chain: Chain | null, search: string): Result | null {
   const id = [search ? '' : groupId, chain ?? '', search].join('|')
   const [result, setResult] = useState<Result | null>(null)
+  const nothing = groupId === RECEIPTS && !search
   useEffect(() => {
+    if (nothing) return
     let stale = false
     const timer = setTimeout(async () => {
       let query = supabase.from('products').select(PRODUCT_FIELDS)
@@ -53,6 +56,6 @@ export function useProducts(groupId: string, chain: Chain | null, search: string
       stale = true
       clearTimeout(timer)
     }
-  }, [id, groupId, chain, search])
+  }, [id, groupId, chain, search, nothing])
   return result?.for === id && !(result.failed && known.has(id)) ? result : (known.get(id) ?? null)
 }

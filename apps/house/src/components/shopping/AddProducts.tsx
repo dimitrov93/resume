@@ -11,6 +11,7 @@ import { StorePicker } from '@/components/shopping/StoreMenu'
 import { onlyStoreFor, storesFor, type Chain } from '@/lib/catalog'
 import { addUrl } from '@/lib/items'
 import { products } from '@/lib/text'
+import { useBought } from '@/lib/useBought'
 import type { Target } from '@/lib/useCounts'
 
 /** The page for adding products to a recipe: search, what is bought often, and the shelves. `home` is the page it is for. */
@@ -19,6 +20,7 @@ export function AddProducts({ target: { store: usual, ...rest }, home, shelf, co
   const [q, setQ] = useState('')
   // Picking a store here is only for what is added from now on; the rest of the list stays as it is.
   const [picked, setPicked] = useState<{ store: Chain | null } | null>(null)
+  const bought = useBought()
   const searching = !!q.trim()
   const open = SHELVES.find((s) => s.id === shelf)
   const groupId = searching ? null : (open?.id ?? null)
@@ -46,7 +48,7 @@ export function AddProducts({ target: { store: usual, ...rest }, home, shelf, co
       </div>
       <h1 className="sr-only">Добавяне на продукти</h1>
       {searching || open ? (
-        <Products target={target} groupId={open?.id ?? SHELVES[0].id} q={q} />
+        <Products target={target} bought={bought} groupId={open?.id ?? SHELVES[0].id} q={q} />
       ) : (
         <>
           <h2 className="mx-1 mt-2 mb-2.5">Бързо добавяне</h2>
