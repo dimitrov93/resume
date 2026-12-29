@@ -21,6 +21,7 @@ type Actions = {
   /** `after`: the id of a new row that the patch points to and that has to be saved first. */
   editMany: (table: TableName, ids: string[], patch: Row, after?: string) => Promise<boolean>
   remove: (table: TableName, id: string) => Promise<boolean>
+  removeMany: (table: TableName, ids: string[]) => Promise<boolean>
   setDone: (id: string, done: boolean) => Promise<void>
   /** Saves a document file and returns its path, or null when it failed. */
   putDocument: (file: File, type: string) => Promise<string | null>
@@ -217,6 +218,10 @@ export function StoreProvider({ session, children }: { session: Session; childre
       }
       waiting.set(id, { timer: setTimeout(go, 500), send: go, op })
     }
+    const removeMany: Actions['removeMany'] = (table, ids) => {
+      ids.forEach(flush)
+      return send(table, show(ids.map((id) => ({ table, id, kind: 'remove', row: {} }))), () => supabase.from(table).delete().in('id', ids))
+    }
     const bucket = supabase.storage.from('documents')
     return {
       add: async (table, row) => {
@@ -228,10 +233,8 @@ export function StoreProvider({ session, children }: { session: Session; childre
       editMany,
       editSoon,
       saveNow: () => [...waiting.keys()].forEach(flush),
-      remove: (table, id) => {
-        flush(id)
-        return send(table, show([{ table, id, kind: 'remove', row: {} }]), () => supabase.from(table).delete().eq('id', id))
-      },
+      remove: (table, id) => removeMany(table, [id]),
+      removeMany,
       setDone: async (id, done) => {
         await send('tasks', show([{ table: 'tasks', id, kind: 'edit', row: { done_at: done ? new Date().toISOString() : null } }]), () => supabase.rpc('set_task_done', { task_id: id, is_done: done }))
       },
