@@ -27,6 +27,17 @@ const PATHS = {
   check: 'M5 12.5l5 5L19 7.5',
   down: 'M6 9l6 6 6-6',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2 2 2 0-3 .5-6 2-8.5Z',
+  drop: 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11ZM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5',
+  snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5',
+  washer: 'M5 3h14v18H5zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM8 6h.1M11 6h.1',
+  roller: 'M4 4h13v5H4zM17 6.5h3V12h-8v3M10.5 15h3v6h-3z',
+  roof: 'M3 12l9-8 9 8M6 10v10h12V10M16 7.5V4h2v5.3',
+  window: 'M5 3h14v18H5zM12 3v18M5 12h14',
+  sofa: 'M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2',
+  key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM11 12l8-8M16 7l3 3',
+  leaf: 'M5 19C4 10 9 4 20 4c0 11-6 16-15 15ZM5 19 14 10',
+  laptop: 'M5 5h14v10H5zM3 19h18',
 } as const
 export type IconName = keyof typeof PATHS
 

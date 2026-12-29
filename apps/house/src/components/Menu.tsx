@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHold } from '@/lib/useHold'
 import { Icon, type IconName } from '@/components/Icon'
 
@@ -18,7 +18,15 @@ type Props = {
 /** A button at the right edge with a menu that drops from it. */
 export function Menu({ label, className, button, up, width, children }: Props) {
   const [open, setOpen] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
   const close = () => setOpen(false)
+  useEffect(() => {
+    const el = list.current
+    if (!open || !up || !el) return
+    // On a scrolled page its top can be above the screen. Measured without the opening animation; 64 is for the status bar.
+    const top = el.parentElement!.getBoundingClientRect().top - el.offsetHeight - 64
+    if (top < 0) window.scrollBy(0, top)
+  }, [open, up])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
@@ -31,7 +39,7 @@ export function Menu({ label, className, button, up, width, children }: Props) {
       {open && (
         <>
           <div aria-hidden onClick={close} className="fixed inset-0 z-30 bg-ink/20" />
-          <div role="group" aria-label={label} className={`menu absolute right-0 z-40 max-w-[calc(100vw-36px)] max-h-[calc(100dvh-210px)] overflow-y-auto rounded-[24px] bg-white p-2 shadow-[0_14px_36px_rgb(18_48_43/0.26)] ${up ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'}`} style={{ width }}>{children(close)}</div>
+          <div ref={list} role="group" aria-label={label} className={`menu absolute right-0 z-40 max-w-[calc(100vw-36px)] max-h-[calc(100dvh-210px)] overflow-y-auto rounded-[24px] bg-white p-2 shadow-[0_14px_36px_rgb(18_48_43/0.26)] ${up ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right'}`} style={{ width }}>{children(close)}</div>
         </>
       )}
     </div>
