@@ -35,6 +35,24 @@ export const monthTitle = (month: string) => `${NAMES[at(month)]} ${month.slice(
 export const monthWord = (month: string) => NAMES[at(month)].toLowerCase()
 export const monthShort = (month: string) => SHORT[at(month)]
 
+export type Period = { from: string; to: string }
+export const oneMonth = (month: string): Period => ({ from: month, to: month })
+export const wholeYear = (year: string): Period => ({ from: `${year}-01-01`, to: `${year}-12-01` })
+export const isIn = (p: Period, month: string) => month >= p.from && month <= p.to
+const isYear = (p: Period) => p.from.endsWith('-01-01') && p.to === `${p.from.slice(0, 4)}-12-01`
+/** "Октомври 2026", "2026 година" or "юни 2025 – окт 2026" */
+export function periodTitle(p: Period) {
+  if (p.from === p.to) return monthTitle(p.from)
+  if (isYear(p)) return `${p.from.slice(0, 4)} година`
+  const [from, to] = [p.from, p.to].map((m) => `${monthShort(m)} ${m.slice(0, 4)}`)
+  return `${from.endsWith(to.slice(-4)) ? monthShort(p.from) : from} – ${to}`
+}
+/** The month or the year before or after; null for any other period, or when nothing is there. */
+export function stepPeriod(p: Period, by: 1 | -1, months: string[]): Period | null {
+  const next = p.from === p.to ? oneMonth(addMonths(p.from, by)) : isYear(p) ? wholeYear(String(Number(p.from.slice(0, 4)) + by)) : null
+  return next && months.some((m) => isIn(next, m)) ? next : null
+}
+
 /** The month so many months after this one. */
 export function addMonths(month: string, n: number) {
   const all = Number(month.slice(0, 4)) * 12 + at(month) + n
