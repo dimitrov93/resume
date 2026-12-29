@@ -5,6 +5,7 @@ import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
 import { toCarFields, type CarReading } from './carPaper.ts'
 import { photoSearches, toPhotos } from './carPhotos.ts'
 import { cleanPlate, isVin, showPlate } from './plate.ts'
+import { knownCar, toVinCar, vinYear, wholeVin } from './vin.ts'
 
 test('a plate is the same in Cyrillic and Latin', () => {
   assert.equal(cleanPlate(' св 0000 ав '), 'CB0000AB')
@@ -66,4 +67,27 @@ test('a reminder says what runs out, when and for which car', () => {
   assert.equal(push.body, 'Кола, важи до 05.01.2027')
   assert.equal(push.url, '/dom/garazh?kola=x')
   assert.equal(reminderText({ id: 'x', name: 'Кола', plate: '', what: 'vignette', due: '2027-01-05', days: 0 }).title, 'Винетката изтича днес')
+})
+
+test('the year is read only from the makers that write it', () => {
+  assert.equal(vinYear('WAUZZZ4G4CN000000', 2026), 2012)
+  assert.equal(vinYear('WVWZZZ1KZ9W000000', 2026), 2009)
+  assert.equal(vinYear('TMBZZZ1U0Y0000000', 2026), 2000)
+  assert.equal(vinYear('WBA3D31060F000000', 2026), null)
+})
+
+test('a VIN gives the model, the year and the engines to choose from', () => {
+  const engines = [{ name: '3.0 TDI', power_hp: 245 }, { name: '3.0 TDI', power_hp: 245 }, { name: '2.0 TDI', power_hp: 177 }]
+  assert.deepEqual(toVinCar({ make: 'Audi', model: 'A6', generation: 'C7', engines }, 'WAUZZZ4G4CN000000'), { info: 'Audi A6, 2012, C7', engines: engines.slice(1) })
+  assert.equal(toVinCar({ make: 'Renault', model: 'Clio', generation: 'Clio III', engines: [] }, 'VF1BZ0B0645000000')?.info, 'Renault Clio, III')
+  assert.equal(toVinCar({ make: 'Audi', model: null, generation: null, engines: [] }, 'WAUZZZ4G4CN000000'), null)
+  assert.equal(wholeVin('wauzzz4g4cn 000000'), 'WAUZZZ4G4CN000000')
+  assert.equal(wholeVin('WAUZZZ4G4CN'), null)
+})
+
+test('the cars of Volkswagen Group are known from the VIN alone', () => {
+  assert.deepEqual(knownCar('WAUZZZ4G4CN000000'), { make: 'Audi', model: 'A6', generation: 'C7' })
+  assert.deepEqual(knownCar('WVWZZZAUZEW000000'), { make: 'Volkswagen', model: 'Golf 7', generation: null })
+  assert.equal(knownCar('WAUZZZQQ4CN000000'), null)
+  assert.equal(knownCar('WBA3D31060F000000'), null)
 })
