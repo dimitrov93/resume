@@ -1,3 +1,4 @@
+import type { CarFacts } from './carFacts'
 import type { Chain } from './catalog'
 import type { PriceUpdate } from './summary'
 import { many } from './text.ts'
@@ -52,8 +53,8 @@ export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null; /** Paths of the photos of the receipt, when it came from one. */ receipt: string[] }
 export type ShoppingList = { id: string; name: string }
 type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
-/** A free photo from Wikimedia Commons; `by` has the author and the license, which have to be shown. */
-export type WebPhoto = { url: string; page: string; by: string }
+/** A free photo from Wikimedia Commons; `by` has the author and the license, which have to be shown. `for` is the car the app picked it for by itself; one that a person picked has none and is `mine`. */
+export type WebPhoto = { url: string; page: string; by: string; for?: string; mine?: true }
 /** `path` is the household's own photo, `drawn` keeps the drawing. */
 export type CarPhoto = WebPhoto | { path: string } | { drawn: true }
 export type Car = {
@@ -79,6 +80,8 @@ export type Car = {
   /** What the official check said last; null when it was not asked. */
   vignette_found: boolean | null
   vignette_checked_at: string | null
+  /** The technical data of the model; null until it is asked for. */
+  facts: CarFacts | null
   position: number
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
