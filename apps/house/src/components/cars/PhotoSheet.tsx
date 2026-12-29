@@ -46,7 +46,7 @@ export function PhotoSheet({ car, onClose }: { car: Car; onClose: () => void }) 
       <div className="grid grid-cols-2 gap-2.5">
         {found === 'loading' && [0, 1, 2].map((i) => <Loading key={i} className="aspect-[3/2] rounded-[18px] bg-line" />)}
         {Array.isArray(found) && found.map((p, i) => (
-          <button key={p.url} aria-label={`Снимка ${i + 1}`} aria-pressed={p.url === chosen} onClick={() => void choose({ ...p, mine: true })} className="press aspect-[3/2] overflow-hidden rounded-[18px] bg-line aria-pressed:outline-4 aria-pressed:outline-sun">
+          <button key={p.url} aria-label={`Снимка ${i + 1}`} aria-pressed={p.url === chosen} onClick={() => void choose(p)} className="press aspect-[3/2] overflow-hidden rounded-[18px] bg-line aria-pressed:outline-4 aria-pressed:outline-sun">
             {/* eslint-disable-next-line @next/next/no-img-element -- from Wikimedia Commons */}
             <img src={p.url} alt="" loading="lazy" className="size-full object-cover" />
           </button>

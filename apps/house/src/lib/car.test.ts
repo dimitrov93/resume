@@ -4,7 +4,7 @@ import { readVignette } from '../../supabase/functions/check-vignette/vignette.t
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
 import { toCarFields, type CarReading } from './carPaper.ts'
 import { factGroups, factsKey } from './carFacts.ts'
-import { inOrder, needsPhoto, photoKey, photoSearches, toPhotos } from './carPhotos.ts'
+import { inOrder, photoSearches, toPhotos } from './carPhotos.ts'
 import { cleanPlate, isVin, showPlate } from './plate.ts'
 import { knownCar, toVinCar, vinYear, wholeVin } from './vin.ts'
 
@@ -97,18 +97,6 @@ test('the cars of Volkswagen Group are known from the VIN alone', () => {
 
 test('the order of the AI is followed, without wrong and repeated numbers', () => {
   assert.deepEqual(inOrder(['a', 'b', 'c'], [3, 1, 3, 9, 0]), ['c', 'a'])
-})
-
-test('the app changes only a photo it picked itself, for another model or colour', () => {
-  const car = { info: 'Audi A6, 2012', paint: 'light' as const }
-  const web = { url: 'u', page: 'p', by: 'b' }
-  assert.equal(needsPhoto({ ...car, photo: null }), true)
-  assert.equal(needsPhoto({ ...car, photo: web }), true)
-  assert.equal(needsPhoto({ ...car, photo: { ...web, for: photoKey(car) } }), false)
-  assert.equal(needsPhoto({ ...car, paint: 'dark', photo: { ...web, for: photoKey(car) } }), true)
-  assert.equal(needsPhoto({ ...car, photo: { ...web, mine: true } }), false)
-  assert.equal(needsPhoto({ ...car, photo: { path: 'x' } }), false)
-  assert.equal(needsPhoto({ ...car, photo: { drawn: true } }), false)
 })
 
 test('technical data without a value, or with an impossible one, is not shown', () => {
