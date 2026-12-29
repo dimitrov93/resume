@@ -34,7 +34,6 @@ export default function HouseholdPage() {
       ? people.filter((n) => !trade || tradeOf(n) === trade)
       : data.notes.filter((n) => n.shelf === shelf)
   const docs = data.documents.filter((d) => (find ? matches(d.title, SHELVES.documents.label) : shelf === 'documents'))
-  if (!find && shelf === 'readings') notes.sort((a, b) => (b.noted_on ?? '').localeCompare(a.noted_on ?? ''))
 
   const openDoc = async (doc: Doc) => {
     // Opened before the request, because phones block windows opened after a wait.
@@ -82,7 +81,7 @@ export default function HouseholdPage() {
             <li key={n.id} className="flex min-h-[62px] items-center gap-3">
               <button onClick={() => setSheet({ note: n })} className="press flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
                 {n.shelf === 'people' && <Tile icon={TRADES[tradeOf(n)].icon} tint={TRADES[tradeOf(n)].tint} />}
-                <TwoLines title={n.title} note={[about(n), n.value, n.noted_on && shortDate(n.noted_on)].filter(Boolean).join(', ')} />
+                <TwoLines title={n.title} note={[about(n), n.value].filter(Boolean).join(', ')} />
               </button>
               {n.phone && <a href={`tel:${n.phone.replace(/[^\d+]/g, '')}`} aria-label={`Обади се на ${n.title}`} className="soft-btn grid h-11 shrink-0 place-items-center px-4 text-[15px]">Обади се</a>}
             </li>

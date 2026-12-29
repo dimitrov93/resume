@@ -7,7 +7,7 @@ import type { Unit } from './units'
 export type ListId = 'house' | 'home' | 'cars'
 export type Repeat = 'week' | 'month' | 'quarter' | 'half' | 'year'
 export type Aisle = 'produce' | 'fridge' | 'pantry' | 'home' | 'other'
-export type Shelf = 'sizes' | 'people' | 'readings'
+export type Shelf = 'sizes' | 'people'
 export type Trade = 'cars' | 'heating' | 'plumbing' | 'electric' | 'cooling' | 'appliances' | 'repairs' | 'roof' | 'windows' | 'furniture' | 'locks' | 'garden' | 'computers' | 'other'
 export type Paint = 'light' | 'red' | 'blue' | 'dark' | 'amber'
 
@@ -85,7 +85,7 @@ export type Car = {
   position: number
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
-export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null; /** What a repairer does. */ trade?: Trade | null }
+export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; /** What a repairer does. */ trade?: Trade | null }
 /** One payment: `month` is the first day of the month it is for. */
 export type Bill = { id: string; name: string; subscription: boolean; month: string; amount: number }
 export type Doc = {
