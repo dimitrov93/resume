@@ -1,23 +1,25 @@
 'use client'
 
 import Link from 'next/link'
-import { addMonths, bigMoney, lastFull, monthTitle, sumOf } from '@/lib/bills'
+import { addMonths, bigMoney, lastFull, monthShort, sumOf } from '@/lib/bills'
 import { todayIso } from '@/lib/dates'
 import { useStore } from '@/lib/store'
 
-/** Opens the bills from "Дом", with the last months as small bars. */
+/** Opens the bills from "Дом". It stands among the shelves, with the last months as bars in place of the icon. */
 export function BillsTile() {
   const { bills } = useStore().data
   const last = lastFull(bills, todayIso())
-  const sums = Array.from({ length: 8 }, (_, i) => sumOf(bills.filter((b) => b.month === addMonths(last, i - 7))))
+  const sums = Array.from({ length: 5 }, (_, i) => sumOf(bills.filter((b) => b.month === addMonths(last, i - 4))))
   const top = Math.max(...sums, 1)
   return (
-    <Link href="/dom/smetki" className="press relative col-span-2 flex min-h-[104px] flex-col overflow-hidden rounded-[24px] bg-mist p-3.5 text-pine">
-      <span className="text-[20px] leading-[26px] font-black">Сметки</span>
-      <span className="note">{bills.length ? <>{monthTitle(last)}<b className="block font-extrabold">{bigMoney(sums[7])}</b></> : 'Какво плащаме'}</span>
-      <span aria-hidden className="absolute right-4 bottom-0 flex h-[78px] items-end gap-[5px]">
-        {sums.map((sum, i) => <span key={i} className={`w-[13px] rounded-t-[5px] ${i === 7 ? 'bg-sun' : 'bg-pine/35'}`} style={{ height: `${Math.max(8, (sum / top) * 100)}%` }} />)}
+    <Link href="/dom/smetki" className="press flex min-h-[104px] flex-col justify-between gap-1 rounded-[24px] bg-coral-tint p-3.5 font-extrabold text-coral-ink">
+      <span className="flex items-end justify-between gap-2">
+        <span aria-hidden className="flex h-8 items-end gap-[3px]">
+          {sums.map((sum, i) => <span key={i} className={`w-[7px] rounded-t-[3px] bg-current ${i === 4 ? '' : 'opacity-40'}`} style={{ height: `${Math.max(12, (sum / top) * 100)}%` }} />)}
+        </span>
+        {bills.length > 0 && <span className="text-right text-[13px] leading-4 whitespace-nowrap">{monthShort(last)}<b className="block">{bigMoney(sums[4])}</b></span>}
       </span>
+      Сметки
     </Link>
   )
 }
