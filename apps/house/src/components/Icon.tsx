@@ -20,6 +20,7 @@ const PATHS = {
   dots: 'M6 12h.1M12 12h.1M18 12h.1',
   'add-box': 'M5 4h14v16H5zM12 8v8M8 12h8',
   menu: 'M4 7h16M4 12h16M10 17h10',
+  trend: 'M4 5v15h16M8 9h4v3h3v4h4',
   pot: 'M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6c0-1.5 1-1.5 1-3M14 6c0-1.5 1-1.5 1-3',
   close: 'M6 6l12 12M18 6L6 18',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4',

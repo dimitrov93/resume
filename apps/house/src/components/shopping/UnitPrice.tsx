@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import type { Product } from '@/lib/catalog'
+import type { Chain, Product } from '@/lib/catalog'
 import { useStore } from '@/lib/store'
 import { sourceLine } from '@/lib/source'
 import { keysOf } from '@/lib/text'
 import type { Found } from '@/lib/storePrice'
 import { UNITS, readNumber, showNumber, showPrice, type Unit } from '@/lib/units'
 import { useProductSettings } from '@/lib/useProductSettings'
+import { PriceTrend } from '@/components/shopping/PriceHistory'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
 
 export const UnitChips = ({ value, onPick }: { value: Unit; onPick: (unit: Unit) => void }) => (
@@ -18,7 +19,7 @@ export const PriceField = ({ unit, ...input }: { unit: Unit } & React.InputHTMLA
 )
 
 /** Changes how a product is sold and its price. `unit` and `found` are what the stores say. */
-export function ProductSheet({ product, unit: storeUnit, found, onClose }: { product: Product; unit: Unit; found: Found | null; onClose: () => void }) {
+export function ProductSheet({ product, unit: storeUnit, found, chain, onClose }: { product: Product; unit: Unit; found: Found | null; /** The store it is looked at in. */ chain: Chain | null; onClose: () => void }) {
   const storePrice = found?.price ?? null
   const { say } = useStore()
   const { settle, change, forget } = useProductSettings()
@@ -48,6 +49,7 @@ export function ProductSheet({ product, unit: storeUnit, found, onClose }: { pro
     <Sheet title="Мярка и цена" onClose={onClose}>
       <SheetForm save={save}>
         <p className="font-extrabold break-words">{product.title}</p>
+        <PriceTrend of={{ key: product.key, from: found?.price_from }} chain={chain} />
         <UnitChips value={unit} onPick={pick} />
         <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
         <p className="note">Помни се и за следващия път, и за двамата.{found && ` Без твоя цена е ${showPrice(found.price, storeUnit)}. ${sourceLine(found.price_from)}`}</p>

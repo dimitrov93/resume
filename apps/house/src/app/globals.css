@@ -192,6 +192,27 @@
   }
 }
 
+/* The line of a price draws itself (PriceHistory.tsx); the slider over it is not seen, only its finger. */
+.price-line {
+  stroke-dasharray: 1;
+  animation: price-line 0.7s ease-out;
+}
+.price-drag {
+  opacity: 0;
+  margin: 0;
+  touch-action: pan-y;
+}
+.relative:has(> .price-drag:focus-visible) {
+  outline: 3px solid var(--color-sun);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+@keyframes price-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 /* The sleeping cat (NoTasks.tsx). */
 .nap :is(.nap-body, .nap-head, .nap-ear, .nap-tail, .nap-plant, .nap-z) {
   transform-box: fill-box;

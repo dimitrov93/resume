@@ -10,6 +10,7 @@ import { UNITS, convert, readNumber, showNumber, type Unit } from '@/lib/units'
 import { useProductSettings } from '@/lib/useProductSettings'
 import { useReprice } from '@/lib/useReprice'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
+import { PriceTrend } from '@/components/shopping/PriceHistory'
 import { PriceField, UnitChips } from '@/components/shopping/UnitPrice'
 
 /** Everything about one product on a list or in a recipe. */
@@ -61,6 +62,7 @@ export function ItemSheet({ item, onClose }: { item: ShoppingItem | RecipeItem; 
         <UnitChips value={unit} onPick={pickUnit} />
         <PriceField unit={unit} value={price} onChange={(e) => setPrice(e.target.value)} />
         {item.price !== null && unchanged(readNumber(price)) && item.price_from && <p className="note -mt-1">{sourceLine(item.price_from)}</p>}
+        <PriceTrend of={{ key: item.product_key, from: item.price_from }} />
         <Field label="Бележка" placeholder="например по-зрели" maxLength={60} value={qty} onChange={(e) => setQty(e.target.value)} />
         <Chips label="Къде в магазина" options={optionsOf(AISLES)} value={aisle} onPick={setAisle} />
         {table === 'shopping' && data.shopping_lists.length > 0 && (
