@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
+import { VinField } from '@/components/cars/VinField'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
 import { toCarFields } from '@/lib/carPaper'
 import { OIL_INTERVAL, PAINTS, km, readKm } from '@/lib/cars'
@@ -33,6 +34,7 @@ export function CarSheet({ car, onClose, onAdded }: { car?: Car; onClose: () => 
     power_hp: String(car?.power_hp ?? ''),
   })
   const [scan, setScan] = useState<'reading' | { text: string; failed: boolean } | null>(null)
+  const [fromVin, setFromVin] = useState('')
   const [paint, setPaint] = useState<Paint>(car?.paint ?? 'light')
   const bind = (key: keyof typeof f) => ({ value: f[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [key]: e.target.value }) })
   const read = async (files: File[]) => {
@@ -88,11 +90,22 @@ export function CarSheet({ car, onClose, onAdded }: { car?: Car; onClose: () => 
   return (
     <Sheet title={car ? 'Данни за колата' : 'Нова кола'} onClose={onClose}>
       <SheetForm save={save} remove={car && drop}>
+        <VinField
+          value={f.vin}
+          engine={f.engine && `${f.engine}, ${f.power_hp} к.с.`}
+          onChange={(vin) => setF((old) => ({ ...old, vin }))}
+          onCar={({ info }) => {
+            // Only over what an earlier VIN filled in: what the person wrote stays.
+            setF((old) => ({ ...old, info: !old.info.trim() || old.info === fromVin ? info : old.info }))
+            setFromVin(info)
+          }}
+          onEngine={(e) => setF((old) => ({ ...old, engine: e.name, power_hp: String(e.power_hp) }))}
+        />
         <div className="rounded-[22px] bg-ground p-3.5">
           {scan === 'reading' ? (
             <p role="status" className="grid h-12 place-items-center font-extrabold text-pine"><span className="animate-pulse">Чета…</span></p>
           ) : (
-            <PhotoPick label="Попълни от талона" className="soft-btn h-12" onPick={(files) => void read(files)} />
+            <PhotoPick label="Или снимай талона" className="soft-btn h-12" onPick={(files) => void read(files)} />
           )}
           {scan && scan !== 'reading' ? (
             <p role={scan.failed ? 'alert' : 'status'} className={`mt-2 text-center font-extrabold ${scan.failed ? 'text-coral-ink' : 'text-leaf-ink'}`}>{scan.text}</p>
@@ -107,7 +120,6 @@ export function CarSheet({ car, onClose, onAdded }: { car?: Car; onClose: () => 
           <Field label="Двигател" placeholder="3.0 дизел" maxLength={60} {...bind('engine')} />
           <Field label="Конски сили" inputMode="numeric" maxLength={4} {...bind('power_hp')} />
         </div>
-        <Field label="VIN (номер на рамата)" autoCapitalize="characters" maxLength={20} {...bind('vin')} />
         <Chips label="Цвят" options={keysOf(PAINTS).map((value) => ({ value, label: PAINTS[value].label }))} value={paint} onPick={setPaint} />
         {car ? (
           <>
