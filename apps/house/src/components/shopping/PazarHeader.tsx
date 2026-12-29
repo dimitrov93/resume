@@ -15,6 +15,7 @@ import type { ShoppingList } from '@/lib/types'
 
 const PLACES = [
   { at: '/pazar/recepti', title: 'Рецепти', icon: 'pot' },
+  { at: '/pazar/ceni', title: 'Цени по дни', icon: 'trend' },
   { at: '/pazar/istoriya', title: 'История', icon: 'receipt' },
 ] as const
 /** The list to add to from a page: its own, or the main one. */

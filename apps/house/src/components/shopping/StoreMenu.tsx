@@ -37,7 +37,7 @@ function Stores({ items, store, onPick, onCompare }: Props & { onCompare: () => 
       <p className="note px-3 pt-1 pb-1.5">{!result ? 'Смятам колко излиза…' : !result.shared ? 'Няма общи продукти с цена, за да ги сравня.' : result.shared < items.length ? `Сумите са за ${products(result.shared)}, които ги има навсякъде.` : 'Сумите са за целия списък.'}</p>
       <MenuLine />
       <MenuItem onClick={onCompare} end={<Icon name="down" size={18} weight={2.8} className="-rotate-90 text-soft" />}>Сравни по продукти</MenuItem>
-      <MenuItem onClick={() => router.push('/pazar/ceni')} end={changes > 0 ? <span className="rounded-full bg-leaf-tint px-2.5 text-[15px] text-leaf-ink">{changes}</span> : <Icon name="down" size={18} weight={2.8} className="-rotate-90 text-soft" />}>Нови цени</MenuItem>
+      <MenuItem onClick={() => router.push('/pazar/ceni')} end={changes > 0 ? <span className="rounded-full bg-leaf-tint px-2.5 text-[15px] text-leaf-ink">{changes}</span> : <Icon name="down" size={18} weight={2.8} className="-rotate-90 text-soft" />}>Цени по дни</MenuItem>
     </>
   )
 }

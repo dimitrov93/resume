@@ -96,7 +96,7 @@ export function Products({ target, groupId, q, brief = false, onEnd }: Props) {
       {!brief && <p className="mx-1 mt-5 text-[14px] leading-5 text-soft">
         Продукти и цени: Комисия за защита на потребителите, „Колко струва“, офертите на kaufland.bg и lidl.bg и магазинът lito.bg{date && `, към ${shortDate(date)}`}. {single === PHARMACY ? 'Цената е средната от няколко вериги аптеки, в твоята може да е друга.' : 'Цената може да е различна в твоя магазин.'}
       </p>}
-      {editing && <ProductSheet {...editing} onClose={() => setEditing(null)} />}
+      {editing && <ProductSheet {...editing} chain={chain} onClose={() => setEditing(null)} />}
     </>
   )
 }
