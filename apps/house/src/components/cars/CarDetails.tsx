@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CarSheet, KmSheet, LogSheet } from '@/components/cars/CarSheets'
 import { CarView } from '@/components/cars/CarView'
 import { DueSheet } from '@/components/cars/DueSheet'
+import { FactsCard } from '@/components/cars/FactsCard'
 import { PhotoSheet } from '@/components/cars/PhotoSheet'
 import { Plate } from '@/components/cars/Plate'
 import { Icon } from '@/components/Icon'
@@ -20,7 +21,7 @@ export function CarDetails({ car }: { car: Car }) {
   const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | keyof typeof CHECKS | CarLog | null>(null)
   const close = () => setSheet(null)
   const vignette = useVignette(car, sheet === null)
-  useFirstPhoto(car)
+  useFirstPhoto(car, sheet === null)
 
   const oilLeft = car.km !== null && car.oil_due_km !== null ? car.oil_due_km - car.km : null
   const due = carDates(car).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
@@ -135,6 +136,8 @@ export function CarDetails({ car }: { car: Car }) {
             <p className="mt-1 text-soft">Ремонти, смени и грешки от OBDeleven се пазят тук.</p>
           )}
         </section>
+
+        <FactsCard key={car.id} car={car} ready={sheet === null} />
       </div>
       {sheet === 'edit' && <CarSheet key={car.id} car={car} onClose={close} />}
       {sheet === 'km' && <KmSheet car={car} onClose={close} />}

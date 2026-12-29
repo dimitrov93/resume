@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { CarPicture } from '@/components/cars/CarPicture'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
 import { Loading, Sheet } from '@/components/ui'
-import { findCarPhotos } from '@/lib/carPhotos'
+import { findCarPhotos } from '@/lib/findPhotos'
 import { shrink } from '@/lib/files'
 import { useStore } from '@/lib/store'
 import type { Car, CarPhoto, WebPhoto } from '@/lib/types'
@@ -14,9 +14,10 @@ export function PhotoSheet({ car, onClose }: { car: Car; onClose: () => void }) 
   const { edit, putDocument, dropDocument, say } = useStore()
   const [found, setFound] = useState<WebPhoto[] | null | 'loading'>('loading')
   const [busy, setBusy] = useState(false)
+  const { info, paint } = car
   useEffect(() => {
-    void findCarPhotos(car.info).then(setFound)
-  }, [car.info])
+    void findCarPhotos({ info, paint }).then((f) => setFound(f && f.photos))
+  }, [info, paint])
 
   const choose = async (photo: CarPhoto) => {
     if (busy) return
@@ -41,10 +42,11 @@ export function PhotoSheet({ car, onClose }: { car: Car; onClose: () => void }) 
     <Sheet title="Снимка на колата" onClose={onClose}>
       {busy ? <p className="grid h-[56px] place-items-center font-extrabold text-pine" role="status">Записвам…</p> : <PhotoPick label="Снимай твоята кола" className="main-btn" onPick={(files) => void upload(files)} />}
       <h3 className="mt-5 mb-2 font-extrabold">Или избери готова</h3>
+      {found === 'loading' && <p role="status" className="note mb-2">Подбирам най-хубавите…</p>}
       <div className="grid grid-cols-2 gap-2.5">
         {found === 'loading' && [0, 1, 2].map((i) => <Loading key={i} className="aspect-[3/2] rounded-[18px] bg-line" />)}
         {Array.isArray(found) && found.map((p, i) => (
-          <button key={p.url} aria-label={`Снимка ${i + 1}`} aria-pressed={p.url === chosen} onClick={() => void choose(p)} className="press aspect-[3/2] overflow-hidden rounded-[18px] bg-line aria-pressed:outline-4 aria-pressed:outline-sun">
+          <button key={p.url} aria-label={`Снимка ${i + 1}`} aria-pressed={p.url === chosen} onClick={() => void choose({ ...p, mine: true })} className="press aspect-[3/2] overflow-hidden rounded-[18px] bg-line aria-pressed:outline-4 aria-pressed:outline-sun">
             {/* eslint-disable-next-line @next/next/no-img-element -- from Wikimedia Commons */}
             <img src={p.url} alt="" loading="lazy" className="size-full object-cover" />
           </button>
@@ -55,7 +57,7 @@ export function PhotoSheet({ car, onClose }: { car: Car; onClose: () => void }) 
       </div>
       {found === null && <p className="note mt-3">Готовите снимки не се заредиха. Опитай пак след малко.</p>}
       {Array.isArray(found) && !found.length && <p className="note mt-3">{car.info ? 'Няма готова снимка за този модел.' : 'Впиши модела на колата, за да намеря снимки.'}</p>}
-      <p className="note mt-3">Готовите снимки са на същия модел, от Wikimedia Commons.</p>
+      <p className="note mt-3">Готовите снимки са на същия модел, от Wikimedia Commons. AI ги подрежда по поколение, цвят и кадър.</p>
     </Sheet>
   )
 }

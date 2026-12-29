@@ -3,7 +3,8 @@ import test from 'node:test'
 import { readVignette } from '../../supabase/functions/check-vignette/vignette.ts'
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
 import { toCarFields, type CarReading } from './carPaper.ts'
-import { photoSearches, toPhotos } from './carPhotos.ts'
+import { factGroups, factsKey } from './carFacts.ts'
+import { inOrder, needsPhoto, photoKey, photoSearches, toPhotos } from './carPhotos.ts'
 import { cleanPlate, isVin, showPlate } from './plate.ts'
 import { knownCar, toVinCar, vinYear, wholeVin } from './vin.ts'
 
@@ -46,6 +47,8 @@ test('an unclear answer is not taken for a missing vignette', () => {
 
 test('photos are searched by model and year', () => {
   assert.deepEqual(photoSearches('Audi A6, 2012, quattro'), ['Audi A6 2012', 'Audi A6'])
+  assert.deepEqual(photoSearches('Audi A6, 2012, C7'), ['Audi A6 C7', 'Audi A6 2012', 'Audi A6'])
+  assert.deepEqual(photoSearches('Renault Clio, III'), ['Renault Clio III', 'Renault Clio'])
   assert.deepEqual(photoSearches(''), [])
 })
 
@@ -90,4 +93,30 @@ test('the cars of Volkswagen Group are known from the VIN alone', () => {
   assert.deepEqual(knownCar('WVWZZZAUZEW000000'), { make: 'Volkswagen', model: 'Golf 7', generation: null })
   assert.equal(knownCar('WAUZZZQQ4CN000000'), null)
   assert.equal(knownCar('WBA3D31060F000000'), null)
+})
+
+test('the order of the AI is followed, without wrong and repeated numbers', () => {
+  assert.deepEqual(inOrder(['a', 'b', 'c'], [3, 1, 3, 9, 0]), ['c', 'a'])
+})
+
+test('the app changes only a photo it picked itself, for another model or colour', () => {
+  const car = { info: 'Audi A6, 2012', paint: 'light' as const }
+  const web = { url: 'u', page: 'p', by: 'b' }
+  assert.equal(needsPhoto({ ...car, photo: null }), true)
+  assert.equal(needsPhoto({ ...car, photo: web }), true)
+  assert.equal(needsPhoto({ ...car, photo: { ...web, for: photoKey(car) } }), false)
+  assert.equal(needsPhoto({ ...car, paint: 'dark', photo: { ...web, for: photoKey(car) } }), true)
+  assert.equal(needsPhoto({ ...car, photo: { ...web, mine: true } }), false)
+  assert.equal(needsPhoto({ ...car, photo: { path: 'x' } }), false)
+  assert.equal(needsPhoto({ ...car, photo: { drawn: true } }), false)
+})
+
+test('technical data without a value, or with an impossible one, is not shown', () => {
+  const nothing = { engine_code: null, cylinders: null, torque_nm: null, gearbox: null, drive: null, acceleration_s: null, top_speed_kmh: null, consumption_l: null, tank_l: null, oil_l: null, oil_spec: null, timing: null, tires: [], weight_kg: null, length_mm: null, trunk_l: null }
+  assert.deepEqual(factGroups(nothing), [])
+  assert.deepEqual(factGroups({ ...nothing, torque_nm: 580, oil_l: 640, length_mm: 4915 }), [
+    { name: 'Двигател и каране', rows: [['Въртящ момент', '580 Нм']] },
+    { name: 'Размери', rows: [['Дължина', '4,9 м']] },
+  ])
+  assert.equal(factsKey({ info: 'Audi A6', engine: '3.0 TDI', power_hp: null }), null)
 })

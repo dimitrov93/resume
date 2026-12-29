@@ -13,7 +13,7 @@ const SOON = 30
 /** A car in the garage: its photo, what it is, and how long its papers last. */
 export function CarCard({ car, ready }: { car: Car; ready: boolean }) {
   const { checking } = useVignette(car, ready)
-  useFirstPhoto(car)
+  useFirstPhoto(car, ready)
   const about = [car.engine, car.power_hp && `${car.power_hp} к.с.`, car.km !== null && `${km(car.km)} км`].filter(Boolean).join(' · ') || car.info
   return (
     <Link href={carUrl(car.id)} className="press card block overflow-hidden">
