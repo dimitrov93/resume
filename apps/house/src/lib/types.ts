@@ -51,6 +51,10 @@ export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null; /** Paths of the photos of the receipt, when it came from one. */ receipt: string[] }
 export type ShoppingList = { id: string; name: string }
 type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
+/** A free photo from Wikimedia Commons; `by` has the author and the license, which have to be shown. */
+export type WebPhoto = { url: string; page: string; by: string }
+/** `path` is the household's own photo, `drawn` keeps the drawing. */
+export type CarPhoto = WebPhoto | { path: string } | { drawn: true }
 export type Car = {
   id: string
   name: string
@@ -65,6 +69,15 @@ export type Car = {
   tires: string
   oil_spec: string
   spare_tires: string
+  plate: string
+  vin: string
+  engine: string
+  power_hp: number | null
+  /** Null until one is found for the model. */
+  photo: CarPhoto | null
+  /** What the official check said last; null when it was not asked. */
+  vignette_found: boolean | null
+  vignette_checked_at: string | null
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null }
