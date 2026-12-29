@@ -2,6 +2,8 @@ import path from 'node:path'
 import type { NextConfig } from 'next'
 
 const config: NextConfig = {
+  // Lets an open app see that there is a newer one (src/lib/version.ts).
+  env: { NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   turbopack: { root: path.join(import.meta.dirname, '../..') },
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   async redirects() {
