@@ -1,15 +1,19 @@
 'use client'
 
 import { useState } from 'react'
+import { PhotoPick } from '@/components/receipts/PhotoPick'
 import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
+import { toCarFields } from '@/lib/carPaper'
 import { OIL_INTERVAL, PAINTS, km, readKm } from '@/lib/cars'
 import { todayIso } from '@/lib/dates'
+import { cleanPlate, cleanVin, isVin } from '@/lib/plate'
+import { readCar } from '@/lib/readCar'
 import { useStore } from '@/lib/store'
 import { keysOf } from '@/lib/text'
 import type { Car, CarLog, Paint } from '@/lib/types'
 
 export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
-  const { data, add, edit, remove, say } = useStore()
+  const { data, add, edit, remove, dropDocument, say } = useStore()
   const [f, setF] = useState({
     name: car?.name ?? '',
     info: car?.info ?? '',
@@ -22,10 +26,32 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
     tires: car?.tires ?? '',
     oil_spec: car?.oil_spec ?? '',
     spare_tires: car?.spare_tires ?? '',
+    plate: car?.plate ?? '',
+    vin: car?.vin ?? '',
+    engine: car?.engine ?? '',
+    power_hp: String(car?.power_hp ?? ''),
   })
+  const [scan, setScan] = useState<'reading' | { text: string; failed: boolean } | null>(null)
   const [paint, setPaint] = useState<Paint>(car?.paint ?? 'light')
   const bind = (key: keyof typeof f) => ({ value: f[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [key]: e.target.value }) })
+  const read = async (files: File[]) => {
+    setScan('reading')
+    const reading = await readCar(files)
+    if (typeof reading === 'string') return setScan({ text: reading, failed: true })
+    const found = toCarFields(reading)
+    if (!Object.keys(found).length) return setScan({ text: 'Не се чете нищо за колата. Опитай по-отблизо и на светло.', failed: true })
+    // What the person added after the model and the year ("quattro") stays.
+    setF((old) => ({ ...old, ...found, ...(found.info && old.info.startsWith(found.info) && { info: old.info }), name: old.name || (found.info?.split(',')[0] ?? '') }))
+    if (reading.paint) setPaint(reading.paint)
+    setScan({ text: 'Попълних каквото намерих. Прегледай го и запиши.', failed: false })
+  }
   const save = async () => {
+    const plate = cleanPlate(f.plate)
+    const vin = cleanVin(f.vin)
+    if (vin && !isVin(vin)) {
+      say('VIN номерът е от 17 знака, без буквите I, O и Q.')
+      return false
+    }
     if (!f.name.trim()) {
       say('Напиши име на колата.')
       return false
@@ -34,20 +60,49 @@ export function CarSheet({ car, onClose }: { car?: Car; onClose: () => void }) {
       ...f,
       name: f.name.trim(),
       paint,
+      plate,
+      vin,
+      power_hp: readKm(f.power_hp) || null,
       km: readKm(f.km),
       oil_due_km: readKm(f.oil_due_km),
       oil_interval_km: readKm(f.oil_interval_km) || OIL_INTERVAL,
       vignette_due: f.vignette_due || null,
       insurance_due: f.insurance_due || null,
       inspection_due: f.inspection_due || null,
+      // What the official check said is about the old plate, or older than the date written now.
+      ...(plate !== (car?.plate ?? '') && { vignette_found: null, vignette_checked_at: null }),
+      ...(f.vignette_due !== (car?.vignette_due ?? '') && { vignette_found: null }),
     }
     return car ? edit('cars', car.id, row) : !!(await add('cars', { ...row, position: data.cars.length }))
   }
+  const drop = async () => {
+    const ok = await remove('cars', car!.id)
+    if (ok && car?.photo && 'path' in car.photo) void dropDocument(car.photo.path)
+    return ok
+  }
   return (
     <Sheet title={car ? 'Данни за колата' : 'Нова кола'} onClose={onClose}>
-      <SheetForm save={save} remove={car && (() => remove('cars', car.id))}>
+      <SheetForm save={save} remove={car && drop}>
+        <div className="rounded-[22px] bg-ground p-3.5">
+          {scan === 'reading' ? (
+            <p role="status" className="grid h-12 place-items-center font-extrabold text-pine"><span className="animate-pulse">Чета…</span></p>
+          ) : (
+            <PhotoPick label="Попълни от талона" className="soft-btn h-12" onPick={(files) => void read(files)} />
+          )}
+          {scan && scan !== 'reading' ? (
+            <p role={scan.failed ? 'alert' : 'status'} className={`mt-2 text-center font-extrabold ${scan.failed ? 'text-coral-ink' : 'text-leaf-ink'}`}>{scan.text}</p>
+          ) : (
+            <p className="note mt-2 text-center">Става и с полицата или прегледа. Снимай само данните за колата и закрий името и ЕГН: снимката се чете от Gemini на Google и не се пази тук.</p>
+          )}
+        </div>
         <Field label="Име" maxLength={40} {...bind('name')} />
-        <Field label="Година и модел" maxLength={80} {...bind('info')} />
+        <Field label="Модел и година" placeholder="например Audi A6, 2012" maxLength={80} {...bind('info')} />
+        <Field label="Регистрационен номер" autoCapitalize="characters" maxLength={14} {...bind('plate')} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Двигател" placeholder="3.0 дизел" maxLength={60} {...bind('engine')} />
+          <Field label="Конски сили" inputMode="numeric" maxLength={4} {...bind('power_hp')} />
+        </div>
+        <Field label="VIN (номер на рамата)" autoCapitalize="characters" maxLength={20} {...bind('vin')} />
         <Chips label="Цвят" options={keysOf(PAINTS).map((value) => ({ value, label: PAINTS[value].label }))} value={paint} onPick={setPaint} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Километри" inputMode="numeric" {...bind('km')} />

@@ -1,21 +1,27 @@
 'use client'
 
 import { useState } from 'react'
-import { CarPicture } from '@/components/cars/CarPicture'
 import { CarSheet, KmSheet, LogSheet } from '@/components/cars/CarSheets'
+import { CarView } from '@/components/cars/CarView'
+import { DueSheet } from '@/components/cars/DueSheet'
+import { PhotoSheet } from '@/components/cars/PhotoSheet'
+import { Plate } from '@/components/cars/Plate'
 import { Icon } from '@/components/Icon'
 import { BackLink, Bar, DueBadge, Segmented, TwoLines } from '@/components/ui'
-import { OIL_SOON, carDates, km } from '@/lib/cars'
-import { shortDate } from '@/lib/dates'
+import { CHECKS, OIL_SOON, carDates, km } from '@/lib/cars'
+import { isToday, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
+import { useFirstPhoto, useVignette } from '@/lib/useCarChecks'
 import type { CarLog } from '@/lib/types'
 
 export default function CarsPage() {
   const { data } = useStore()
   const [picked, setPicked] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<'new' | 'edit' | 'km' | 'log' | CarLog | null>(null)
+  const [sheet, setSheet] = useState<'new' | 'edit' | 'km' | 'log' | 'photo' | keyof typeof CHECKS | CarLog | null>(null)
   const car = data.cars.find((c) => c.id === picked) ?? data.cars[0]
   const close = () => setSheet(null)
+  const vignette = useVignette(car, sheet === null)
+  useFirstPhoto(car)
 
   if (!car)
     return (
@@ -34,6 +40,8 @@ export default function CarsPage() {
   const due = carDates(car).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
   const log = data.car_log.filter((l) => l.car_id === car.id)
 
+  const credit = car.photo && 'url' in car.photo ? car.photo : null
+
   return (
     <main className="mx-auto max-w-[520px] bg-white" style={{ minHeight: '100dvh', paddingBottom: 'calc(env(safe-area-inset-bottom) + 110px)' }}>
       <div className="relative h-[288px] overflow-hidden bg-pine text-white">
@@ -41,6 +49,9 @@ export default function CarsPage() {
           <path d="M0 206c70-36 130-26 200-12s130-6 190-26v120H0z" fill="#2f8270" />
           <path d="M0 246h390v42H0z" fill="#12302b" />
         </svg>
+        <CarView car={car} photoClass="inset-0 size-full" drawingClass="top-[148px] left-1/2 w-[306px] -translate-x-1/2" />
+        {/* Keeps the name readable on any photo. */}
+        {car.photo && !('drawn' in car.photo) && <div aria-hidden className="absolute inset-x-0 top-0 h-[170px] bg-linear-to-b from-ink/90 via-ink/60 to-transparent" />}
         <div className="absolute left-[18px] right-[18px] flex items-start gap-3 text-ink" style={{ top: 'calc(env(safe-area-inset-top) + 22px)' }}>
           <BackLink href="/dom" label="Към дома" />
           <div className="min-w-0 flex-1 text-white">
@@ -49,11 +60,25 @@ export default function CarsPage() {
           </div>
           <button aria-label="Промени данните за колата" onClick={() => setSheet('edit')} className="press grid size-12 shrink-0 place-items-center rounded-[18px] bg-white text-pine"><Icon name="pencil" /></button>
         </div>
-        <CarPicture key={car.id} paint={car.paint} className="top-[148px] left-1/2 w-[306px] -translate-x-1/2" />
+        {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="absolute bottom-7 left-0 max-w-[75%] truncate rounded-r-lg bg-ink/75 px-2.5 py-1 text-[12px] leading-4 text-white">Снимка: {credit.by || 'Wikimedia Commons'}</a>}
+        <button aria-label="Смени снимката" onClick={() => setSheet('photo')} className="press absolute right-[18px] bottom-9 grid size-11 place-items-center rounded-[16px] bg-white text-pine"><Icon name="camera" size={22} /></button>
       </div>
 
       <div className="relative -mt-6 rounded-t-[28px] bg-white px-[18px] pt-4">
         {data.cars.length > 1 && <Segmented label="Коя кола" options={data.cars.map((c) => ({ value: c.id, label: c.name }))} value={car.id} onPick={setPicked} />}
+
+        {(car.plate || car.engine || car.power_hp) && (
+          <div className="mx-1 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {car.plate && <Plate plate={car.plate} />}
+            <p className="text-[18px] font-black">{[car.engine, car.power_hp && `${car.power_hp} к.с.`].filter(Boolean).join(' · ')}</p>
+          </div>
+        )}
+        {!(car.plate && car.power_hp) && (
+          <button onClick={() => setSheet('edit')} className="press mt-4 flex w-full items-center gap-3 rounded-[22px] bg-mist p-3.5 text-left text-pine">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="camera" size={24} /></span>
+            <TwoLines title="Снимай талона" note="Двигател, конски сили, номер и VIN се попълват сами." />
+          </button>
+        )}
 
         {oilLeft !== null ? (
           <div className="mx-1 mt-4">
@@ -65,18 +90,30 @@ export default function CarsPage() {
         )}
 
         <ul className="mx-1 mt-3">
-          {due.map((d) => (
-            <li key={d.name} className="flex min-h-14 items-center justify-between gap-3">
-              <TwoLines title={d.name} note={d.date && shortDate(d.date)} />
-              {d.date ? <DueBadge date={d.date} soon={30} tint="bg-honey" /> : <button onClick={() => setSheet('edit')} className="h-11 px-2 font-extrabold text-pine">Добави дата</button>}
-            </li>
-          ))}
+          {due.map(({ key, name, date }) => {
+            const official = key === 'vignette_due' && car.plate
+            const missing = official && car.vignette_found === false
+            const at = car.vignette_checked_at
+            const note = official
+              ? vignette.checking ? 'Проверявам…' : [date && shortDate(date), car.vignette_found !== null && at && `проверена ${isToday(at) ? 'днес' : shortDate(at)}`].filter(Boolean).join(', ')
+              : date && shortDate(date)
+            return (
+              <li key={key}>
+                <button onClick={() => (key !== 'vignette_due' ? setSheet(key) : official ? vignette.check() : setSheet('edit'))} disabled={vignette.checking && !!official} className="press flex min-h-14 w-full items-center justify-between gap-3 text-left">
+                  <TwoLines title={name} note={note} />
+                  {missing ? <span className="shrink-0 rounded-[13px] bg-coral-tint px-3 py-1.5 text-[15px] leading-5 font-extrabold text-coral-ink">няма</span>
+                    : date ? <DueBadge date={date} soon={30} tint="bg-honey" />
+                    : <span className="px-2 font-extrabold text-pine">{key !== 'vignette_due' || official ? 'Провери' : 'Добави номер'}</span>}
+                </button>
+              </li>
+            )
+          })}
         </ul>
 
         <h2 className="mx-1 mt-4 mb-1">За сервиза и магазина</h2>
         <dl className="mx-1">
-          {[['Модел', car.info], ['Гуми', car.tires], ['Масло', car.oil_spec], ['Другите гуми', car.spare_tires]].map(([k, v]) => (
-            <div key={k} className="flex min-h-10 items-center justify-between gap-4"><dt className="shrink-0 text-soft">{k}</dt><dd className="text-right font-extrabold">{v || 'не е вписано'}</dd></div>
+          {[['Модел', car.info], ['VIN', car.vin], ['Гуми', car.tires], ['Масло', car.oil_spec], ['Другите гуми', car.spare_tires]].map(([k, v]) => (
+            <div key={k} className="flex min-h-10 items-center justify-between gap-4"><dt className="shrink-0 text-soft">{k}</dt><dd className="min-w-0 text-right font-extrabold break-words select-text">{v || 'не е вписано'}</dd></div>
           ))}
         </dl>
 
@@ -103,6 +140,8 @@ export default function CarsPage() {
       {sheet === 'new' && <CarSheet onClose={close} />}
       {sheet === 'edit' && <CarSheet key={car.id} car={car} onClose={close} />}
       {sheet === 'km' && <KmSheet car={car} onClose={close} />}
+      {sheet === 'photo' && <PhotoSheet car={car} onClose={close} />}
+      {(sheet === 'insurance_due' || sheet === 'inspection_due') && <DueSheet car={car} due={sheet} title={due.find((d) => d.key === sheet)!.name} onClose={close} />}
       {sheet === 'log' && <LogSheet car={car} onClose={close} />}
       {sheet && typeof sheet === 'object' && <LogSheet car={car} entry={sheet} onClose={close} />}
     </main>

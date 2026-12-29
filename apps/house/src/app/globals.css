@@ -156,6 +156,13 @@
   .pop {
     animation: pop 0.32s var(--ease-spring);
   }
+  .car-photo {
+    animation: enter 0.4s ease-out;
+  }
+  /* The photo in the garage tile melts into its colour. */
+  .tile-photo {
+    mask: linear-gradient(to right, transparent, #000 45%);
+  }
   .sheet {
     @apply m-0 mx-auto mt-auto w-full max-w-[520px] rounded-t-[30px] bg-white p-5 text-ink;
     max-height: 90dvh;
