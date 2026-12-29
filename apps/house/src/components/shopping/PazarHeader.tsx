@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { DraftRows } from '@/components/ai/DraftRows'
 import { Icon } from '@/components/Icon'
-import { Menu, MenuItem, MenuLine } from '@/components/Menu'
+import { HoldItem, Menu, MenuItem, MenuLine } from '@/components/Menu'
+import { DropList } from '@/components/shopping/DropList'
 import { ListSheet } from '@/components/shopping/ListSheet'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
@@ -32,6 +33,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
   const { data } = useStore()
   const router = useRouter()
   const [sheet, setSheet] = useState<ShoppingList | 'new' | null>(null)
+  const [drop, setDrop] = useState<{ id: string | null } | null>(null)
   const own = data.shopping_lists.find((l) => l.id === at)
   return (
     <header className="page-top flex items-center gap-2.5">
@@ -67,7 +69,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
               <div>
                 {allLists(data).map((l) => {
                   const left = itemsOnList(data, l.id).filter((s) => !s.in_cart).length
-                  return <MenuItem key={l.id ?? 'main'} icon="basket" on={!store && l.id === at} onClick={go(listUrl(l.id))} end={left > 0 && <span className="text-[16px] font-extrabold text-soft">{left}</span>}>{l.name}</MenuItem>
+                  return <HoldItem key={l.id ?? 'main'} onHold={() => setDrop(l)} icon="basket" on={!store && l.id === at} onClick={go(listUrl(l.id))} end={left > 0 && <span className="text-[16px] font-extrabold text-soft">{left}</span>}>{l.name}</HoldItem>
                 })}
               </div>
               <MenuItem icon="plus" onClick={ask('new')}><span className="text-pine">Нов списък</span></MenuItem>
@@ -78,6 +80,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
           )
         }}
       </Menu>
+      {drop && <DropList id={drop.id} onDropped={() => drop.id && drop.id === at && router.replace(listUrl(null))} onClose={() => setDrop(null)} />}
       {sheet && <ListSheet list={sheet === 'new' ? undefined : sheet} onOpen={(id) => router.push(listUrl(id))} onClose={() => setSheet(null)} />}
     </header>
   )

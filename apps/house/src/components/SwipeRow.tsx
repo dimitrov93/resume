@@ -5,8 +5,18 @@ import { useEffect, useRef, useState } from 'react'
 /** How far a row stays open, showing the button. */
 const OPEN = 104
 
+type Props = {
+  onDelete: () => void
+  /** `onDelete` only asks, so the row closes and stays. */
+  asks?: boolean
+  /** The side padding of the card around it, and the line over the row. */
+  look?: { row: string; inside: string; line: string }
+  children: React.ReactNode
+}
+const PRODUCT = { row: '-mx-4', inside: 'px-4', line: 'border-t-2 border-ground' }
+
 /** A row of a list that is deleted with a swipe to the left: a short one shows the button, a long one deletes at once. */
-export function SwipeRow({ onDelete, children }: { onDelete: () => void; children: React.ReactNode }) {
+export function SwipeRow({ onDelete, asks = false, look = PRODUCT, children }: Props) {
   const row = useRef<HTMLLIElement>(null)
   const start = useRef<{ x: number; y: number; from: number } | null>(null)
   const swiped = useRef(false)
@@ -28,6 +38,11 @@ export function SwipeRow({ onDelete, children }: { onDelete: () => void; childre
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new onDelete on every draw must not start the wait again
   }, [gone])
 
+  const drop = () => {
+    if (!asks) return setGone(true)
+    setX(0)
+    onDelete()
+  }
   const at = (e: React.PointerEvent) => Math.min(0, start.current!.from + e.clientX - start.current!.x)
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!start.current) return
@@ -46,7 +61,7 @@ export function SwipeRow({ onDelete, children }: { onDelete: () => void; childre
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (moving && start.current) {
       const end = at(e)
-      if (end < -e.currentTarget.offsetWidth / 2) setGone(true)
+      if (end < -e.currentTarget.offsetWidth / 2) drop()
       else setX(end < -OPEN / 2 ? -OPEN : 0)
     }
     start.current = null
@@ -59,10 +74,10 @@ export function SwipeRow({ onDelete, children }: { onDelete: () => void; childre
   }
 
   return (
-    <li ref={row} className={`-mx-4 grid transition-[grid-template-rows] duration-200 ${gone ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}>
+    <li ref={row} className={`${look.row} grid transition-[grid-template-rows] duration-200 ${gone ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}>
       <div className="relative min-h-0 overflow-hidden">
         {x !== 0 && (
-          <button onClick={() => setGone(true)} className="absolute inset-0 flex items-center justify-end bg-late text-[17px] font-extrabold text-white">
+          <button onClick={drop} className="absolute inset-0 flex items-center justify-end bg-late text-[17px] font-extrabold text-white">
             <span className="text-center" style={{ width: OPEN }}>Изтрий</span>
           </button>
         )}
@@ -81,10 +96,10 @@ export function SwipeRow({ onDelete, children }: { onDelete: () => void; childre
             e.stopPropagation()
             if (!swiped.current) setX(0)
           }}
-          className={`relative touch-pan-y bg-white px-4 ${moving ? 'select-none [&_.press]:transform-none!' : 'transition-transform duration-200 ease-out'}`}
+          className={`relative touch-pan-y bg-white ${look.inside} ${moving ? 'select-none [&_.press]:transform-none!' : 'transition-transform duration-200 ease-out'}`}
           style={{ transform: gone ? 'translateX(-100%)' : x ? `translateX(${x}px)` : undefined }}
         >
-          <div className="border-t-2 border-ground">{children}</div>
+          <div className={look.line}>{children}</div>
         </div>
       </div>
     </li>
