@@ -49,6 +49,6 @@ export const MenuItem = ({ icon, on = false, end, onClick, children, className =
 )
 /** A choice that does something else when it is held. */
 export function HoldItem({ onHold, ...item }: ItemProps & { onHold: () => void }) {
-  return <MenuItem {...item} {...useHold(onHold)} className="select-none [-webkit-touch-callout:none]" />
+  return <MenuItem {...item} {...useHold(onHold)} className="[-webkit-touch-callout:none]" />
 }
 export const MenuLine = () => <div className="mx-3 my-1.5 h-0.5 bg-ground" />

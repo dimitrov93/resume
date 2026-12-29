@@ -96,7 +96,7 @@ export function SwipeRow({ onDelete, asks = false, look = PRODUCT, children }: P
             e.stopPropagation()
             if (!swiped.current) setX(0)
           }}
-          className={`relative touch-pan-y bg-white ${look.inside} ${moving ? 'select-none [&_.press]:transform-none!' : 'transition-transform duration-200 ease-out'}`}
+          className={`relative touch-pan-y bg-white ${look.inside} ${moving ? '[&_.press]:transform-none!' : 'transition-transform duration-200 ease-out'}`}
           style={{ transform: gone ? 'translateX(-100%)' : x ? `translateX(${x}px)` : undefined }}
         >
           <div className={look.line}>{children}</div>
