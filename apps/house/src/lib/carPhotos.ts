@@ -36,5 +36,3 @@ export const inOrder = <T>(photos: T[], best: number[]) => [...new Set(best)].fl
 
 export type PhotoCar = Pick<Car, 'info' | 'paint'>
 export const photoKey = (car: PhotoCar) => `${car.info}|${car.paint}`
-/** Whether the app has to pick a photo: there is none, or the one it picked is for another model or colour. */
-export const needsPhoto = ({ photo, ...car }: PhotoCar & Pick<Car, 'photo'>) => !photo || ('url' in photo && !photo.mine && photo.for !== photoKey(car))

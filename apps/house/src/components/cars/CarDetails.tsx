@@ -12,7 +12,7 @@ import { BackLink, Bar, DueBadge, TwoLines } from '@/components/ui'
 import { CHECKS, OIL_SOON, carDates, km, yearOf } from '@/lib/cars'
 import { isToday, shortDate } from '@/lib/dates'
 import { useStore } from '@/lib/store'
-import { useFirstPhoto, useVignette } from '@/lib/useCarChecks'
+import { useVignette } from '@/lib/useCarChecks'
 import type { Car, CarLog } from '@/lib/types'
 
 /** Everything about one car. */
@@ -21,7 +21,6 @@ export function CarDetails({ car }: { car: Car }) {
   const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | keyof typeof CHECKS | CarLog | null>(null)
   const close = () => setSheet(null)
   const vignette = useVignette(car, sheet === null)
-  useFirstPhoto(car, sheet === null)
 
   const oilLeft = car.km !== null && car.oil_due_km !== null ? car.oil_due_km - car.km : null
   const due = carDates(car).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))

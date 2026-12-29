@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { needsPhoto, photoKey } from './carPhotos'
-import { findCarPhotos } from './findPhotos'
 import { useStore } from './store'
 import { supabase } from './supabase'
 import type { Car } from './types'
@@ -31,27 +29,4 @@ export function useVignette(car: Car | undefined, ready: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new car, plate or answer starts it
   }, [id, plate, at, ready])
   return { checking: checking !== null && checking === id, check: () => id && void check(id) }
-}
-
-/** Gives a car the nicest free photo of its model, different from those of the other cars, and another one when its model or colour changes. What a person chose stays. */
-export function useFirstPhoto(car: Car | undefined, ready: boolean) {
-  const { data, edit } = useStore()
-  const { id, photo } = car ?? {}
-  const key = car?.info ? photoKey(car) : null
-  const picks = !!key && needsPhoto(car!)
-  useEffect(() => {
-    if (!ready || !id || !picks || tried.has(id + key)) return
-    tried.add(id + key)
-    const others = data.cars.filter((c) => c.id !== id)
-    const taken = others.map((c) => c.photo && 'url' in c.photo && !needsPhoto(c) && c.photo.url)
-    // Two cars of one model look at the same time, so each takes the next photo.
-    const turn = data.cars.filter((c) => c.info === car!.info && needsPhoto(c)).findIndex((c) => c.id === id)
-    void findCarPhotos(car!).then((found) => {
-      // One that nobody has looked at is only better than none.
-      if (!found || (!found.looked && photo)) return
-      const best = found.photos.filter((p) => !taken.includes(p.url))[turn] ?? found.photos[0]
-      if (best) void edit('cars', id, { photo: found.looked ? { ...best, for: key! } : best })
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only another car, model or colour starts it
-  }, [id, key, picks, ready])
 }

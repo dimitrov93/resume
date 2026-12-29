@@ -53,9 +53,9 @@ export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 export type Trip = { id: string; name: string; finished_at: string; items: number; total: number | null; /** Paths of the photos of the receipt, when it came from one. */ receipt: string[] }
 export type ShoppingList = { id: string; name: string }
 type ProductSetting = { id: string; product_key: string; unit: Unit; price: number | null }
-/** A free photo from Wikimedia Commons; `by` has the author and the license, which have to be shown. `for` is the car the app picked it for by itself; one that a person picked has none and is `mine`. */
-export type WebPhoto = { url: string; page: string; by: string; for?: string; mine?: true }
-/** `path` is the household's own photo, `drawn` keeps the drawing. */
+/** A free photo from Wikimedia Commons; `by` has the author and the license, which have to be shown. */
+export type WebPhoto = { url: string; page: string; by: string }
+/** `path` is the household's own photo, `drawn` is the drawing. */
 export type CarPhoto = WebPhoto | { path: string } | { drawn: true }
 export type Car = {
   id: string
@@ -75,7 +75,7 @@ export type Car = {
   vin: string
   engine: string
   power_hp: number | null
-  /** Null until one is found for the model. */
+  /** The drawing is shown while a person has not chosen one. */
   photo: CarPhoto | null
   /** What the official check said last; null when it was not asked. */
   vignette_found: boolean | null
