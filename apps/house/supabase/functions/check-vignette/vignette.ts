@@ -21,3 +21,13 @@ export function readVignette(answer: Answer): Vignette | null {
   }
   return answer?.status?.message?.endsWith('noVignette') ? { found: false } : null
 }
+
+/** Asks for the vignette of a Bulgarian plate, written in Latin letters. */
+export async function askVignette(plate: string): Promise<Vignette | null> {
+  const res = await fetch(`https://check.bgtoll.bg/check/vignette/plate/BG/${encodeURIComponent(plate)}`, { signal: AbortSignal.timeout(15_000) })
+  const body = await res.json()
+  const vignette = readVignette(body)
+  // The names of the fields only: the values are about the car.
+  if (!vignette) console.error('unclear answer', res.status, Object.keys(body?.vignette ?? body ?? {}))
+  return vignette
+}

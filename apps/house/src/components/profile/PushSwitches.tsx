@@ -6,6 +6,7 @@ import { usePush } from '@/lib/usePush'
 
 const KINDS: Record<PushKind, { title: string; note: string }> = {
   tasks: { title: 'Напомняния за задачи', note: 'В часа, който избереш в задачата' },
+  cars: { title: 'Срокове на колите', note: 'Преди да изтекат гражданската, прегледът и винетката' },
   prices: { title: 'Нови цени всяка сутрин', note: 'Малко след 8 ч.' },
 }
 const PROBLEMS = {

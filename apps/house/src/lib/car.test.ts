@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readVignette } from '../../supabase/functions/check-vignette/vignette.ts'
+import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
 import { toCarFields, type CarReading } from './carPaper.ts'
 import { photoSearches, toPhotos } from './carPhotos.ts'
 import { cleanPlate, isVin, showPlate } from './plate.ts'
@@ -57,4 +58,12 @@ test('only wide photos of whole cars stay, with their author', () => {
     ]),
     [{ url: info.thumburl, page: info.descriptionurl, by: 'Ana & Co, CC BY-SA 4.0' }],
   )
+})
+
+test('a reminder says what runs out, when and for which car', () => {
+  const push = reminderText({ id: 'x', name: 'Кола', plate: '', what: 'insurance', due: '2027-01-05', days: 7 })
+  assert.equal(push.title, 'Гражданската изтича след седмица')
+  assert.equal(push.body, 'Кола, важи до 05.01.2027')
+  assert.equal(push.url, '/dom/garazh?kola=x')
+  assert.equal(reminderText({ id: 'x', name: 'Кола', plate: '', what: 'vignette', due: '2027-01-05', days: 0 }).title, 'Винетката изтича днес')
 })
