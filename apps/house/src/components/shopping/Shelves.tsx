@@ -1,3 +1,4 @@
+import { RECEIPTS } from '@/lib/bought'
 import { GROUPS, OFFERS, PHARMACY } from '@/lib/catalog'
 
 /** The shelf with everything, one group after another. */
@@ -10,6 +11,7 @@ const HONEY = 'text-honey-ink'
 const LOOKS: Record<string, [string, string]> = {
   [ALL]: ['text-pine', 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z'],
   [OFFERS]: [CORAL, 'M20 12l-8 8-8-8V4h8zM8.5 8.5h.1'],
+  [RECEIPTS]: [LEAF, 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6'],
   fruit: [LEAF, 'M12 8c-3-3-8-1-8 5s4 8 6 8c1 0 1-.5 2-.5s1 .5 2 .5c2 0 6-2 6-8s-5-8-8-5zM12 8c0-3 1-5 3-6'],
   dairy: [SKY, 'M8 3h8v4l2 4v10H6V11l2-4zM6 13h12M8 7h8'],
   meat: [CORAL, 'M3 12c4-6 11-6 14 0-3 6-10 6-14 0zM17 12l4-4v8zM8 11h.1'],
@@ -29,6 +31,7 @@ const LOOKS: Record<string, [string, string]> = {
   other: [LEAF, 'M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM5 11h.1M9.5 6.5h.1M14.5 6.5h.1M19 11h.1'],
 }
 
+export const RECEIPT_SHELF = { id: RECEIPTS, name: 'От бележки' }
 export const SHELVES = [{ id: OFFERS, name: 'Промоции' }, ...GROUPS]
 
 const Drawing = ({ id, size, className = LOOKS[id][0] }: { id: string; size: number; className?: string }) => (
