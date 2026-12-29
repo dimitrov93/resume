@@ -82,6 +82,8 @@ export type Car = {
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; noted_on: string | null; /** What a repairer does. */ trade?: Trade | null }
+/** One payment: `month` is the first day of the month it is for. */
+export type Bill = { id: string; name: string; subscription: boolean; month: string; amount: number }
 export type Doc = {
   id: string
   household_id: string
@@ -105,6 +107,7 @@ export type Tables = {
   cars: Car
   car_log: CarLog
   notes: Note
+  bills: Bill
   documents: Doc
 }
 export type TableName = keyof Tables
