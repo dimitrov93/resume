@@ -42,6 +42,12 @@
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
   }
+  /* The installed app only scrolls, it does not zoom (NoZoom.tsx). */
+  @media (display-mode: standalone) {
+    html {
+      touch-action: pan-x pan-y;
+    }
+  }
   body {
     @apply font-sans text-[17px] leading-[23px] font-semibold;
     min-height: 100dvh;

@@ -28,5 +28,6 @@
 - `Пазар` (`/pazar`) is the shop: the cat, the quick products and `Browse` with everything (search, shelves in a row, products that load while scrolling). `?magazin=` shows the products of one store and `?kosh=1` is the basket: what is on the list, the store menu and the start of the shopping. `PazarHeader` has the one menu, top right: the stores with their logos (`public/stores`), the lists, recipes and history. The yellow button is always in `foot`.
 - What is added from a store's page is for that store, so products of one list can have different `store`s (`storeOf`, `isMixed`). Recipes add products on a screen of their own (`AddProducts`, `?add=`). A page with `focused` hides the main navigation.
 - UI copy is Bulgarian, short and informal. Phone first: 44px touch targets, sheets from the bottom, safe-area insets.
+- The installed app does not zoom (`NoZoom.tsx`, `touch-action` in `globals.css`); in the browser it does. What has small print needs its own way to get bigger, like the receipt photos.
 - Colors are tokens in `src/app/globals.css`. Text contrast stays at 4.5:1 or better.
 - Dates are `YYYY-MM-DD` strings; use the helpers in `src/lib/dates.ts`, not `new Date(iso)`.
