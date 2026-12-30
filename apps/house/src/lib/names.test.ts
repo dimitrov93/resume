@@ -9,6 +9,7 @@ test('makes Billa names readable', () => {
   assert.equal(tidy('269 ТЕЛЕШКИ ШОЛ', 'billa'), 'Телешки шол')
   assert.equal(tidy('СИРА 0.75Л ZAARA', 'billa'), 'Сира 0.75 л Zaara')
   assert.equal(tidy('Домати на кг', 'lidl'), 'Домати на кг')
+  assert.equal(tidy('\u2800 Ягоди 250 г', 'lidl'), 'Ягоди 250 г')
 })
 
 test('finds the same product in different stores', () => {
