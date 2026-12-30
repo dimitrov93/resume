@@ -35,7 +35,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], task_rows: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], task_rows: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], kids: [], kid_items: [], kid_doses: [], notes: [], bills: [], monthly_bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
@@ -50,6 +50,8 @@ const SHOW_NEW: Partial<Record<TableName, Row>> = {
   pet_doses: {},
   reminder_rules: { car_id: null },
   pet_log: { kg: null },
+  kid_items: { note: '', day: null, at: null, until: null, days: [], hours: [], remind: null, who: '', done: false, data: {} },
+  kid_doses: {},
 }
 type Saving = { setHeader: (name: string, value: string) => PromiseLike<{ error: unknown }> }
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
@@ -80,13 +82,16 @@ function query(table: TableName) {
       return all.order('month', { ascending: false }).order('created_at')
     case 'cars':
     case 'pets':
+    case 'kids':
       return all.order('position').order('created_at')
     case 'pet_care':
       return all.order('due', { nullsFirst: false }).order('created_at')
     case 'pet_courses':
+    case 'kid_items':
     case 'reminder_rules':
       return all.order('created_at')
     case 'pet_doses':
+    case 'kid_doses':
       // Only today's are shown; one day more for a phone in another time zone.
       return all.gte('day', addDays(todayIso(), -1))
     case 'pet_log':

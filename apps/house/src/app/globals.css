@@ -82,11 +82,11 @@
     @apply h-[52px] w-full rounded-[18px] border-2 border-edge bg-white px-4 text-[17px] font-bold text-ink;
   }
   /* The iPhone draws its own date box, which adds padding and border on top of the size and sticks out. */
-  .field[type='date'] {
+  .field:is([type='date'], [type='time']) {
     appearance: none;
     box-sizing: border-box;
   }
-  .field[type='date']::-webkit-date-and-time-value {
+  .field:is([type='date'], [type='time'])::-webkit-date-and-time-value {
     text-align: left;
   }
   /* An hour inside a chip, without the box and the icon of the browser. */
@@ -1767,6 +1767,82 @@ body:has(dialog[open]) .opening {
   100% {
     transform: translate(var(--x), -120px) scale(1.1) rotate(var(--turn));
     opacity: 0;
+  }
+}
+
+/* The drawn children (components/kids): how they move, also with what they do that day. */
+.kid :is(.kid-arm, .kid-eyes, .kid-head, .kid-kicked, .kid-all) {
+  transform-box: fill-box;
+}
+.kid-arm {
+  transform-origin: 10% 95%;
+  animation: kid-wave 1.1s ease-in-out infinite alternate;
+}
+.kid-eyes {
+  transform-origin: center;
+  animation: pet-blink 4.6s infinite;
+}
+.kid-head {
+  transform-origin: 50% 95%;
+  animation: kid-tilt 6s ease-in-out infinite;
+}
+.kid-kicked {
+  transform-origin: center;
+  animation: kid-ball 0.55s cubic-bezier(0.3, 0.7, 0.5, 1) infinite alternate;
+}
+.kid-all {
+  transform-origin: 50% 100%;
+}
+.kid-swim .kid-all {
+  animation: kid-bob 2.4s ease-in-out infinite alternate;
+}
+.kid-dance .kid-all,
+.kid-music .kid-all {
+  animation: kid-dance 0.8s ease-in-out infinite alternate;
+}
+.kid-water {
+  animation: kid-water 3s ease-in-out infinite alternate;
+}
+@keyframes kid-wave {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes kid-tilt {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  62%,
+  82% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes kid-ball {
+  to {
+    transform: translateY(-34px) rotate(60deg);
+  }
+}
+@keyframes kid-bob {
+  to {
+    transform: translateY(7px);
+  }
+}
+@keyframes kid-dance {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes kid-water {
+  to {
+    transform: translateX(-22px);
   }
 }
 

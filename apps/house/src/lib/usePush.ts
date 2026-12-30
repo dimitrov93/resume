@@ -14,7 +14,7 @@ export function usePush() {
     document.addEventListener('visibilitychange', check)
     return () => document.removeEventListener('visibilitychange', check)
   }, [])
-  const isOn = (kind?: PushKind) => !!push && (kind ? push[kind] : push.prices || push.tasks || push.cars || push.pets)
+  const isOn = (kind?: PushKind) => !!push && (kind ? push[kind] : push.prices || push.tasks || push.cars || push.pets || push.kids)
   /** Without a kind it is for all of them. */
   const flip = async (kind?: PushKind) => {
     if (busy || !push) return
