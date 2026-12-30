@@ -1120,22 +1120,49 @@ html[data-typing] .at-bottom {
 }
 .homes-card {
   width: var(--card);
-  transition:
-    transform 0.26s ease-in,
-    opacity 0.26s ease-in;
+  transition: opacity 0.2s;
 }
 .homes-house {
   width: var(--house);
   align-self: center;
   margin-inline: -20px;
 }
-/* The chosen one comes nearer, the others make room. */
-.homes[data-coming] .homes-card {
+/* Only the house of the chosen one stays, until the film of GoIn.tsx takes its place. */
+.homes[data-coming] :is(header, .homes-dots, .homes-card:not([data-chosen]), .homes-text, .homes-glow) {
   opacity: 0;
 }
-.homes[data-coming] .homes-card[data-chosen] {
-  transform: scale(1.18);
-  transform-origin: 50% 35%;
+.homes :is(header, .homes-dots, .homes-text, .homes-glow) {
+  transition: opacity 0.2s;
+}
+/* After the film: what is on the page comes up from the floor, one after another. */
+[data-arrived] .page > * {
+  animation: arrive 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+[data-arrived] .page > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+[data-arrived] .page > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+[data-arrived] .page > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+[data-arrived] .page > :nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+[data-arrived] .main-nav {
+  animation: arrive-nav 0.4s ease-out backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(44px) scale(0.95);
+  }
+}
+@keyframes arrive-nav {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 /* The sign-in: the house and the door it opens are cut from the same picture of a phone, 390 by 844. */
@@ -1145,17 +1172,24 @@ html[data-typing] .at-bottom {
   overflow: hidden;
   background: #ffd98a;
 }
-.sign-in-scene {
+.phone-scene {
   position: absolute;
   top: 50%;
   left: 50%;
   width: max(100vw, calc(100dvh * 390 / 844));
   aspect-ratio: 390 / 844;
   transform: translate(-50%, -50%);
+  transform-origin: 0 0;
 }
 @media (min-width: 600px) {
-  .sign-in-scene {
+  .phone-scene {
     width: calc(100dvh * 390 / 844);
+  }
+}
+/* On a wide screen the film is narrower than the screen, so its sides fade. */
+@media (min-width: 600px) {
+  .go-in canvas {
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
   }
 }
 .sign-in-house {

@@ -109,7 +109,7 @@ export function useStore() {
 }
 
 /** All data of one household. Its requests name it themselves, so what is still on its way when another one opens goes to the right place. */
-export function StoreProvider({ household, children }: { household: string; children: React.ReactNode }) {
+export function StoreProvider({ household, onShows, hidden, children }: { household: string; /** The data is here, or a message that it did not come. */ onShows: () => void; /** Loads, but shows nothing yet: a film plays over it. */ hidden: boolean; children: React.ReactNode }) {
   const { me, say } = useHomes()
   const [saved, setSaved] = useState<Data | null>(null)
   const [ops, setOps] = useState<Op[]>([])
@@ -257,9 +257,12 @@ export function StoreProvider({ household, children }: { household: string; chil
 
   const shows = !!data || failed
   useEffect(() => {
-    if (shows) setOpened()
-  }, [shows])
+    if (!shows) return
+    setOpened()
+    onShows()
+  }, [shows, onShows])
 
+  if (hidden) return null
   if (!data) {
     return (
       <main className="page" aria-busy={!failed}>
