@@ -1,18 +1,5 @@
 const maybe = (type: string, description?: string) => ({ type: [type, 'null'], ...(description && { description }) })
 
-const holes = (what: string) => ({
-  type: 'object',
-  additionalProperties: false,
-  required: ['year', 'month', 'day', 'decade'],
-  description: what,
-  properties: {
-    year: maybe('number', 'Four digits'),
-    month: maybe('number', '1 to 12'),
-    day: maybe('number', '1 to 31, only from the control slip'),
-    decade: maybe('number', 'Only from the sticker: 1 for "1-10", 2 for "11-20", 3 for "21-31"'),
-  },
-})
-
 const properties = {
   is_car_paper: { type: 'boolean' },
   make: maybe('string', 'Such as "Audi"'),
@@ -31,7 +18,7 @@ const properties = {
   max_weight_kg: maybe('number'),
   reg_number: maybe('string', 'Number of the registration certificate'),
   insurance_until: maybe('string', 'YYYY-MM-DD, only when it is printed or written'),
-  insurance_holes: holes('What is punched out on the paper or the sticker of the compulsory insurance'),
+  has_insurance: { type: 'boolean', description: 'A photo shows the policy, the control slip or the sticker of the compulsory insurance' },
   insurer: maybe('string', 'The company of the compulsory insurance'),
   policy_number: maybe('string', 'Number of the compulsory insurance policy'),
   sticker_number: maybe('string', 'Printed number of its sticker'),
@@ -41,7 +28,7 @@ const properties = {
   inspection_until: maybe('string', 'YYYY-MM-DD'),
   inspection_km: maybe('number', 'The kilometres written at the inspection'),
 }
-/** The app has the same shape as `CarReading` in src/lib/carPaper.ts. */
+/** With `insurance_holes` from HOLES the app has the same shape as `CarReading` in src/lib/carPaper.ts. */
 export const SCHEMA = { type: 'object', additionalProperties: false, required: Object.keys(properties), properties }
 
 export const PROMPT = `These are photos of the papers of one car in Bulgaria, one or more of:
@@ -62,7 +49,30 @@ The registration certificate has the EU codes:
 
 The compulsory insurance:
 - insurance_until is the last day of the insurance, only when it is printed or written as a date. A date of issue or of the beginning is not it.
-- The control slip and the sticker show the last day with round holes punched in the rows of days, months (Roman numerals) and years on their edges. A hole takes the place of the number, so find the number that is missing from its row: between 30 and 32 a hole is 31, that is 2031; between VIII and X it is IX, month 9; between 20 and 22 it is day 21. Go through every row in order before you answer. The slip has days, the sticker only a part of the month (decade). Put this in insurance_holes; use null for what is not punched or can't be seen.
+- The control slip and the sticker have holes instead of a date; leave them out here.
 - policy_number can be written by hand on the slip, one digit in each box. sticker_number is the printed one, the same on the slip and the sticker.
 
 inspection_until is the day until which the inspection is valid or of the next one.`
+
+/** Asked on its own: among all the other fields the holes were not read. holes.ts takes the edges and the year; the rest only makes the AI check its copy. */
+export const HOLES_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['edges', 'year', 'month', 'day', 'decade'],
+  properties: {
+    edges: maybe('string', 'Everything printed on the four edges, one after another, with HOLE for each hole'),
+    year: maybe('number', 'The punched year, four digits'),
+    month: maybe('number', 'The punched month, 1 to 12'),
+    day: maybe('number', 'The punched day, 1 to 31, only from the control slip'),
+    decade: maybe('number', 'Only from the sticker: 1 for "1-10", 2 for "11-20", 3 for "21-31"'),
+  },
+}
+
+export const HOLES_PROMPT = `The photos show papers of the Bulgarian compulsory car insurance. Its last day is punched out with three round holes on the edges: one for the year, one for the month and one for the day. A hole takes the place of a printed value.
+
+First copy the edges into "edges", cell by cell, separated with spaces, with the word HOLE where a cell is punched out. Copy only what you see printed; never write the value that a hole took away.
+- The control slip ("контролен талон", a small card): the top edge from left to right (days 1 to 16), the left edge from top to bottom (three years with two digits, then the months I to VI), the right edge from top to bottom (XII down to VII), the bottom edge from left to right (days 17 to 31).
+- The sticker (square, with a map and "BG"): the left edge from top to bottom (I to VI, then three years), the right edge from top to bottom (XII down to VII, then the parts of the month 1-10, 11-20, 21-31, written without spaces inside).
+With both in the photos copy only the control slip.
+
+Then give the values that the holes took away; each is the one that comes between its neighbours in the row. Use null for what can't be seen; do not guess.`

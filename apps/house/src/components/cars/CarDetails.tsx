@@ -12,7 +12,7 @@ import { VinCard } from '@/components/cars/VinCard'
 import { Icon } from '@/components/Icon'
 import { BackLink, Bar, DueBadge, TwoLines } from '@/components/ui'
 import { PAPERS } from '@/lib/carPaper'
-import { CHECKS, OIL_SOON, carDates, km, yearOf } from '@/lib/cars'
+import { OIL_SOON, carDates, km, yearOf, type Due } from '@/lib/cars'
 import { isToday, shortDate } from '@/lib/dates'
 import { keysOf } from '@/lib/text'
 import { useStore } from '@/lib/store'
@@ -22,7 +22,9 @@ import type { Car, CarLog } from '@/lib/types'
 /** Everything about one car. */
 export function CarDetails({ car }: { car: Car }) {
   const { data } = useStore()
-  const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | 'scan' | keyof typeof CHECKS | CarLog | null>(null)
+  const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | 'scan' | Due | CarLog | null>(null)
+  /** The date whose papers are photographed. */
+  const [about, setAbout] = useState<Due>()
   const close = () => setSheet(null)
   const vignette = useVignette(car, sheet === null)
 
@@ -70,7 +72,7 @@ export function CarDetails({ car }: { car: Car }) {
             ))}
           </dl>
         )}
-        <button onClick={() => setSheet('scan')} className="press flex w-full items-center gap-3 rounded-[24px] bg-mist p-3.5 text-left text-pine">
+        <button onClick={() => { setAbout(undefined); setSheet('scan') }} className="press flex w-full items-center gap-3 rounded-[24px] bg-mist p-3.5 text-left text-pine">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="camera" size={24} /></span>
           <TwoLines title="Снимай документ" note="Талон, гражданска, каско или преглед. Данните се попълват сами." />
         </button>
@@ -85,7 +87,7 @@ export function CarDetails({ car }: { car: Car }) {
               : date && shortDate(date)
             return (
               <li key={key}>
-                <button onClick={() => (key === 'casco_due' ? setSheet('edit') : key !== 'vignette_due' ? setSheet(key) : official ? vignette.check() : setSheet('edit'))} disabled={vignette.checking && !!official} className="press flex min-h-14 w-full items-center justify-between gap-3 text-left">
+                <button onClick={() => (key !== 'vignette_due' ? setSheet(key) : official ? vignette.check() : setSheet('edit'))} disabled={vignette.checking && !!official} className="press flex min-h-14 w-full items-center justify-between gap-3 text-left">
                   <TwoLines title={name} note={note} />
                   {missing ? <span className="shrink-0 rounded-[13px] bg-coral-tint px-3 py-1.5 text-[15px] leading-5 font-extrabold text-coral-ink">няма</span>
                     : date ? <DueBadge date={date} soon={30} tint="bg-honey" />
@@ -156,9 +158,9 @@ export function CarDetails({ car }: { car: Car }) {
       </div>
       {sheet === 'edit' && <CarSheet key={car.id} car={car} onClose={close} />}
       {sheet === 'km' && <KmSheet car={car} onClose={close} />}
-      {sheet === 'scan' && <ScanSheet car={car} onClose={close} />}
+      {sheet === 'scan' && <ScanSheet car={car} about={about} onClose={(saved) => setSheet((saved && about) || null)} />}
       {sheet === 'photo' && <PhotoSheet car={car} onClose={close} />}
-      {(sheet === 'insurance_due' || sheet === 'inspection_due') && <DueSheet car={car} due={sheet} title={due.find((d) => d.key === sheet)!.name} onScan={() => setSheet('scan')} onClose={close} />}
+      {(sheet === 'insurance_due' || sheet === 'inspection_due' || sheet === 'casco_due') && <DueSheet car={car} due={sheet} title={due.find((d) => d.key === sheet)?.name ?? 'Каско'} onScan={() => { setAbout(sheet); setSheet('scan') }} onClose={close} />}
       {sheet === 'log' && <LogSheet car={car} onClose={close} />}
       {sheet && typeof sheet === 'object' && <LogSheet car={car} entry={sheet} onClose={close} />}
     </main>

@@ -87,8 +87,8 @@ async function geminiKey(): Promise<string | null> {
   return (await server().rpc('gemini_key')).data
 }
 
-/** Asks Gemini and answers the app with its JSON, or with the code of what went wrong. */
-export async function reply(key: string, parts: object[], question: Question) {
+/** Asks Gemini and gives its JSON, or the answer for the app with the code of what went wrong. */
+export async function read(key: string, parts: object[], question: Question) {
   try {
     const { res, usedUp } = await ask(key, parts, question)
     if (!res.ok) {
@@ -105,11 +105,17 @@ export async function reply(key: string, parts: object[], question: Question) {
       console.error('no usable answer:', first?.finishReason)
       return fail('unread', 502)
     }
-    return answer(JSON.parse(text))
+    return JSON.parse(text)
   } catch (e) {
     console.error(e)
     return fail('unread', 502)
   }
+}
+
+/** Asks Gemini and answers the app. */
+export async function reply(key: string, parts: object[], question: Question) {
+  const found = await read(key, parts, question)
+  return found instanceof Response ? found : answer(found)
 }
 
 /** Runs `job` with the key and the form that was sent, only for people of the household. */
