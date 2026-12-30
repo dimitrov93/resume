@@ -1,18 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { PetPicture } from '@/components/pets/PetPicture'
-import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
+import { Icon } from '@/components/Icon'
+import { PetKinds } from '@/components/pets/PetKinds'
+import { Petting } from '@/components/pets/Petting'
+import { Place } from '@/components/pets/Places'
+import { Field, Sheet, SheetForm } from '@/components/ui'
 import { todayIso } from '@/lib/dates'
 import { COATS, PETS, cleanChip, kilos, readKilos, showChip } from '@/lib/pets'
 import { useStore } from '@/lib/store'
-import { keysOf, optionsOf } from '@/lib/text'
-import type { Pet } from '@/lib/types'
+import type { Pet, PetKind } from '@/lib/types'
 
-/** A new pet asks only for the main things; the rest is filled in later, on its page. */
+/** First what it is, then the drawing in its own place and the data. A new pet asks only for the main things; the rest is filled in later, on its page. */
 export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => void; onAdded?: (id: string) => void }) {
   const { data, me, add, edit, say } = useStore()
-  const [kind, setKind] = useState(pet?.kind ?? 'dog')
+  const [kind, setKind] = useState(pet?.kind)
+  const [picking, setPicking] = useState(!pet)
   const [coat, setCoat] = useState(pet?.coat ?? 'ginger')
   const [weight, setWeight] = useState('')
   const [f, setF] = useState({
@@ -26,9 +29,11 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
     vet_phone: pet?.vet_phone ?? '',
   })
   const bind = (key: keyof typeof f) => ({ value: f[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [key]: e.target.value }) })
+  const weighed = !pet && kind !== 'fish'
   const save = async () => {
-    const kg = weight.trim() ? readKilos(weight) : null
-    if (!f.name.trim() || (weight.trim() && !kg)) {
+    if (!kind) return false
+    const kg = weighed && weight.trim() ? readKilos(weight) : null
+    if (!f.name.trim() || (weighed && weight.trim() && !kg)) {
       say(f.name.trim() ? 'Напиши килограмите с число, например 4,5.' : 'Напиши името.')
       return false
     }
@@ -40,19 +45,42 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
     onAdded?.(id)
     return true
   }
+  const { label, coats, place, breed } = PETS[kind ?? 'dog']
+  const pick = (next: PetKind) => {
+    if (next !== kind) setCoat(PETS[next].coats[0])
+    // For "Друго" the breed says what the animal is.
+    if (next !== kind && (next === 'other' || kind === 'other')) setF({ ...f, breed: '' })
+    setKind(next)
+    setPicking(false)
+  }
+  if (picking || !kind)
+    return (
+      <Sheet key="kinds" title={pet ? `Какво е ${pet.name}?` : 'Кой е новият?'} onClose={onClose}>
+        <PetKinds onPick={pick} />
+      </Sheet>
+    )
   return (
-    <Sheet title={pet ? 'Данни' : 'Нов любимец'} onClose={onClose}>
-      <SheetForm save={save}>
-        <Chips label="Какво е" options={optionsOf(PETS)} value={kind} onPick={setKind} />
-        <Field label="Име" placeholder="как се казва" maxLength={40} {...bind('name')} />
-        <Field label="Роден ден, може и приблизително" type="date" max={todayIso()} {...bind('born')} />
-        <Field label="Порода" placeholder="ако я знаеш" maxLength={60} {...bind('breed')} />
-        {!pet && <Field label="Килограми" inputMode="decimal" placeholder="0,0" maxLength={8} value={weight} onChange={(e) => setWeight(e.target.value)} />}
-        <div className="flex items-center gap-3">
-          <PetPicture kind={kind} coat={coat} className="h-[92px] shrink-0" />
-          <div role="group" aria-label="Цвят на рисунката" className="flex flex-wrap gap-2.5">
-            {keysOf(COATS).map((c) => <button key={c} type="button" aria-label={COATS[c].label} aria-pressed={c === coat} onClick={() => setCoat(c)} style={{ background: COATS[c].hex }} className="press size-11 rounded-full border-3 border-white ring-2 ring-line aria-pressed:ring-3 aria-pressed:ring-pine" />)}
-          </div>
+    <Sheet
+      key="facts"
+      title={pet ? 'Данни' : 'Нов любимец'}
+      onClose={onClose}
+      end={<button type="button" onClick={() => setPicking(true)} className="press flex h-11 items-center gap-2 rounded-2xl bg-white px-3.5 text-[16px] font-extrabold text-pine"><Icon name="swap" size={22} />Друго животно</button>}
+      stage={
+        <>
+          <Place of={place} />
+          <div key={kind} className="pet-hop absolute inset-x-0 bottom-2 h-[190px]"><Petting kind={kind} coat={coat} className="absolute left-1/2 h-full -translate-x-1/2" /></div>
+        </>
+      }
+    >
+      <SheetForm save={save} label={pet ? undefined : 'Добави'}>
+        <div role="group" aria-label={`Цвят, ${label.toLowerCase()}`} className="flex justify-center gap-2.5">
+          {coats.map((c) => <button key={c} type="button" aria-label={COATS[c].label} aria-pressed={c === coat} onClick={() => setCoat(c)} style={{ background: COATS[c].hex }} className="press size-11 rounded-full border-3 border-white ring-2 ring-line aria-pressed:ring-3 aria-pressed:ring-pine" />)}
+        </div>
+        <input aria-label="Име" placeholder="Как се казва?" autoComplete="off" maxLength={40} {...bind('name')} className="w-full border-b-3 border-line bg-transparent py-1.5 text-center text-[28px] leading-[34px] font-black outline-none placeholder:text-soft focus:border-sun" />
+        <Field label={kind === 'other' ? breed : `${breed}, ако знаеш`} placeholder={kind === 'other' ? 'например чинчила' : undefined} maxLength={60} {...bind('breed')} />
+        <div className={weighed ? 'grid grid-cols-[3fr_2fr] gap-3' : 'grid'}>
+          <Field label="Роден ден, горе-долу" type="date" max={todayIso()} {...bind('born')} />
+          {weighed && <Field label="Килограми" inputMode="decimal" placeholder="0,0" maxLength={8} value={weight} onChange={(e) => setWeight(e.target.value)} />}
         </div>
         {pet && (
           <>

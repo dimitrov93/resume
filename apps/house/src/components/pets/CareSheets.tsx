@@ -14,7 +14,7 @@ import { usePets } from '@/lib/usePets'
 export type NewEntry = CareKind | 'medicine' | 'weight'
 
 /** The first step of the yellow button: what is being written. */
-export function PickEntry({ onPick, onClose }: { onPick: (entry: NewEntry) => void; onClose: () => void }) {
+export function PickEntry({ pet, onPick, onClose }: { pet: Pet; onPick: (entry: NewEntry) => void; onClose: () => void }) {
   const tile = (entry: NewEntry, label: string, { icon, tint }: { icon: IconName; tint: string }) => (
     <button key={entry} onClick={() => onPick(entry)} className={`press flex min-h-[88px] flex-col justify-between rounded-[22px] p-3.5 text-left font-extrabold ${tint}`}>
       <Icon name={icon} size={28} weight={2} />
@@ -27,7 +27,7 @@ export function PickEntry({ onPick, onClose }: { onPick: (entry: NewEntry) => vo
         {keysOf(CARE).slice(0, 3).map((k) => tile(k, CARE[k].label, CARE_LOOK[k]))}
         {tile('medicine', 'Лекарство', MEDICINE_LOOK)}
         {keysOf(CARE).slice(3).map((k) => tile(k, CARE[k].label, CARE_LOOK[k]))}
-        {tile('weight', 'Килограми', SCALE_LOOK)}
+        {pet.kind !== 'fish' && tile('weight', 'Килограми', SCALE_LOOK)}
       </div>
     </Sheet>
   )

@@ -3,13 +3,42 @@ import { cap, many } from './text.ts'
 import type { Data } from './rows'
 import type { CareKind, Coat, Pet, PetCare, PetCourse, PetDose, PetKind, PetLog } from './types'
 
-export const PETS: Record<PetKind, string> = { dog: 'Куче', cat: 'Котка', bunny: 'Заек', other: 'Друго' }
+export type PetPlace = 'yard' | 'room' | 'aquarium' | 'pond' | 'desert'
+const FUR: Coat[] = ['ginger', 'brown', 'black', 'white', 'grey']
+/** `coats` begins with the usual one; `tile` is the colour behind it in the choice; `breed` is what its field asks for; `passport` is for those that have one. */
+export const PETS: Record<PetKind, { label: string; coats: Coat[]; place: PetPlace; tile: string; breed: string; passport?: true }> = {
+  dog: { label: 'Куче', coats: FUR, place: 'yard', tile: '#c3dcf0', breed: 'Порода', passport: true },
+  cat: { label: 'Котка', coats: ['grey', 'ginger', 'black', 'white', 'brown'], place: 'room', tile: '#ffd98a', breed: 'Порода', passport: true },
+  bunny: { label: 'Заек', coats: ['brown', 'white', 'grey', 'black', 'ginger'], place: 'yard', tile: '#d5f2e5', breed: 'Порода', passport: true },
+  hamster: { label: 'Хамстер', coats: ['sand', 'ginger', 'grey', 'white', 'brown'], place: 'room', tile: '#ffe1db', breed: 'Вид' },
+  guinea: { label: 'Морско свинче', coats: ['brown', 'ginger', 'black', 'white', 'grey'], place: 'room', tile: '#ffebc0', breed: 'Порода' },
+  ferret: { label: 'Пор', coats: ['sand', 'brown', 'white', 'black', 'grey'], place: 'room', tile: '#d3e7e0', breed: 'Цвят и пол', passport: true },
+  parrot: { label: 'Папагал', coats: ['green', 'blue', 'yellow', 'red', 'grey'], place: 'room', tile: '#dce8f4', breed: 'Вид' },
+  canary: { label: 'Канарче', coats: ['yellow', 'orange', 'white', 'red', 'green'], place: 'room', tile: '#c3dcf0', breed: 'Вид' },
+  fish: { label: 'Рибка', coats: ['orange', 'red', 'blue', 'yellow', 'black'], place: 'aquarium', tile: '#7cc6e6', breed: 'Вид' },
+  turtle: { label: 'Костенурка', coats: ['olive', 'green', 'brown', 'sand', 'grey'], place: 'desert', tile: '#d5f2e5', breed: 'Вид' },
+  lizard: { label: 'Гущер', coats: ['green', 'sand', 'olive', 'orange', 'grey'], place: 'desert', tile: '#ffebc0', breed: 'Вид' },
+  snake: { label: 'Змия', coats: ['olive', 'sand', 'orange', 'green', 'black'], place: 'desert', tile: '#e6e2f3', breed: 'Вид' },
+  hedgehog: { label: 'Таралеж', coats: ['brown', 'grey', 'sand', 'white', 'black'], place: 'yard', tile: '#ffd98a', breed: 'Вид' },
+  chicken: { label: 'Кокошка', coats: ['white', 'ginger', 'brown', 'black', 'grey'], place: 'yard', tile: '#ffe1db', breed: 'Порода' },
+  duck: { label: 'Патица', coats: ['white', 'yellow', 'brown', 'grey', 'black'], place: 'pond', tile: '#c3dcf0', breed: 'Порода' },
+  goat: { label: 'Коза', coats: ['white', 'brown', 'grey', 'black', 'sand'], place: 'yard', tile: '#d5f2e5', breed: 'Порода' },
+  horse: { label: 'Кон', coats: ['brown', 'black', 'ginger', 'white', 'grey'], place: 'yard', tile: '#dce8f4', breed: 'Порода' },
+  other: { label: 'Друго', coats: FUR, place: 'yard', tile: '#dfeae6', breed: 'Какво животно е', passport: true },
+}
 export const COATS: Record<Coat, { label: string; hex: string; dark: string }> = {
   ginger: { label: 'Рижо', hex: '#f0a03c', dark: '#c46f1a' },
   brown: { label: 'Кафяво', hex: '#96643f', dark: '#64402a' },
   black: { label: 'Черно', hex: '#454a52', dark: '#262a30' },
   white: { label: 'Бяло', hex: '#f7efe2', dark: '#cdb996' },
   grey: { label: 'Сиво', hex: '#a3aeb4', dark: '#6d7a82' },
+  sand: { label: 'Пясъчно', hex: '#e3bd84', dark: '#b98a4b' },
+  green: { label: 'Зелено', hex: '#4fae5b', dark: '#2c7a3c' },
+  blue: { label: 'Синьо', hex: '#4a9fdc', dark: '#2468a6' },
+  red: { label: 'Червено', hex: '#e5533d', dark: '#a93520' },
+  yellow: { label: 'Жълто', hex: '#f8cf45', dark: '#d79a12' },
+  orange: { label: 'Оранжево', hex: '#f58a36', dark: '#c95a12' },
+  olive: { label: 'Маслинено', hex: '#93a552', dark: '#61712c' },
 }
 /** `names` are the ready ones; `every` is after how many months it is needed again, until a person says otherwise. */
 export const CARE: Record<CareKind, { label: string; names: { label: string; name: string }[]; every: number; hint: string; soon?: string }> = {
@@ -57,11 +86,11 @@ export const dueTone = (due: string, today = todayIso()) => {
   return n < 0 ? 'late' : n <= SOON ? 'soon' : 'ok'
 }
 
-export const kilos = (n: number) => n.toLocaleString('bg-BG', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+export const kilos = (n: number) => n.toLocaleString('bg-BG', { minimumFractionDigits: 1, maximumFractionDigits: 3 })
 /** Reads "24,6 кг"; null when it is not a weight. */
 export function readKilos(text: string) {
   const n = Number(text.trim().replace(/\s*(кг|kg)\.?$/i, '').replace(',', '.'))
-  return n > 0 && n < 1000 ? Math.round(n * 100) / 100 : null
+  return n > 0 && n < 1000 ? Math.round(n * 1000) / 1000 : null
 }
 
 type PetRows = Pick<Data, 'pet_care' | 'pet_log'>
@@ -100,7 +129,9 @@ export function petsToday(data: Pick<Data, 'pets' | 'pet_care' | 'pet_courses' |
 }
 
 export const savedText = (due: string | null) => (due ? `Записано. Следващото е на ${shortDate(due)}.` : 'Записано.')
-export const aboutPet = (pet: Pet) => [PETS[pet.kind] + (pet.breed ? `, ${pet.breed}` : ''), pet.born && age(pet.born).replaceAll(' ', '\u00a0')].filter(Boolean).join(' · ')
+/** What someone wrote for a pet that is not among the kinds stands instead of "Друго". */
+const kindOf = ({ kind, breed }: Pet) => (kind === 'other' && breed ? cap(breed) : PETS[kind].label + (breed ? `, ${breed}` : ''))
+export const aboutPet = (pet: Pet) => [kindOf(pet), pet.born && age(pet.born).replaceAll(' ', '\u00a0')].filter(Boolean).join(' · ')
 export const cleanChip = (s: string) => s.replace(/\D/g, '').slice(0, 15)
 export const showChip = (s: string) => s.replace(/(\d{3})(?=\d)/g, '$1 ')
 export const careTitle = (name: string) => cap(name.trim()).slice(0, 80)
