@@ -30,7 +30,7 @@ function BillRow({ name, note, sum, onOpen, onHold }: { name: string; note: stri
 }
 
 export default function BillsPage() {
-  const { bills } = useStore().data
+  const { bills, monthly_bills } = useStore().data
   const today = todayIso()
   const now = `${today.slice(0, 7)}-01`
   /** The open bill; null = all of them. */
@@ -74,6 +74,7 @@ export default function BillsPage() {
       const n = new Set(rows.map((b) => b.month)).size
       return `${months(n)}${n > 1 ? ` по ~${bigMoney(sumOf(rows) / n, false)}` : ''}`
     }
+    if (monthly_bills.some((m) => !m.subscription && m.name === bill)) return 'еднаква всеки месец'
     const before = sumOf(bills.filter((b) => billOf(b) === bill && b.month === addMonths(month, -1)))
     return !before ? 'не е всеки месец' : Math.abs(before - sumOf(rows)) < 0.5 ? 'колкото миналия месец' : `миналия месец ${bigMoney(before)}`
   }

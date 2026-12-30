@@ -11,7 +11,7 @@ const payments = (n: number) => (n === 1 ? '1 плащане' : `${n} плаща
 
 /** Removing a bill: only for the chosen time or all of it. Of the subscriptions each one goes by itself. */
 export function BillActions({ name, period, onGone, onClose }: { name: string; period: Period; /** The whole bill was removed. */ onGone: () => void; onClose: () => void }) {
-  const { data, removeMany, addMany, say } = useStore()
+  const { data, remove, removeMany, addMany, say } = useStore()
   const [drop, setDrop] = useState<{ title: string; rows: Bill[]; all: boolean } | null>(null)
   const all = data.bills.filter((b) => billOf(b) === name)
   const close = (e: React.MouseEvent) => (e.currentTarget as HTMLElement).closest('dialog')?.close()
@@ -41,16 +41,22 @@ export function BillActions({ name, period, onGone, onClose }: { name: string; p
     )
   }
   const { title, rows, all: gone } = drop
+  // Without this it would come back next month.
+  const plan = rows.length === data.bills.filter((b) => b.name === title && billOf(b) === name).length || gone ? data.monthly_bills.find((m) => m.name === title && m.subscription === (name === SUBS)) : undefined
   const months = rows.map((b) => b.month).sort()
   const [first, last] = [months[0], months[months.length - 1]]
   return (
     <Sheet key="drop" title={`Махане на „${title}“?`} onClose={onClose}>
-      <p>{payments(rows.length)} за {bigMoney(sumOf(rows))}, {first === last ? monthTitle(first).toLowerCase() : `от ${monthTitle(first).toLowerCase()} до ${monthTitle(last).toLowerCase()}`}.</p>
+      <p>{payments(rows.length)} за {bigMoney(sumOf(rows))}, {first === last ? monthTitle(first).toLowerCase() : `от ${monthTitle(first).toLowerCase()} до ${monthTitle(last).toLowerCase()}`}.{plan && ' Няма да влиза и следващите месеци.'}</p>
       <div className="mt-5 flex gap-2.5">
         <button onClick={close} className="soft-btn h-14 flex-1 text-[18px]">Отказ</button>
         <button
           onClick={(e) => {
-            void removeMany('bills', rows.map((b) => b.id)).then((ok) => ok && say(`Махнато: ${title}`, () => void addMany('bills', rows)))
+            const back = async () => {
+              if ((await addMany('bills', rows)) && plan) await addMany('monthly_bills', [plan])
+            }
+            const drop = async () => (!plan || (await remove('monthly_bills', plan.id))) && (await removeMany('bills', rows.map((b) => b.id)))
+            void drop().then((ok) => ok && say(`Махнато: ${title}`, () => void back()))
             if (gone) onGone()
             close(e)
           }}
