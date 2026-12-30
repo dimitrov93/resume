@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { DraftRows } from '@/components/ai/DraftRows'
@@ -13,6 +12,7 @@ import { CHAINS, CHAIN_IDS, type Chain } from '@/lib/catalog'
 import { aiUrl, allLists, itemsOnList, listUrl, storeUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import type { ShoppingList } from '@/lib/types'
+import { useBack } from '@/lib/useTrail'
 
 const PLACES = [
   { at: '/pazar/recepti', title: 'Рецепти', icon: 'pot' },
@@ -26,10 +26,11 @@ const StoreTile = ({ name, on, onClick, children }: { name: string; on: boolean;
   <button aria-current={on || undefined} onClick={onClick} className={`press flex min-w-0 flex-col items-center gap-1 rounded-[20px] py-2 text-[15px] leading-[18px] font-extrabold ${on ? 'bg-mist' : ''}`}>{children}{name}</button>
 )
 
-type Props = { title: string; /** The page, or the id of the open list (null = the main one). */ at: string | null; /** The store whose products are open. */ store?: Chain; /** Where the arrow goes back to. */ back?: string }
+type Props = { title: string; /** The page, or the id of the open list (null = the main one). */ at: string | null; /** The store whose products are open. */ store?: Chain; /** Where the arrow goes when the page was not opened from another one. */ back?: string }
 
 /** The title and the one menu of the shopping part: the stores, the lists and the other pages. */
-export function PazarHeader({ title, at, store, back }: Props) {
+export function PazarHeader({ title, at, store, back: usual }: Props) {
+  const back = useBack(usual)
   const { data } = useStore()
   const router = useRouter()
   const [sheet, setSheet] = useState<ShoppingList | 'new' | null>(null)
@@ -37,7 +38,7 @@ export function PazarHeader({ title, at, store, back }: Props) {
   const own = data.shopping_lists.find((l) => l.id === at)
   return (
     <header className="page-top flex items-center gap-2.5">
-      {back && <Link href={back} aria-label="Назад" className="press -mr-1.5 -ml-2.5 grid h-13 w-11 shrink-0 place-items-center"><Icon name="back" size={24} weight={2.8} /></Link>}
+      {back && <button aria-label="Назад" onClick={back.go} className="press -mr-1.5 -ml-2.5 grid h-13 w-11 shrink-0 place-items-center"><Icon name="back" size={24} weight={2.8} /></button>}
       {store && <StoreLogo chain={store} size={46} />}
       <h1 className={`min-w-0 flex-1 truncate ${back ? 'text-[28px]!' : 'ml-1'}`}>{title}</h1>
       <Menu

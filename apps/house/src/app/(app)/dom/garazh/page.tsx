@@ -21,7 +21,7 @@ function Garage() {
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        <BackLink href="/dom" label="Към дома" />
+        <BackLink href="/dom" />
         <h1>Гараж</h1>
       </div>
       {cars.length ? (

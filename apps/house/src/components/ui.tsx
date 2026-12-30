@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
 import { usePullDown } from '@/lib/usePullDown'
+import { useBack } from '@/lib/useTrail'
 
 /** Shows that a dialog can be pulled down. */
 const Grip = ({ tall }: { tall?: boolean }) => <span aria-hidden className={`grip ${tall ? 'bg-edge/45' : 'bg-line'}`} />
@@ -212,9 +212,11 @@ export function DueBadge({ date, soon, tint }: { date: string; soon: number; tin
   return <span className={`shrink-0 rounded-[13px] px-3 py-1.5 text-[15px] leading-5 font-extrabold ${left < 0 ? 'bg-coral-tint text-coral-ink' : left <= soon ? tint : 'bg-chip'}`}>{inDays(date)}</span>
 }
 
-export const BackLink = ({ href, label }: { href: string; label: string }) => (
-  <Link href={href} aria-label={label} className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="back" size={22} weight={2.6} /></Link>
-)
+/** The arrow at the top of a page: to where the page was opened from, or to `href` when it was opened first. */
+export function BackLink({ href }: { href: string }) {
+  const back = useBack(href)
+  return <button type="button" aria-label="Назад" onClick={back?.go} className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="back" size={22} weight={2.6} /></button>
+}
 
 /** An empty box in the place of something that is still loading. */
 export const Loading = ({ className }: { className: string }) => <div role="status" aria-label="Зарежда се" className={className} />

@@ -76,7 +76,7 @@ function People() {
   return (
     <main className="page focused">
       <header className="flex items-center gap-3">
-        <BackLink href="/profil" label="Назад към Профил" />
+        <BackLink href="/profil" />
         <h1 className="min-w-0 flex-1 text-[26px]! leading-8! break-words">{home.name}</h1>
         <Menu label="Още" width="300px" className="press grid size-12 place-items-center rounded-2xl bg-white" button={() => <Icon name="dots" weight={3.4} />}>
           {(close) => {

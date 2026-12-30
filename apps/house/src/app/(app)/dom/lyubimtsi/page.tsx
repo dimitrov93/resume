@@ -21,7 +21,7 @@ function Pets() {
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        <BackLink href="/dom" label="Към дома" />
+        <BackLink href="/dom" />
         <h1>Любимци</h1>
       </div>
       {pets.length ? (
