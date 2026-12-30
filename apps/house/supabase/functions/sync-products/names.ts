@@ -47,8 +47,11 @@ const apart = (s: string) =>
     .replace(/(\d)\s*g(?![a-z])\.?/gi, '$1 г')
     .replace(/(\d)\s*бр(?![а-я])\.?/gi, '$1 бр')
 
+/** Lidl starts some names with an empty Braille sign, which is not a space for `\s` and pushes the name to the right. */
+const BLANK = /[\s\u2800]+/g
+
 export function tidy(raw: string, chain: string) {
-  let s = raw.replace(/\s+/g, ' ').trim()
+  let s = raw.replace(BLANK, ' ').trim()
   if (chain === 'lilly') s = s.replace(/^#\s*/, '').replace(/^[A-Z]{1,2}\d{4}\s+/, '')
   if (isDrugstore(chain)) s = apart(s)
   if (chain === 'billa') for (let i = 0; i < 2; i++) s = s.replace(CODE, '')
