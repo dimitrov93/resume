@@ -8,8 +8,10 @@ import { Install } from '@/components/app/Install'
 import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { TransferCard } from '@/components/home/TransferCard'
+import { PetsToday } from '@/components/pets/PetsToday'
 import { AddButton, Bar } from '@/components/ui'
 import { daysUntil, isToday, longToday } from '@/lib/dates'
+import { petsToday } from '@/lib/pets'
 import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
 
@@ -23,7 +25,9 @@ export default function HomePage() {
   const now = open.filter((t) => t.due && daysUntil(t.due) <= 0)
   const later = open.filter((t) => !t.due || daysUntil(t.due) > 0)
   const done = data.tasks.filter((t) => t.done_at && isToday(t.done_at))
-  const total = now.length + done.length
+  const pets = petsToday(data)
+  const ready = done.length + pets.done
+  const total = now.length + pets.open.length + ready
 
   return (
     <main className="page">
@@ -43,15 +47,18 @@ export default function HomePage() {
           <h2>За днес</h2>
           {total > 0 && (
             <>
-              <Bar value={done.length / total} />
-              <span className="text-[15px] font-extrabold text-soft">{done.length} от {total}</span>
+              <Bar value={ready / total} />
+              <span className="text-[15px] font-extrabold text-soft">{ready} от {total}</span>
             </>
           )}
         </div>
-        {now.length ? (
-          <ul>{now.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}</ul>
+        {now.length + pets.open.length ? (
+          <ul>
+            {now.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}
+            <PetsToday jobs={pets.open} />
+          </ul>
         ) : (
-          <p className="px-3 pt-1 pb-4 text-soft">{done.length ? 'Всичко за днес е готово.' : 'Няма нищо за днес.'}</p>
+          <p className="px-3 pt-1 pb-4 text-soft">{ready ? 'Всичко за днес е готово.' : 'Няма нищо за днес.'}</p>
         )}
       </section>
 

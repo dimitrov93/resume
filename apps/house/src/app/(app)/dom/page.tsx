@@ -6,6 +6,7 @@ import { BillsTile } from '@/components/house/BillsTile'
 import { DocSheet } from '@/components/house/DocSheet'
 import { NoteSheet } from '@/components/house/NoteSheet'
 import { SHELVES, type ShelfId } from '@/components/house/shelves'
+import { PetsTile } from '@/components/pets/PetsTile'
 import { TradeMenu } from '@/components/house/TradePick'
 import { TRADES, tradeOf } from '@/components/house/trades'
 import { Icon } from '@/components/Icon'
@@ -61,6 +62,7 @@ export default function HouseholdPage() {
           ))}
           <BillsTile />
           <GarageTile />
+          <PetsTile />
         </div>
       )}
       <div className="mt-5 mb-2 flex min-h-[26px] items-center justify-between gap-3">
