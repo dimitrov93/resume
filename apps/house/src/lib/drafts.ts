@@ -76,3 +76,13 @@ export const taskDrafts = draftBox<TaskDraft>('house-ai-tasks', (d) => d.tasks.l
 type Titled = { named: string | null; picks: { product: { title: string } }[] }
 /** The name of the list, or the first products. */
 export const draftTitle = (d: Titled) => d.named ?? d.picks.slice(0, 3).map((p) => p.product.title).join(', ')
+
+/** What was said in the sheet of a new task, on its way to the page that understands it. */
+let voice: File | null = null
+export const giveVoice = (said: File) => void (voice = said)
+export const hasVoice = () => !!voice
+export function takeVoice() {
+  const said = voice
+  voice = null
+  return said
+}

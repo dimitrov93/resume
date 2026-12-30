@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
 
@@ -19,7 +19,7 @@ export function Sheet({ title, onClose, end, tall = false, children }: { title: 
   return (
     <dialog ref={ref} tabIndex={-1} className={`sheet ${tall ? 'sheet-tall' : ''}`} aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={id} className="min-w-0 flex-1 text-[24px]! leading-[30px]!">{title}</h2>
+        <h2 id={id} className="min-w-0 flex-1 text-[clamp(20px,6vw,24px)]! leading-[30px]!">{title}</h2>
         {end}
         <button type="button" aria-label="Затвори" className={`close press grid size-11 shrink-0 place-items-center rounded-2xl ${tall ? 'bg-white' : 'bg-ground'}`} onClick={() => ref.current?.close()}>
           <Icon name="close" size={20} weight={2.6} />
@@ -29,6 +29,35 @@ export function Sheet({ title, onClose, end, tall = false, children }: { title: 
     </dialog>
   )
 }
+
+/** A small window in the middle, over a sheet that steps back: for one choice. It goes outside the form of that sheet. */
+export function Popup({ icon, tint, title, note, onClose, children }: { icon: IconName; tint: string; title: string; note?: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  // Before the effects of what is inside, which may need its size.
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    dialog.focus()
+  }, [])
+  return (
+    <dialog ref={ref} tabIndex={-1} className="popup" aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <div className="grid gap-4 px-[18px] pt-5 pb-[18px]">
+        <div className="flex items-center gap-3.5">
+          <span className={`grid size-[54px] shrink-0 place-items-center rounded-[19px] ${tint}`}><Icon name={icon} size={28} /></span>
+          <div className="min-w-0 flex-1">
+            <h2 id={id} className="text-[22px]! leading-[27px]!">{title}</h2>
+            {note && <p className="text-[16px] leading-[21px] font-bold text-soft">{note}</p>}
+          </div>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+/** Closes the window or the sheet that a button is in. */
+export const closeAround = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('dialog')?.close()
 
 export const confirmDelete = (question: string) => confirm(`${question} Това не може да се върне.`)
 
@@ -122,13 +151,13 @@ export function Segmented<T>({ label, options, value, onPick }: { label: string;
   )
 }
 
-export function AddButton({ label, onClick, floating = true }: { label: string; onClick: () => void; floating?: boolean }) {
+export function AddButton({ label, onClick, place = 'float' }: { label: string; onClick: () => void; /** Over the page, in a row, or in the title of a page. */ place?: 'float' | 'row' | 'top' }) {
   const button = (
-    <button aria-label={label} onClick={onClick} className={`press pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-[22px] bg-sun ${floating ? 'shadow-[0_6px_16px_rgb(18_48_43/0.24)]' : ''}`}>
+    <button aria-label={label} onClick={onClick} className={`press pointer-events-auto grid shrink-0 place-items-center bg-sun ${place === 'top' ? 'size-13 rounded-[18px]' : 'size-[60px] rounded-[22px]'} ${place === 'float' ? 'shadow-[0_6px_16px_rgb(18_48_43/0.24)]' : ''}`}>
       <Icon name="plus" size={30} weight={3} />
     </button>
   )
-  if (!floating) return button
+  if (place !== 'float') return button
   return (
     <div className="add-btn pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[520px] justify-end px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 94px)' }}>
       {button}

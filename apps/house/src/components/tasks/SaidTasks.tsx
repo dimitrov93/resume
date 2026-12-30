@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
-import { PhoneNotes } from '@/components/tasks/Reminders'
+import { PhoneNotes } from '@/components/tasks/PhoneNotes'
 import { RemindHours } from '@/components/tasks/TaskRow'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { TaskSheet } from '@/components/tasks/TaskSheet'

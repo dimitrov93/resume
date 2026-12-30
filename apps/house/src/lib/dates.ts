@@ -88,6 +88,13 @@ export function inDays(iso: string, today = todayIso()) {
   return n === 1 ? '1 ден' : `${n} дни`
 }
 
+/** The days of a month as a calendar shows them, from Monday; null is an empty place before the first one. */
+export function monthDays(month: string): (string | null)[] {
+  const first = parse(`${month.slice(0, 7)}-01`)
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return [...Array<null>((first.getDay() + 6) % 7).fill(null), ...Array.from({ length: count }, (_, i) => `${month.slice(0, 7)}-${pad(i + 1)}`)]
+}
+
 /** "масло в сряда" -> { title: "Масло", due: next Wednesday }. No day word -> due is undefined. */
 export function readDay(text: string, today = todayIso()): { title: string; due?: string } {
   const words = ['днес', 'утре', ...WEEKDAYS]
