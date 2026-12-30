@@ -62,7 +62,7 @@ The registration certificate has the EU codes:
 
 The compulsory insurance:
 - insurance_until is the last day of the insurance, only when it is printed or written as a date. A date of issue or of the beginning is not it.
-- The control slip and the sticker show the last day with round holes punched in the rows of days, months (Roman numerals) and years on their edges. A hole takes the place of the number, so find the number that is missing from its row: between 26 and 28 a hole is 27, that is 2027; between II and IV it is III, month 3; between 5 and 7 it is day 6. Go through every row in order before you answer. The slip has days, the sticker only a part of the month (decade). Put this in insurance_holes; use null for what is not punched or can't be seen.
+- The control slip and the sticker show the last day with round holes punched in the rows of days, months (Roman numerals) and years on their edges. A hole takes the place of the number, so find the number that is missing from its row: between 30 and 32 a hole is 31, that is 2031; between VIII and X it is IX, month 9; between 20 and 22 it is day 21. Go through every row in order before you answer. The slip has days, the sticker only a part of the month (decade). Put this in insurance_holes; use null for what is not punched or can't be seen.
 - policy_number can be written by hand on the slip, one digit in each box. sticker_number is the printed one, the same on the slip and the sticker.
 
 inspection_until is the day until which the inspection is valid or of the next one.`
