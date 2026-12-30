@@ -11,7 +11,7 @@ import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { HomeSwitch } from '@/components/home/HomeSwitch'
 import { TransferCard } from '@/components/home/TransferCard'
 import { PetsToday } from '@/components/pets/PetsToday'
-import { AddButton, Bar } from '@/components/ui'
+import { Bar } from '@/components/ui'
 import { daysUntil, isToday, longToday } from '@/lib/dates'
 import { petsToday } from '@/lib/pets'
 import { useHomes } from '@/lib/homes'
@@ -25,7 +25,7 @@ export default function HomePage() {
   const { data } = useStore()
   const { home } = useHomes()
   const party = useParty()
-  const [sheet, setSheet] = useState<Task | 'new' | null>(null)
+  const [sheet, setSheet] = useState<Task | null>(null)
 
   const open = data.tasks.filter((t) => !t.done_at || t.id === party)
   const now = open.filter((t) => t.due && daysUntil(t.due) <= 0)
@@ -40,10 +40,9 @@ export default function HomePage() {
       <header className="flex items-end gap-2.5">
         <div className="min-w-0 flex-1 pl-1">
           <p className="note font-bold">{longToday()}</p>
-          <h1 className={`break-words ${(home?.name.length ?? 0) > 9 ? 'text-[25px]! leading-[30px]!' : ''}`}>{home?.name}</h1>
+          <h1 className={`break-words ${(home?.name.length ?? 0) > 12 ? 'text-[25px]! leading-[30px]!' : ''}`}>{home?.name}</h1>
         </div>
         <HomeSwitch />
-        <AddButton label="Нова задача" place="row" onClick={() => setSheet('new')} />
       </header>
 
       <TransferCard />
@@ -88,7 +87,7 @@ export default function HomePage() {
 
       <ExpiringSoon />
       <TaskLists />
-      {sheet && <TaskSheet task={sheet === 'new' ? undefined : sheet} onClose={() => setSheet(null)} />}
+      {sheet && <TaskSheet task={sheet} onClose={() => setSheet(null)} />}
     </main>
   )
 }

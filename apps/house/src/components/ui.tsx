@@ -159,7 +159,7 @@ export function Segmented<T>({ label, options, value, onPick }: { label: string;
   )
 }
 
-export function AddButton({ label, onClick, place = 'float' }: { label: string; onClick: () => void; /** Over the page, in a row, or in the title of a page. */ place?: 'float' | 'row' | 'top' }) {
+export function AddButton({ label, onClick, place = 'float' }: { label: string; onClick: () => void; /** Over the page, or in its title. */ place?: 'float' | 'top' }) {
   const button = (
     <button aria-label={label} onClick={onClick} className={`press pointer-events-auto grid shrink-0 place-items-center bg-sun ${place === 'top' ? 'size-13 rounded-[18px]' : 'size-[60px] rounded-[22px]'} ${place === 'float' ? 'shadow-[0_6px_16px_rgb(18_48_43/0.24)]' : ''}`}>
       <Icon name="plus" size={30} weight={3} />

@@ -22,7 +22,7 @@ export function HomeSwitch() {
   return (
     <Menu
       label="Смени домакинството"
-      width="min(284px, calc(100vw - 106px))"
+      width="min(284px, calc(100vw - 36px))"
       className="press flex h-[60px] items-center gap-1 rounded-[22px] bg-white pr-2.5 pl-1.5"
       button={(shown) => <><Small home={home} /><Icon name="down" size={18} weight={2.8} className={`text-soft transition-transform ${shown ? 'rotate-180' : ''}`} /></>}
     >
