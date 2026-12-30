@@ -12,7 +12,7 @@ const said = (task: Partial<HeardTasks['tasks'][number]>) => {
 test('a task gets only what was said', () => {
   const { id, ...task } = said({})
   assert.ok(id)
-  assert.deepEqual(task, { title: 'Плати тока', due: null, assignee: 'a', list: 'home', repeat: null, remind: [], note: '' })
+  assert.deepEqual(task, { title: 'Плати тока', due: null, assignee: 'a', list: 'home', repeat: null, remind: [], note: '', rows: [] })
   assert.equal(said({ title: '  ' }), undefined)
 })
 
@@ -36,4 +36,17 @@ test('impossible answers become usual ones', () => {
   assert.equal(said({ repeat: 'day' }).repeat, null)
   assert.equal(said({ repeat: 'month' }).due, '2026-12-28')
   assert.equal(said({ list: 'друго', title: 'смени гумите' }).list, 'cars')
+})
+
+test('a list has rows, and what is bought is looked for in the stores', () => {
+  const { rows } = said({ title: 'за утре', rows: [
+    { title: 'крушки за къщата', buy: false, store: null, amount: null, unit: null },
+    { title: 'банани', buy: true, store: 'kaufland', amount: 2, unit: 'kg' },
+    { title: 'мляко', buy: true, store: 'друг', amount: null, unit: 'кутия' },
+    { title: ' ', buy: false, store: null, amount: null, unit: null },
+  ] })
+  assert.deepEqual(rows.map((r) => r.title), ['Крушки за къщата', 'Банани', 'Мляко'])
+  assert.equal(rows[0].wish, undefined)
+  assert.deepEqual([rows[1].wish?.plain, rows[1].wish?.store, rows[1].wish?.amount, rows[1].wish?.unit], ['Банани', 'kaufland', 2, 'kg'])
+  assert.deepEqual([rows[2].wish?.store, rows[2].wish?.unit], [null, null])
 })

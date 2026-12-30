@@ -5,7 +5,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, end, tall = false, children }: { title: string; onClose: () => void; /** Next to the button for closing. */ end?: React.ReactNode; /** A page of its own over another sheet: the full height, on the ground colour. */ tall?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -15,11 +15,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     // The browser goes to the first button, which is the one for closing, and draws a ring around it.
     if (document.activeElement?.matches('.close')) dialog.focus()
   }, [])
+  // In React the closing of a sheet over this one arrives here too.
   return (
-    <dialog ref={ref} tabIndex={-1} className="sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+    <dialog ref={ref} tabIndex={-1} className={`sheet ${tall ? 'sheet-tall' : ''}`} aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={id} className="text-[24px]! leading-[30px]!">{title}</h2>
-        <button type="button" aria-label="Затвори" className="close press grid size-11 shrink-0 place-items-center rounded-2xl bg-ground" onClick={() => ref.current?.close()}>
+        <h2 id={id} className="min-w-0 flex-1 text-[24px]! leading-[30px]!">{title}</h2>
+        {end}
+        <button type="button" aria-label="Затвори" className={`close press grid size-11 shrink-0 place-items-center rounded-2xl ${tall ? 'bg-white' : 'bg-ground'}`} onClick={() => ref.current?.close()}>
           <Icon name="close" size={20} weight={2.6} />
         </button>
       </div>

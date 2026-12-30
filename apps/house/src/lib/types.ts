@@ -1,6 +1,7 @@
 import type { CarFacts } from './carFacts'
 import type { CarPapers } from './carPaper'
 import type { Chain } from './catalog'
+import type { RowProduct } from './taskRows'
 import type { PriceUpdate } from './summary'
 import { many } from './text.ts'
 import type { Unit } from './units'
@@ -25,6 +26,19 @@ export type Task = {
   remind: string[]
   last_done: string | null
   done_at: string | null
+}
+/** One row of a task that is a list. */
+export type TaskRow = {
+  id: string
+  task_id: string
+  title: string
+  position: number
+  done: boolean
+  /** The product in Пазар; null for plain text and for what was taken out of there. */
+  shopping_id: string | null
+  product: RowProduct | null
+  /** The next time of a list that repeats: its products go in Пазар the day before. */
+  waiting: boolean
 }
 /** What a person chooses about a task. */
 export type TaskFields = Omit<Task, 'id' | 'last_done' | 'done_at'>
@@ -138,6 +152,7 @@ export type Doc = {
 export type Tables = {
   members: Member
   tasks: Task
+  task_rows: TaskRow
   shopping: ShoppingItem
   shopping_lists: ShoppingList
   product_settings: ProductSetting

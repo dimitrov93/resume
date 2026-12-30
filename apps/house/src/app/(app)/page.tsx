@@ -12,6 +12,7 @@ import { PetsToday } from '@/components/pets/PetsToday'
 import { AddButton, Bar } from '@/components/ui'
 import { daysUntil, isToday, longToday } from '@/lib/dates'
 import { petsToday } from '@/lib/pets'
+import { useParty } from '@/lib/lately'
 import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
 
@@ -19,12 +20,13 @@ const UPCOMING = 3
 
 export default function HomePage() {
   const { data } = useStore()
+  const party = useParty()
   const [sheet, setSheet] = useState<Task | 'new' | null>(null)
 
-  const open = data.tasks.filter((t) => !t.done_at)
+  const open = data.tasks.filter((t) => !t.done_at || t.id === party)
   const now = open.filter((t) => t.due && daysUntil(t.due) <= 0)
   const later = open.filter((t) => !t.due || daysUntil(t.due) > 0)
-  const done = data.tasks.filter((t) => t.done_at && isToday(t.done_at))
+  const done = data.tasks.filter((t) => t.done_at && t.id !== party && isToday(t.done_at))
   const pets = petsToday(data)
   const ready = done.length + pets.done
   const total = now.length + pets.open.length + ready
@@ -54,7 +56,7 @@ export default function HomePage() {
         </div>
         {now.length + pets.open.length ? (
           <ul>
-            {now.map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}
+            {now.map((t) => <TaskRow key={t.id} task={t} party={t.id === party} onOpen={setSheet} />)}
             <PetsToday jobs={pets.open} />
           </ul>
         ) : (
@@ -73,7 +75,7 @@ export default function HomePage() {
             {later.length > UPCOMING && <Link href="/zadachi" className="flex h-11 items-center font-extrabold text-pine">Още {later.length - UPCOMING}</Link>}
           </div>
           <ul className="card mt-1.5 py-1 pr-3 pl-1.5">
-            {later.slice(0, UPCOMING).map((t) => <TaskRow key={t.id} task={t} onOpen={setSheet} />)}
+            {later.slice(0, UPCOMING).map((t) => <TaskRow key={t.id} task={t} party={t.id === party} onOpen={setSheet} />)}
           </ul>
         </section>
       )}
