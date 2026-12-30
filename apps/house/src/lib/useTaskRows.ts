@@ -45,6 +45,18 @@ export function useTaskRows() {
     return { ok: (await Promise.all(saved)).every(Boolean), made: buy.map((b) => b.id) }
   }
 
+  /** One more row in a list that is already saved. */
+  const addRow = async (task: string, row: DraftRow) => {
+    const { id, title, product } = row
+    let { shopping_id } = row
+    if (product && !shopping_id) {
+      shopping_id = crypto.randomUUID()
+      if (!(await add('shopping', { ...productOf(product), id: shopping_id, list_id: null }))) return
+    }
+    const position = Math.max(-1, ...rowsOf(data, task).map((r) => r.position)) + 1
+    void add('task_rows', { id, task_id: task, title, position, done: false, shopping_id, product: product && productOf(product), waiting: false })
+  }
+
   const put = async ({ row, item }: SeenRow, done: boolean) => {
     if (item) return void edit('shopping', item.id, { in_cart: done })
     if (done || !row.product || row.waiting) return void edit('task_rows', row.id, { done })
@@ -67,5 +79,5 @@ export function useTaskRows() {
     if (made.length) void removeMany('shopping', made)
   }
   const inPazarNote = (made: string[]) => (made.length ? ` В Пазар: още ${products(made.length)}.` : '')
-  return { saveRows, tick, undoSave, inPazarNote, finish: (task: string) => setDone(task, true), relink: (rows: string[], item: string) => editMany('task_rows', rows, { shopping_id: item }, item) }
+  return { saveRows, addRow, tick, undoSave, inPazarNote, finish: (task: string) => setDone(task, true), relink: (rows: string[], item: string) => editMany('task_rows', rows, { shopping_id: item }, item) }
 }
