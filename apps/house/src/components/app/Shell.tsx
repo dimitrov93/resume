@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { setOpened } from '@/lib/opening'
 import { StoreProvider, useStore } from '@/lib/store'
 import { hasSavedSession, supabase } from '@/lib/supabase'
 import { Avatar } from '@/components/Avatar'
@@ -58,6 +59,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [router])
   useEffect(() => {
     if (!offline) return
+    setOpened()
     const again = () => window.location.reload()
     window.addEventListener('online', again)
     return () => window.removeEventListener('online', again)

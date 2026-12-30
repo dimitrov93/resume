@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { setOpened } from './opening'
 import { supabase } from './supabase'
 import { addDays, todayIso } from './dates'
 import { applyOps, type Data, type Op, type Row } from './rows'
@@ -261,6 +262,11 @@ export function StoreProvider({ session, children }: { session: Session; childre
       saveNow()
     }
   }, [saveNow])
+
+  const shows = !!data || failed
+  useEffect(() => {
+    if (shows) setOpened()
+  }, [shows])
 
   if (!data) {
     return (

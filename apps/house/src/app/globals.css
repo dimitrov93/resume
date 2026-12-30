@@ -410,6 +410,339 @@
     transform: translateY(6px);
   }
 }
+/* The opening screen (Opening.tsx): a house of flat pieces in 3D. The still picture is the finished house and every animation starts from before it, so without motion the house just stands there. x is right, y is down, z is to the viewer; 0 is the middle of the lawn. */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #fff 0, var(--color-ground) 62vmin);
+  transition: opacity 0.4s ease-in;
+}
+html[data-opened] .opening,
+body:has(dialog[open]) .opening {
+  display: none;
+}
+.op-stage {
+  width: 300px;
+  height: 300px;
+  perspective: 900px;
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.9, 0.4);
+}
+.opening[data-leave] {
+  opacity: 0;
+  pointer-events: none;
+}
+.opening[data-leave] .op-stage {
+  transform: scale(1.7);
+}
+.op-camera {
+  --turn: -34deg;
+  position: absolute;
+  top: 208px;
+  left: 50%;
+  transform: rotateX(-20deg) rotateY(var(--turn));
+  animation:
+    op-arrive 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards,
+    op-sway 5s 1.5s ease-in-out infinite;
+}
+.op-camera,
+.op-lawn,
+.op-roof,
+.op-chimney {
+  transform-style: preserve-3d;
+}
+.op-camera :is(div, i, svg) {
+  position: absolute;
+  display: block;
+}
+.op-lawn {
+  animation: op-grow 0.45s var(--ease-spring) backwards;
+}
+.op-disc {
+  inset: -138px;
+  border-radius: 50%;
+  background: var(--color-pine);
+  transform: translateY(var(--down)) rotateX(90deg);
+}
+.op-disc:first-child {
+  background: radial-gradient(circle, #2bb585, var(--color-leaf) 70%);
+}
+.op-path {
+  top: 0;
+  left: -17px;
+  width: 34px;
+  height: 78px;
+  border-radius: 0 0 17px 17px;
+  background: var(--color-honey-tint);
+  transform-origin: top;
+  transform: translate3d(0, -0.6px, 54px) rotateX(90deg);
+}
+.op-shade {
+  inset: -76px -84px;
+  border-radius: 24px;
+  background: rgb(15 92 76 / 0.45);
+  filter: blur(9px);
+  transform: translate3d(-12px, -0.3px, 0) rotateX(90deg);
+}
+.op-wall {
+  --at: 65px;
+  bottom: 0;
+  left: -55px;
+  width: 110px;
+  height: 84px;
+  transform-origin: bottom;
+  transform: rotateY(var(--face)) translateZ(var(--at));
+  background: #cfdeda;
+  animation: op-fold 0.6s cubic-bezier(0.3, 1.35, 0.6, 1) backwards;
+}
+.op-front,
+.op-back {
+  --at: 55px;
+  left: -65px;
+  width: 130px;
+  height: 142px;
+  clip-path: polygon(50% 0, 100% 40.8%, 100% 100%, 0 100%, 0 40.8%);
+}
+.op-front {
+  --face: 0deg;
+  background: linear-gradient(#e3ecea, #fff 45%);
+  animation-delay: 0.42s;
+}
+.op-back {
+  --face: 180deg;
+  animation-delay: 0.24s;
+}
+.op-right {
+  --face: 90deg;
+  background: linear-gradient(#b4c9c3, #cddcd8 40%);
+  animation-delay: 0.36s;
+}
+.op-left {
+  --face: -90deg;
+  animation-delay: 0.3s;
+}
+.op-front svg {
+  inset: 0;
+}
+.op-front path {
+  fill: none;
+  stroke: var(--color-pine);
+  stroke-width: 15.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  animation: op-draw 0.4s 1.2s ease-out backwards;
+}
+.op-window {
+  top: 30px;
+  left: 37px;
+  width: 36px;
+  height: 34px;
+  border: 4px solid #fff;
+  border-radius: 6px;
+  background:
+    linear-gradient(#fff 0 0) 50% / 3px 100% no-repeat,
+    linear-gradient(#fff 0 0) 50% / 100% 3px no-repeat,
+    var(--color-honey-bright);
+  animation: op-light 0.4s 1.35s backwards;
+}
+/* From the ridge down to the right; the left one is turned around. The first piece is the top, the others are the edges. */
+.op-roof {
+  top: -68px;
+  left: -10.7px;
+  width: 114px;
+  height: 136px;
+  transform-origin: 10.7px 50%;
+  transform: translateY(-142px) rotateY(var(--face, 0deg)) rotateZ(41.7deg) rotateX(90deg);
+  animation: op-drop 0.55s 0.78s cubic-bezier(0.3, 1.3, 0.6, 1) backwards;
+}
+.op-roof-left {
+  --face: 180deg;
+  animation-delay: 0.68s;
+}
+.op-roof i {
+  background: #d8980f;
+}
+.op-roof i:nth-child(1) {
+  inset: 0;
+  background: linear-gradient(90deg, #ffcf66, var(--color-sun));
+  transform: translateZ(12px);
+}
+.op-roof i:nth-child(2) {
+  top: 100%;
+  width: 100%;
+  height: 12px;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: #eba91c;
+}
+.op-roof i:nth-child(3) {
+  top: 0;
+  width: 100%;
+  height: 12px;
+  transform-origin: top;
+  transform: rotateX(90deg);
+}
+.op-roof i:nth-child(4) {
+  left: 100%;
+  width: 12px;
+  height: 100%;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+}
+.op-chimney {
+  transform: translate3d(34px, -98px, -22px);
+  animation: op-rise 0.4s 1.15s var(--ease-spring) backwards;
+}
+.op-chimney i {
+  bottom: 0;
+  left: -11px;
+  width: 22px;
+  height: 58px;
+  background: var(--color-coral);
+  transform: translateZ(11px);
+}
+.op-chimney i:nth-child(2) {
+  background: #b93d2a;
+  transform: rotateY(90deg) translateZ(11px);
+}
+.op-chimney i:nth-child(3) {
+  transform: rotateY(180deg) translateZ(11px);
+}
+.op-chimney i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(11px);
+}
+.op-chimney i:nth-child(5) {
+  bottom: 47px;
+  height: 22px;
+  background: #7d2517;
+  transform: rotateX(90deg);
+}
+.op-smoke {
+  top: -178px;
+  left: 24px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transform: translateZ(-22px) rotateY(calc(var(--turn) * -1));
+  animation: op-puff 2.1s ease-out infinite;
+}
+.op-tree {
+  bottom: 0;
+  width: 46px;
+  height: 66px;
+  margin-left: -23px;
+  transform-origin: bottom;
+  transform: translate3d(var(--x), 0, var(--z)) rotateY(calc(var(--turn) * -1)) scale(var(--size, 1));
+  background: linear-gradient(#7a4700 0 0) 50% 100% / 7px 26px no-repeat;
+  animation: op-sprout 0.45s 1.05s var(--ease-spring) backwards;
+}
+.op-tree::before {
+  content: '';
+  display: block;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #5fd3a6, #1d9a70 45%, #116848 90%);
+}
+.op-tree-1 {
+  --x: -96px;
+  --z: 34px;
+}
+.op-tree-2 {
+  --x: 98px;
+  --z: 48px;
+  --size: 0.72;
+  animation-delay: 1.15s;
+}
+.op-tree-3 {
+  --x: -92px;
+  --z: -44px;
+  --size: 1.2;
+  animation-delay: 1.25s;
+}
+.op-name {
+  display: flex;
+  margin-top: 4px;
+  font-size: 38px;
+  line-height: 46px;
+  font-weight: 900;
+}
+.op-name span {
+  animation: op-letter 0.45s var(--ease-spring) backwards;
+}
+@keyframes op-arrive {
+  from {
+    transform: rotateX(-58deg) rotateY(-190deg) scale(0.72);
+  }
+}
+@keyframes op-sway {
+  50% {
+    transform: rotateX(-17deg) rotateY(calc(var(--turn) + 16deg));
+  }
+}
+@keyframes op-grow {
+  from {
+    scale: 0;
+  }
+}
+@keyframes op-fold {
+  from {
+    transform: rotateY(var(--face)) translateZ(var(--at)) rotateX(-90deg);
+  }
+}
+@keyframes op-drop {
+  from {
+    translate: 0 -520px;
+  }
+}
+@keyframes op-rise {
+  from {
+    translate: 0 64px;
+    scale: 0;
+  }
+}
+@keyframes op-draw {
+  from {
+    stroke-dashoffset: 1.2;
+  }
+}
+@keyframes op-light {
+  from {
+    background-color: var(--color-edge);
+  }
+}
+@keyframes op-puff {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.4;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    translate: 14px -62px;
+    scale: 1.7;
+  }
+}
+@keyframes op-sprout {
+  from {
+    scale: 0;
+  }
+}
+@keyframes op-letter {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.6);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::backdrop {

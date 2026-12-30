@@ -40,6 +40,7 @@
 - What is added from a store's page is for that store, so products of one list can have different `store`s (`storeOf`, `isMixed`). Recipes add products on a screen of their own (`AddProducts`, `?add=`). A page with `focused` hides the main navigation.
 - UI copy is Bulgarian, short and informal. Phone first: 44px touch targets, sheets from the bottom, safe-area insets.
 - An open app loads a new version by itself (`Fresh.tsx` compares its commit with `/version` when it is shown again), but not over an open sheet, a field or a page with unsaved work (`version.ts`). A new page that holds unsaved work goes into that list.
+- The opening screen (`Opening.tsx`, `op-` in `globals.css`) is the house of the icon in CSS 3D, part of the first HTML, so it needs no 3D library and shows before the scripts. It leaves when the house is built and `setOpened()` (`opening.ts`) was called, and shows only once in a visit. Opacity or a filter on a group with `preserve-3d` flattens it: put them only on single pieces.
 - The installed app does not zoom (`NoZoom.tsx`, `touch-action` in `globals.css`); in the browser it does. What has small print needs its own way to get bigger, like the receipt photos.
 - Text can't be marked by holding it (`user-select` in `globals.css`), except in fields.
 - Colors are tokens in `src/app/globals.css`. Text contrast stays at 4.5:1 or better.
