@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { ForTask } from '@/components/shopping/ForTask'
 import { StoreName } from '@/components/shopping/ItemList'
 import { Bar, Sheet } from '@/components/ui'
 import { isMixed } from '@/lib/items'
@@ -18,6 +19,7 @@ const ShopRow = ({ item: s, mixed, onToggle }: { item: ShoppingItem; mixed: bool
       <span className={`min-w-0 flex-1 ${s.in_cart ? 'text-soft line-through decoration-2' : ''}`}>
         <span className="block text-[19px] leading-6 font-extrabold break-words">{s.name}<StoreName chains={s.chains} store={mixed ? s.store : null} faded={s.in_cart} /></span>
         {s.qty && <span className="note block break-words">{s.qty}</span>}
+        <ForTask item={s.id} />
       </span>
       <span className={`shrink-0 text-[17px] font-black whitespace-nowrap ${s.in_cart ? 'text-soft' : ''}`}>{showAmount(s.amount, s.unit)}</span>
     </button>

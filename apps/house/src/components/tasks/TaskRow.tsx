@@ -6,6 +6,8 @@ import { useStore } from '@/lib/store'
 import type { Task } from '@/lib/types'
 import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
+import { ListRow } from '@/components/tasks/ListRow'
+import { rowCount, rowsOf } from '@/lib/taskRows'
 
 export const RemindHours = ({ hours }: { hours: string[] }) => (
   <span className="ml-1.5 whitespace-nowrap font-extrabold text-honey-ink">
@@ -15,12 +17,21 @@ export const RemindHours = ({ hours }: { hours: string[] }) => (
   </span>
 )
 
-export function TaskRow({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }) {
+type RowProps = { task: Task; onOpen: (task: Task) => void }
+
+/** A task, or a list with its rows while it is open. `done` can be behind the database for the second of the confetti. */
+export function TaskRow({ party = false, ...props }: RowProps & { /** It was finished a moment ago and is still celebrated. */ party?: boolean }) {
+  const { data } = useStore()
+  const rows = rowsOf(data, props.task.id).length
+  return rows && (!props.task.done_at || party) ? <ListRow {...props} party={party} /> : <OneTask {...props} rows={rows} />
+}
+
+function OneTask({ task, onOpen, rows }: RowProps & { rows: number }) {
   const { setDone, say } = useStore()
   const done = !!task.done_at
   const left = task.due ? daysUntil(task.due) : null
   const late = !done && left !== null && left < 0
-  const details = done ? '' : [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
+  const details = done ? (rows ? rowCount(rows) : '') : [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
 
   const toggle = () => {
     void setDone(task.id, !done)

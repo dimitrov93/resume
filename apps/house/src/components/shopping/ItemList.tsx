@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { ForTask } from '@/components/shopping/ForTask'
 import { Stepper } from '@/components/shopping/Stepper'
 import { SwipeRow } from '@/components/SwipeRow'
 import { CHAINS, onlyIn, type Chain } from '@/lib/catalog'
@@ -45,6 +46,7 @@ function Row<T extends Item>({ item, mixed, open, onToggle, onEdit, onAmount, on
         <span className="min-w-0 flex-1">
           <span className={`block text-[18px] leading-6 font-extrabold break-words ${taken ? 'text-soft line-through decoration-2' : ''}`}>{item.name}<StoreName chains={item.chains} store={mixed ? store : null} faded={taken} /></span>
           {item.qty && <span className="note block break-words">{item.qty}</span>}
+          <ForTask item={item.id} />
         </span>
         {!open && <span className="shrink-0 font-extrabold whitespace-nowrap text-soft">{showAmount(item.amount, item.unit)}</span>}
       </button>

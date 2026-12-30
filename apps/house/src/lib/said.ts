@@ -1,8 +1,11 @@
 import { addDays, isDate, todayIso } from './dates.ts'
 import { guessList } from './guess.ts'
 import { cleanHours, isPast, nextHour } from './remind.ts'
+import { isChain, textRow, wishFrom, type DraftRow } from './taskRows.ts'
 import { cap } from './text.ts'
 import { LISTS, REPEATS, type ListId, type Member, type Repeat, type TaskFields } from './types.ts'
+import { UNITS, type Unit } from './units.ts'
+import type { Wish } from './wish.ts'
 
 /** What the `read-tasks` function answers. */
 export type HeardTasks = {
@@ -18,15 +21,19 @@ export type HeardTasks = {
     list: string
     repeat: string | null
     note: string
+    /** For a list: its rows. `buy` is something from a store. */
+    rows?: { title: string; buy: boolean; store: string | null; amount: number | null; unit: string | null }[]
   }[]
 }
 /** A task that is not saved yet. It keeps its id when it is saved. */
-export type SaidTask = TaskFields & { id: string }
+export type SaidTask = TaskFields & { id: string; /** Missing in drafts from before there were lists. */ rows?: DraftRow[] }
+/** `wish`: the product to look for in the stores. */
+export type HeardTask = Omit<SaidTask, 'rows'> & { rows: (DraftRow & { wish?: Wish })[] }
 
 const isHour = (hour: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(hour)
 
 /** The tasks as they can be saved; what was not said or is not possible gets the usual value. */
-export function tasksFrom(heard: HeardTasks, me: string, members: Pick<Member, 'user_id' | 'name'>[], now = new Date()): SaidTask[] {
+export function tasksFrom(heard: HeardTasks, me: string, members: Pick<Member, 'user_id' | 'name'>[], now = new Date()): HeardTask[] {
   const today = todayIso(now)
   const personOf = (who: string) => {
     if (who === 'together') return null
@@ -50,6 +57,10 @@ export function tasksFrom(heard: HeardTasks, me: string, members: Pick<Member, '
       repeat,
       remind: due && t.remind && !hours.length ? [nextHour(due, [], now)] : hours,
       note: t.note.trim().slice(0, 300),
+      rows: (t.rows ?? []).filter((r) => r.title.trim()).slice(0, 60).map((r) => ({
+        ...textRow(r.title),
+        ...(r.buy ? { wish: wishFrom(r.title, { store: isChain(r.store) ? r.store : null, amount: r.amount, unit: r.unit && r.unit in UNITS ? (r.unit as Unit) : null }) } : {}),
+      })),
     }
   })
 }

@@ -52,6 +52,9 @@ export function doneLabel(at: string, today = todayIso()) {
 }
 export const isToday = (at: string, today = todayIso()) => toIso(new Date(at)) === today
 
+/** "неделя" */
+export const weekday = (iso: string) => WEEKDAYS[parse(iso).getDay()]
+
 /** "Неделя, 27 дек" for a finished shopping; `at` is a timestamp in UTC. */
 export function tripDay(at: string, today = todayIso()) {
   const day = toIso(new Date(at))

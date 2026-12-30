@@ -12,12 +12,14 @@ import { AI_TASKS, taskDraftUrl } from '@/lib/items'
 import { readTasks } from '@/lib/readTasks'
 import { useStore } from '@/lib/store'
 import { useDrafts } from '@/lib/useDrafts'
+import { useRowProducts } from '@/lib/useRowProducts'
 
-const EXAMPLES = ['Утре да се обадя на майстора, напомни ми в 10', 'В събота двамата да изчистим мазето', 'Да платя тока всеки месец', 'Смяна на гумите в петък', 'Напомни ми довечера да пусна пералнята']
+const EXAMPLES = ['Списък за утре: храна за кучето, крушки и банани от Кауфланд', 'Утре да се обадя на майстора, напомни ми в 10', 'В събота двамата да изчистим мазето', 'Да платя тока всеки месец', 'Смяна на гумите в петък', 'Напомни ми довечера да пусна пералнята']
 const STEPS = ['Мисля какво каза…', 'Гледам календара…', 'Записвам си кой какво прави…', 'Още малко…']
 
 function AiSteps() {
   const { data, me, say } = useStore()
+  const { look, rowOf } = useRowProducts()
   const router = useRouter()
   const params = useSearchParams()
   const draft = useDrafts(taskDrafts).find((d) => d.id === params.get('chernova'))
@@ -50,8 +52,16 @@ function AiSteps() {
       setProblem(heard)
       return setSaid(null)
     }
+    const tasks = await Promise.all(heard.tasks.map(async (t) => ({
+      ...t,
+      rows: await Promise.all(t.rows.map(async ({ wish, ...row }) => {
+        const product = wish && (await look(wish))
+        return product ? rowOf(product) : row
+      })),
+    })))
+    if (mine !== turn.current) return
     // From here on nothing is lost: when the page was left meanwhile, the draft is in Задачи.
-    const next: TaskDraft = { id: redo?.id ?? crypto.randomUUID(), ...heard }
+    const next: TaskDraft = { id: redo?.id ?? crypto.randomUUID(), heard: heard.heard, tasks }
     taskDrafts.keep(me, next)
     if (!here.current) return
     setSaid(null)

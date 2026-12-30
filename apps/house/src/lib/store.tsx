@@ -38,10 +38,11 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], task_rows: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
+  task_rows: { done: false, shopping_id: null, product: null, waiting: false },
   shopping: { qty: '', aisle: 'other', in_cart: false, bought_at: null, list_id: null, amount: 1, unit: 'pc', price: null, product_key: null, chains: [] },
   shopping_trips: { receipt: [] },
   recipes: { notes: '', meal: null },
@@ -62,6 +63,9 @@ function query(table: TableName) {
   switch (table) {
     case 'tasks':
       return all.or(`done_at.is.null,done_at.gte.${addDays(todayIso(), -1)}`).order('due', { nullsFirst: false }).order('created_at')
+    case 'task_rows':
+      // Of the open tasks and those finished lately; it has the columns of task_rows.
+      return supabase.from('recent_task_rows').select('*').order('position').order('created_at')
     case 'shopping':
       return all.is('bought_at', null).order('created_at')
     case 'shopping_trips':

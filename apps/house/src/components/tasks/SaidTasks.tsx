@@ -5,20 +5,25 @@ import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
 import { PhoneNotes } from '@/components/tasks/Reminders'
 import { RemindHours } from '@/components/tasks/TaskRow'
+import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { dueLabel } from '@/lib/dates'
+import { unfolded } from '@/lib/lately'
 import { taskDrafts, type TaskDraft } from '@/lib/drafts'
 import type { SaidTask } from '@/lib/said'
 import { useStore } from '@/lib/store'
+import { logoOf, rowCount } from '@/lib/taskRows'
 import { tasks as counted } from '@/lib/text'
 import { LISTS, REPEATS } from '@/lib/types'
 import { usePush } from '@/lib/usePush'
+import { useTaskRows } from '@/lib/useTaskRows'
 
 type Props = { draft: TaskDraft; onAgain: () => void; onDrop: () => void; onSaved: () => void }
 
 /** What was understood, to be looked over before it is saved. Every change stays in the draft. */
 export function SaidTasks({ draft, onAgain, onDrop, onSaved }: Props) {
-  const { me, addMany, remove, say } = useStore()
+  const { me, addMany, say } = useStore()
+  const { saveRows, undoSave, inPazarNote } = useTaskRows()
   const phone = usePush()
   const [tasks, setTasks] = useState(draft.tasks)
   const [open, setOpen] = useState<string | null>(null)
@@ -41,13 +46,20 @@ export function SaidTasks({ draft, onAgain, onDrop, onSaved }: Props) {
     if (busy.current) return
     busy.current = true
     setSaving(true)
-    const ok = await addMany('tasks', tasks)
+    const ok = await addMany('tasks', tasks.map((t) => ({ id: t.id, title: t.title, due: t.due, assignee: t.assignee, list: t.list, repeat: t.repeat, remind: t.remind, note: t.note })))
+    const made: string[] = []
+    if (ok)
+      for (const t of tasks) {
+        if (!t.rows?.length) continue
+        unfolded.set(t.id, true)
+        made.push(...(await saveRows(t, t.rows)).made)
+      }
     busy.current = false
     setSaving(false)
     if (!ok) return
-    say(tasks.length === 1 ? 'Записана е 1 задача.' : `Записани са ${counted(tasks.length)}.`, () => {
+    say(`${tasks.length === 1 ? 'Записана е 1 задача.' : `Записани са ${counted(tasks.length)}.`}${inPazarNote(made)}`, () => {
       taskDrafts.keep(me, { ...first.current, tasks })
-      tasks.forEach((t) => void remove('tasks', t.id))
+      tasks.forEach((t, i) => undoSave(t.id, i ? [] : made))
     })
     saved.current = true
     onSaved()
@@ -78,6 +90,15 @@ export function SaidTasks({ draft, onAgain, onDrop, onSaved }: Props) {
                         {t.remind.length > 0 && <RemindHours hours={t.remind} />}
                         {`. ${[LISTS[t.list], t.repeat && `Повтаря се: ${REPEATS[t.repeat].toLowerCase()}`, t.note].filter(Boolean).join('. ')}`}
                       </span>
+                      {!!t.rows?.length && (
+                        <span className="mt-1.5 flex flex-wrap gap-1.5">
+                          <span className="sr-only">{rowCount(t.rows.length)}: </span>
+                          {t.rows.map((r) => {
+                            const store = r.product && logoOf(r.product)
+                            return <span key={r.id} className="flex max-w-full items-center gap-1.5 rounded-xl bg-ground px-2 py-1 text-[15px] leading-5 font-bold">{store && <StoreLogo chain={store} size={20} />}<span className="min-w-0 break-words">{r.title}</span></span>
+                          })}
+                        </span>
+                      )}
                     </span>
                     <Assignee id={t.assignee} />
                   </button>
@@ -86,7 +107,7 @@ export function SaidTasks({ draft, onAgain, onDrop, onSaved }: Props) {
               ))}
             </ul>
           </section>
-          <p className="note mx-1 mt-2">Докосни задача, за да смениш деня, часа или човека.</p>
+          <p className="note mx-1 mt-2">Докосни задача, за да смениш деня, часа, човека или редовете.</p>
           {ringing.length > 0 && <div className="mx-1 mt-3 grid gap-2"><PhoneNotes assignees={ringing.map((t) => t.assignee)} phone={phone} /></div>}
           <p className="note mx-1 mt-4">Ако излезеш, остава като чернова в „Задачи“.</p>
           <button onClick={onDrop} className="delete-btn">Изтрий черновата</button>
@@ -101,7 +122,7 @@ export function SaidTasks({ draft, onAgain, onDrop, onSaved }: Props) {
           <button onClick={onAgain} className="main-btn">Отначало</button>
         )}
       </div>
-      {editing && <TaskSheet key={editing.id} task={editing} onSave={(row) => setTasks((old) => old.map((t) => (t.id === editing.id ? { ...row, id: t.id } : t)))} onClose={() => setOpen(null)} />}
+      {editing && <TaskSheet key={editing.id} task={editing} rows={editing.rows ?? []} onSave={(row, rows) => setTasks((old) => old.map((t) => (t.id === editing.id ? { ...row, id: t.id, rows } : t)))} onClose={() => setOpen(null)} />}
     </>
   )
 }
