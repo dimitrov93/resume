@@ -151,6 +151,10 @@
   body:has(.focused) .main-nav {
     display: none;
   }
+  /* The yellow plus would cover the one of the row that is being written. */
+  body:has(.add-line input:focus) .add-btn {
+    visibility: hidden;
+  }
   .toast {
     bottom: calc(env(safe-area-inset-bottom) + 96px);
   }

@@ -5,6 +5,7 @@ import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
 import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { RemindHours } from '@/components/tasks/TaskRow'
+import { AddLine } from '@/components/tasks/RowsEditor'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { CHAINS } from '@/lib/catalog'
 import { daysUntil, dueLabel } from '@/lib/dates'
@@ -58,8 +59,9 @@ function SubRow({ seen: { row, item, done }, onTick }: { seen: SeenRow; onTick: 
 /** An open task that is a list: a tap shows its rows, each with its own tick. */
 export function ListRow({ task, party, onOpen }: { task: Task; party: boolean; onOpen: (task: Task) => void }) {
   const { data } = useStore()
-  const { tick, finish } = useTaskRows()
+  const { tick, finish, addRow } = useTaskRows()
   const [open, setOpen] = useState(() => unfolded.get(task.id) ?? (!!task.due && daysUntil(task.due) <= 0))
+  const [line, setLine] = useState('')
   const [picking, setPicking] = useState(false)
   const rows = seenRows(data, task.id)
   const done = rows.filter((r) => r.done).length
@@ -96,7 +98,8 @@ export function ListRow({ task, party, onOpen }: { task: Task; party: boolean; o
       {open && (
         <div className="unfold ml-[23px] border-l-[2.5px] border-line pb-2 pl-1">
           <ul>{rows.map((r) => <SubRow key={r.row.id} seen={r} onTick={() => onTick(r)} />)}</ul>
-          <div className="flex flex-wrap gap-2 pt-1.5 pl-2">
+          <div className="pt-1.5 pl-2"><AddLine rows={rows.map((r) => r.row)} line={line} onLine={setLine} onAdd={(row) => void addRow(task.id, row)} /></div>
+          <div className="flex flex-wrap gap-2 pt-2 pl-2">
             <button onClick={() => onOpen(task)} className="soft-btn flex h-11 items-center gap-1.5 px-3 text-[16px]"><Icon name="pencil" size={18} weight={2.6} />Промени</button>
             <button onClick={() => setPicking(true)} className="soft-btn flex h-11 items-center gap-1.5 px-3 text-[16px]"><Icon name="basket" size={20} weight={2.4} />От Пазар</button>
           </div>
