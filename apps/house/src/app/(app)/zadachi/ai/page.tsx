@@ -7,7 +7,7 @@ import { TaskDraftRows } from '@/components/ai/DraftRows'
 import { Finding } from '@/components/ai/Finding'
 import { SaidTasks } from '@/components/tasks/SaidTasks'
 import { BackLink } from '@/components/ui'
-import { taskDrafts, type TaskDraft } from '@/lib/drafts'
+import { hasVoice, takeVoice, taskDrafts, type TaskDraft } from '@/lib/drafts'
 import { AI_TASKS, taskDraftUrl } from '@/lib/items'
 import { readTasks } from '@/lib/readTasks'
 import { useStore } from '@/lib/store'
@@ -24,7 +24,7 @@ function AiSteps() {
   const params = useSearchParams()
   const draft = useDrafts(taskDrafts).find((d) => d.id === params.get('chernova'))
   /** What is being understood now; null when nothing is. */
-  const [said, setSaid] = useState<string | null>(null)
+  const [said, setSaid] = useState<string | null>(() => (hasVoice() ? '' : null))
   const [text, setText] = useState('')
   const [problem, setProblem] = useState('')
   /** The draft whose words are being corrected; the next answer takes its place. */
@@ -68,6 +68,12 @@ function AiSteps() {
     setRedo(null)
     router.replace(taskDraftUrl(next.id))
   }
+  // Said in the sheet of a new task.
+  const begin = useRef(read)
+  useEffect(() => {
+    const voice = takeVoice()
+    if (voice) void begin.current(voice)
+  }, [])
 
   return (
     <main className="page">

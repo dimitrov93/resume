@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inPazar, listFor, listName, logoOf, productRow, seenRows, thingsIn, wishFrom, type RowProduct } from './taskRows.ts'
+import { inPazar, listFor, listName, logoOf, nextLine, productRow, seenRows, thingsIn, toSave, wishFrom, withRows, type RowProduct, type Written } from './taskRows.ts'
 import type { ShoppingItem, Task, TaskRow } from './types.ts'
 
 const bananas: RowProduct = { name: 'Банани', qty: '', aisle: 'produce', amount: 1, unit: 'kg', price: 1.39, product_key: 'basic:банани', chains: [], store: 'kaufland' }
@@ -47,4 +47,34 @@ test('a store in the words is where to look', () => {
   assert.deepEqual([wishFrom('подарък от мама').name, wishFrom('подарък от мама').store], ['подарък от мама', null])
   assert.equal(wishFrom('храна').plain, null)
   assert.equal(logoOf({ store: null, chains: ['lidl'] }), 'lidl')
+})
+
+const written: Written = { many: false, name: '', rows: [], line: '' }
+const saved = (w: Written, isNew = true) => {
+  const what = toSave(w, isNew, null)
+  return what && [what.title, what.rows.map((r) => r.title)]
+}
+
+test('a second row makes a list, one alone stays a task', () => {
+  const one = nextLine({ ...written, line: 'утре звънни на майстора' }, true)
+  assert.deepEqual([one.rows[0].title, one.line], ['Звънни на майстора', ''])
+  assert.deepEqual(saved(one), ['Звънни на майстора', []])
+  assert.deepEqual(saved({ ...one, line: 'банани' }), ['Списък', ['Звънни на майстора', 'Банани']])
+  assert.deepEqual(saved({ ...written, line: 'масло в сряда' }), ['Масло', []])
+  assert.equal(saved({ ...written, line: '  ' }), null)
+  assert.equal(nextLine(written, true), written)
+})
+
+test('a product makes a list and what was written stays in it', () => {
+  const list = withRows({ ...written, line: 'звънни' }, (old) => [...old, productRow(bananas)], true)
+  assert.deepEqual(saved(list), ['Списък', ['Банани', 'Звънни']])
+  assert.deepEqual(saved({ ...list, line: '' }), ['Списък', ['Банани']])
+})
+
+test('a saved task that becomes a list gives it its name, and a list without rows is a task again', () => {
+  const list = nextLine({ ...written, line: 'Пикник' }, false)
+  assert.deepEqual([list.name, list.line], ['Пикник', ''])
+  assert.deepEqual(saved({ ...list, line: 'хляб' }, false), ['Пикник', ['Хляб']])
+  assert.deepEqual(saved(list, false), ['Пикник', []])
+  assert.deepEqual(saved({ ...written, line: 'масло в сряда' }, false), ['масло в сряда', []])
 })

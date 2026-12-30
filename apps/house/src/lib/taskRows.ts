@@ -1,5 +1,5 @@
 import { CHAINS, GROUPS, isEverywhere, keyOfItem, type Chain } from './catalog.ts'
-import { daysUntil, shortDate, weekday } from './dates.ts'
+import { daysUntil, readDay, shortDate, weekday } from './dates.ts'
 import type { Data } from './rows.ts'
 import { cap, many } from './text.ts'
 import type { Item, ShoppingItem, Task, TaskRow } from './types.ts'
@@ -43,6 +43,37 @@ export function listName(due: string | null, today?: string) {
   if (!due) return 'Списък'
   const n = daysUntil(due, today)
   return `За ${n === 0 ? 'днес' : n === 1 ? 'утре' : n > 1 && n < 7 ? weekday(due) : shortDate(due, today)}`
+}
+
+/** What is being written in the sheet of a task. `line` is the last row, or the task itself while there are no others. */
+export type Written = { /** A list, also when it has no rows yet. */ many: boolean; name: string; rows: DraftRow[]; line: string }
+export const isList = (w: Pick<Written, 'many' | 'rows'>) => w.many || w.rows.length > 0
+
+/** Rows are added or taken away. The first one makes a list: a new task goes on as a row in it, one that was saved gives it its name. */
+export function withRows<W extends Written>(w: W, change: (rows: DraftRow[]) => DraftRow[], isNew: boolean): W {
+  const rows = change(w.rows)
+  if (isList(w)) return { ...w, rows }
+  if (!rows.length) return w
+  return isNew ? { ...w, rows, line: readDay(w.line).title } : { ...w, rows, many: true, name: w.line, line: '' }
+}
+/** The line goes up with the other rows and a new one begins. */
+export function nextLine<W extends Written>(w: W, isNew: boolean): W {
+  if (!isList(w) && !isNew) return { ...w, many: true, name: w.line, line: '' }
+  const words = isList(w) ? w.line.trim() : readDay(w.line).title
+  return words ? { ...w, rows: [...w.rows, textRow(words)], line: '' } : w
+}
+/** What will be saved: a list, or one task when there are no rows. Null when nothing is written. */
+export function toSave(w: Written, isNew: boolean, due: string | null): { title: string; rows: DraftRow[] } | null {
+  const name = w.name.trim()
+  if (!isList(w)) {
+    const title = isNew ? readDay(w.line).title : w.line.trim()
+    return title ? { title, rows: [] } : null
+  }
+  // What is written and not added yet counts too.
+  const rows = [...w.rows, ...(w.line.trim() ? [textRow(w.line)] : [])].filter((r) => r.title.trim()).map((r) => ({ ...r, title: r.title.trim() }))
+  if (!rows.length) return name && !isNew ? { title: name, rows } : null
+  if (isNew && !name && rows.length === 1 && !rows[0].product) return { title: rows[0].title, rows: [] }
+  return { title: name || listName(due), rows }
 }
 
 /** "храна за кучето, крушки и банани" -> three things; one thing when there is no comma. */

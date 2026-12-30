@@ -1,16 +1,13 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { TaskDraftRows } from '@/components/ai/DraftRows'
-import { Icon } from '@/components/Icon'
 import { NoTasks } from '@/components/tasks/NoTasks'
 import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { AddButton, Segmented } from '@/components/ui'
 import { daysUntil } from '@/lib/dates'
-import { AI_TASKS } from '@/lib/items'
 import { useParty } from '@/lib/lately'
 import { useStore } from '@/lib/store'
 import { LISTS, type ListId, type Task } from '@/lib/types'
@@ -49,7 +46,7 @@ function Tasks() {
     <main className="page">
       <header className="page-top mb-3.5 flex items-center justify-between gap-2.5">
         <h1 className="ml-1">Задачи</h1>
-        <Link href={AI_TASKS} aria-label="Кажи задача на AI" className="press grid size-13 place-items-center rounded-[18px] bg-white text-pine"><Icon name="mic" size={26} weight={2.4} /></Link>
+        <AddButton label="Нова задача" place="top" onClick={() => setSheet('new')} />
       </header>
       <Segmented
         label="Чии задачи"
@@ -76,7 +73,6 @@ function Tasks() {
       ))}
       {!groups.length && <NoTasks />}
       <DoneTasks title="Свършени скоро" tasks={shown.filter((t) => !isOpen(t))} onOpen={setSheet} />
-      <AddButton label="Нова задача" onClick={() => setSheet('new')} />
       {shownSheet && <TaskSheet key={shownSheet === 'new' ? 'new' : shownSheet.id} task={shownSheet === 'new' ? undefined : shownSheet} onClose={close} />}
     </main>
   )

@@ -43,7 +43,7 @@ export default function HomePage() {
           <h1 className={`break-words ${(home?.name.length ?? 0) > 9 ? 'text-[25px]! leading-[30px]!' : ''}`}>{home?.name}</h1>
         </div>
         <HomeSwitch />
-        <AddButton label="Нова задача" floating={false} onClick={() => setSheet('new')} />
+        <AddButton label="Нова задача" place="row" onClick={() => setSheet('new')} />
       </header>
 
       <TransferCard />
