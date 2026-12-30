@@ -116,6 +116,9 @@ export type PetCourse = { id: string; pet_id: string; name: string; dose: string
 export type PetDose = { id: string; course_id: string; day: string; slot: number; given_by: string | null; given_at: string }
 /** What was done; a weighing has `kg`. */
 export type PetLog = { id: string; pet_id: string; happened_on: string; what: string; kg: number | null; done_by: string | null }
+export type RulePaper = 'insurance_due' | 'casco_due' | 'inspection_due' | 'vignette_due'
+/** When to say that something runs out: for everything (`all`) or for one paper of a car. */
+export type ReminderRule = { id: string; car_id: string | null; what: RulePaper | 'all'; days: number[]; hour: number; again: boolean; member: string | null }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; /** What a repairer does. */ trade?: Trade | null }
 /** One payment: `month` is the first day of the month it is for. */
@@ -144,6 +147,7 @@ export type Tables = {
   price_updates: PriceUpdate
   cars: Car
   car_log: CarLog
+  reminder_rules: ReminderRule
   pets: Pet
   pet_care: PetCare
   pet_courses: PetCourse

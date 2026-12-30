@@ -38,7 +38,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
@@ -50,6 +50,7 @@ const SHOW_NEW: Partial<Record<TableName, Row>> = {
   product_settings: { price: null },
   bills: {},
   pet_doses: {},
+  reminder_rules: { car_id: null },
   pet_log: { kg: null },
 }
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
@@ -81,6 +82,7 @@ function query(table: TableName) {
     case 'pet_care':
       return all.order('due', { nullsFirst: false }).order('created_at')
     case 'pet_courses':
+    case 'reminder_rules':
       return all.order('created_at')
     case 'pet_doses':
       // Only today's are shown; one day more for a phone in another time zone.

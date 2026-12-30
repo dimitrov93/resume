@@ -1,4 +1,4 @@
-// Says when the insurance, the inspection or the vignette of a car is about to run out. pg_cron calls it at 9 on the days when there is something to say.
+// Says when a paper of a car or a document is about to run out. pg_cron calls it in the hours when there is something to say.
 import { askVignette } from '../check-vignette/vignette.ts'
 import { serve } from '../_shared/job.ts'
 import { pusher, type Phone } from '../_shared/push.ts'

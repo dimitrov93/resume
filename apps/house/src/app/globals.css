@@ -743,6 +743,33 @@ body:has(dialog[open]) .opening {
     transform: translateY(26px) scale(0.6);
   }
 }
+/* The bells on a line in ReminderSheet.tsx; one swings when it is turned on. */
+.rope::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  right: 7%;
+  left: 7%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--color-line);
+}
+.rung {
+  transform-origin: 50% 10%;
+  animation: ring 0.7s ease-out;
+}
+@keyframes ring {
+  20% {
+    transform: rotate(20deg);
+  }
+  45% {
+    transform: rotate(-15deg);
+  }
+  70% {
+    transform: rotate(8deg);
+  }
+}
+
 /* What to photograph from the papers of a car, in 3D (ScanGuide.tsx). Without motion everything stands where it ends. */
 .gd-row {
   scrollbar-width: none;

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { CarSheet, KmSheet, LogSheet } from '@/components/cars/CarSheets'
 import { CarView } from '@/components/cars/CarView'
-import { DueSheet } from '@/components/cars/DueSheet'
+import { DueSheet, VignetteSheet } from '@/components/cars/DueSheet'
 import { FactsCard } from '@/components/cars/FactsCard'
 import { PhotoSheet } from '@/components/cars/PhotoSheet'
 import { Plate } from '@/components/cars/Plate'
@@ -22,11 +22,11 @@ import type { Car, CarLog } from '@/lib/types'
 /** Everything about one car. */
 export function CarDetails({ car }: { car: Car }) {
   const { data } = useStore()
-  const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | 'scan' | Due | CarLog | null>(null)
+  const [sheet, setSheet] = useState<'edit' | 'km' | 'log' | 'photo' | 'scan' | 'vignette' | Due | CarLog | null>(null)
   /** The date whose papers are photographed. */
   const [about, setAbout] = useState<Due>()
   const close = () => setSheet(null)
-  const vignette = useVignette(car, sheet === null)
+  const vignette = useVignette(car, sheet === null || sheet === 'vignette')
 
   const oilLeft = car.km !== null && car.oil_due_km !== null ? car.oil_due_km - car.km : null
   const due = carDates(car).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
@@ -87,7 +87,7 @@ export function CarDetails({ car }: { car: Car }) {
               : date && shortDate(date)
             return (
               <li key={key}>
-                <button onClick={() => (key !== 'vignette_due' ? setSheet(key) : official ? vignette.check() : setSheet('edit'))} disabled={vignette.checking && !!official} className="press flex min-h-14 w-full items-center justify-between gap-3 text-left">
+                <button onClick={() => (key !== 'vignette_due' ? setSheet(key) : official ? setSheet('vignette') : setSheet('edit'))} className="press flex min-h-14 w-full items-center justify-between gap-3 text-left">
                   <TwoLines title={name} note={note} />
                   {missing ? <span className="shrink-0 rounded-[13px] bg-coral-tint px-3 py-1.5 text-[15px] leading-5 font-extrabold text-coral-ink">няма</span>
                     : date ? <DueBadge date={date} soon={30} tint="bg-honey" />
@@ -159,6 +159,7 @@ export function CarDetails({ car }: { car: Car }) {
       {sheet === 'edit' && <CarSheet key={car.id} car={car} onClose={close} />}
       {sheet === 'km' && <KmSheet car={car} onClose={close} />}
       {sheet === 'scan' && <ScanSheet car={car} about={about} onClose={(saved) => setSheet((saved && about) || null)} />}
+      {sheet === 'vignette' && <VignetteSheet car={car} checking={vignette.checking} onCheck={vignette.check} onClose={close} />}
       {sheet === 'photo' && <PhotoSheet car={car} onClose={close} />}
       {(sheet === 'insurance_due' || sheet === 'inspection_due' || sheet === 'casco_due') && <DueSheet car={car} due={sheet} title={due.find((d) => d.key === sheet)?.name ?? 'Каско'} onScan={() => { setAbout(sheet); setSheet('scan') }} onClose={close} />}
       {sheet === 'log' && <LogSheet car={car} onClose={close} />}

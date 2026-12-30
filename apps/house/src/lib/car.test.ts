@@ -66,12 +66,16 @@ test('only wide photos of whole cars stay, with their author', () => {
   )
 })
 
-test('a reminder says what runs out, when and for which car', () => {
-  const push = reminderText({ id: 'x', name: 'Кола', plate: '', what: 'insurance', due: '2027-01-05', days: 7 })
-  assert.equal(push.title, 'Гражданската изтича след седмица')
-  assert.equal(push.body, 'Кола, важи до 05.01.2027')
+test('a reminder says first which car, then what runs out and when', () => {
+  const push = reminderText({ id: 'x', name: 'Кола', plate: 'CB0000AB', what: 'insurance', due: '2027-01-05', days: 7 })
+  assert.equal(push.title, 'Кола: гражданската изтича след седмица')
+  assert.equal(push.body, 'CB0000AB, важи до 05.01.2027')
   assert.equal(push.url, '/dom/garazh?kola=x')
-  assert.equal(reminderText({ id: 'x', name: 'Кола', plate: '', what: 'vignette', due: '2027-01-05', days: 0 }).title, 'Винетката изтича днес')
+  const late = reminderText({ id: 'x', name: 'Кола', plate: 'CB0000AB', what: 'vignette', due: '2027-01-05', days: -1 })
+  assert.equal(late.title, 'Кола: винетката изтече вчера')
+  assert.equal(late.body, 'CB0000AB. Нова ли е вече? Впиши датата или снимай документа.')
+  const doc = reminderText({ id: 'd', name: 'Паспорт', plate: '', what: 'document', due: '2027-01-05', days: 60 })
+  assert.deepEqual([doc.title, doc.body, doc.url], ['Паспорт: изтича след 2 месеца', 'Важи до 05.01.2027', '/dom'])
 })
 
 test('the year is read only from the makers that write it', () => {

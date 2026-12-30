@@ -1,4 +1,4 @@
-// Says what the pets need today, and a week before what needs an appointment. pg_cron calls it at 9 on the days when there is something to say.
+// Says what the pets need today, and earlier what needs an appointment. pg_cron calls it in the hours when there is something to say.
 import { serve } from '../_shared/job.ts'
 import { pusher, type Phone } from '../_shared/push.ts'
 import { petReminderText, type PetReminder } from './text.ts'

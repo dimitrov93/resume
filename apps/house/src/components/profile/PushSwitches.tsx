@@ -1,12 +1,13 @@
 'use client'
 
+import { Switch } from '@/components/app/ReminderSheet'
 import type { PushKind } from '@/lib/push'
 import { keysOf } from '@/lib/text'
 import { usePush } from '@/lib/usePush'
 
 const KINDS: Record<PushKind, { title: string; note: string }> = {
   tasks: { title: 'Напомняния за задачи', note: 'В часа, който избереш в задачата' },
-  cars: { title: 'Срокове на колите', note: 'Преди да изтекат гражданската, прегледът и винетката' },
+  cars: { title: 'Срокове на коли и документи', note: 'Преди да изтекат, както е избрано по-долу' },
   pets: { title: 'Грижи за любимците', note: 'В деня за капки, хапче или ваксина' },
   prices: { title: 'Нови цени всяка сутрин', note: 'Малко след 8 ч.' },
 }
@@ -30,9 +31,7 @@ export function PushSwitches() {
                 <span className="block font-black">{KINDS[kind].title}</span>
                 <span className="note block">{KINDS[kind].note}</span>
               </span>
-              <span aria-hidden className={`flex h-8 w-[54px] shrink-0 rounded-full p-1 transition-colors ${on ? 'bg-leaf-ink' : 'bg-edge'} ${busy || !push ? 'opacity-60' : ''}`}>
-                <span className={`size-6 rounded-full bg-white transition-transform duration-300 ease-spring ${on ? 'translate-x-[22px]' : ''}`} />
-              </span>
+              <Switch on={on} faded={busy || !push} />
             </button>
           )
         })}
