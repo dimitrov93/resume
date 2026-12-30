@@ -9,7 +9,7 @@ import { useBack } from '@/lib/useTrail'
 /** Shows that a dialog can be pulled down. */
 const Grip = ({ tall }: { tall?: boolean }) => <span aria-hidden className={`grip ${tall ? 'bg-edge/45' : 'bg-line'}`} />
 
-export function Sheet({ title, onClose, end, tall = false, children }: { title: string; onClose: () => void; /** Next to the button for closing. */ end?: React.ReactNode; /** A page of its own over another sheet: the full height, on the ground colour. */ tall?: boolean; children: React.ReactNode }) {
+export function Sheet({ title, onClose, end, tall = false, stage, children }: { title: string; onClose: () => void; /** A picture at the top instead of the title. */ stage?: React.ReactNode; /** Next to the button for closing. */ end?: React.ReactNode; /** A page of its own over another sheet: the full height, on the ground colour. */ tall?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -20,17 +20,28 @@ export function Sheet({ title, onClose, end, tall = false, children }: { title: 
     if (document.activeElement?.matches('.close')) dialog.focus()
   }, [])
   usePullDown(ref)
+  const shut = (
+    <button type="button" aria-label="Затвори" className={`close press grid size-11 shrink-0 place-items-center rounded-2xl ${tall || stage ? 'bg-white' : 'bg-ground'}`} onClick={() => ref.current?.close()}>
+      <Icon name="close" size={20} weight={2.6} />
+    </button>
+  )
   // In React the closing of a sheet over this one arrives here too.
   return (
     <dialog ref={ref} tabIndex={-1} className={`sheet ${tall ? 'sheet-tall' : ''}`} aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <Grip tall={tall} />
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={id} className="min-w-0 flex-1 text-[clamp(20px,6vw,24px)]! leading-[30px]!">{title}</h2>
-        {end}
-        <button type="button" aria-label="Затвори" className={`close press grid size-11 shrink-0 place-items-center rounded-2xl ${tall ? 'bg-white' : 'bg-ground'}`} onClick={() => ref.current?.close()}>
-          <Icon name="close" size={20} weight={2.6} />
-        </button>
-      </div>
+      {stage ? (
+        <div className="relative -mx-5 -mt-5 mb-4 h-[252px] shrink-0 overflow-hidden">
+          <h2 id={id} className="sr-only">{title}</h2>
+          {stage}
+          <div className="absolute inset-x-4 top-4 flex justify-between">{shut}{end}</div>
+        </div>
+      ) : (
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id={id} className="min-w-0 flex-1 text-[clamp(20px,6vw,24px)]! leading-[30px]!">{title}</h2>
+          {end}
+          {shut}
+        </div>
+      )}
       {children}
     </dialog>
   )

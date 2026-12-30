@@ -103,8 +103,8 @@ export type Car = {
   papers: CarPapers
   position: number
 }
-export type PetKind = 'dog' | 'cat' | 'bunny' | 'other'
-export type Coat = 'ginger' | 'brown' | 'black' | 'white' | 'grey'
+export type PetKind = 'dog' | 'cat' | 'bunny' | 'hamster' | 'guinea' | 'ferret' | 'parrot' | 'canary' | 'fish' | 'turtle' | 'lizard' | 'snake' | 'hedgehog' | 'chicken' | 'duck' | 'goat' | 'horse' | 'other'
+export type Coat = 'ginger' | 'brown' | 'black' | 'white' | 'grey' | 'sand' | 'green' | 'blue' | 'red' | 'yellow' | 'orange' | 'olive'
 export type CareKind = 'vaccine' | 'drops' | 'pill' | 'visit' | 'grooming'
 export type Pet = {
   id: string

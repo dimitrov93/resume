@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { petReminderText } from '../../supabase/functions/remind-pets/text.ts'
 import { SCHEMA } from '../../supabase/functions/read-pet/prompt.ts'
 import { foundCare, foundFacts, type PetReading } from './petPaper.ts'
-import { addMonths, age, courseDay, dueTone, everyOptions, isRunning, petsToday, readKilos, weightsOf, whenDue } from './pets.ts'
+import { COATS, PETS, aboutPet, addMonths, age, courseDay, dueTone, everyOptions, isRunning, petsToday, readKilos, weightsOf, whenDue } from './pets.ts'
 import type { Pet, PetCare, PetCourse, PetLog } from './types.ts'
 
 const TODAY = '2026-12-30'
@@ -31,7 +32,7 @@ test('age in months and years', () => {
 })
 
 test('kilograms are read with a comma, a point and a unit', () => {
-  assert.deepEqual(['24,6', '4.25 кг', '3', '', '0', 'много', '1,2,3'].map(readKilos), [24.6, 4.25, 3, null, null, null, null])
+  assert.deepEqual(['24,6', '4.25 кг', '0,035', '3', '', '0', 'много', '1,2,3'].map(readKilos), [24.6, 4.25, 0.035, 3, null, null, null, null])
 })
 
 test('two weighings on one day are one, the later', () => {
@@ -81,4 +82,17 @@ test('the passport does not change what a person wrote', () => {
 
 test('the notification says which pet and what', () => {
   assert.deepEqual(petReminderText({ id: 'c', pet: 'p', pet_name: 'Рони', name: 'Ваксина бяс', days: 7 }), { title: 'Рони: ваксина бяс', body: 'След седмица. Време е да запазиш час.', url: '/dom/lyubimtsi?koi=p', tag: 'pet-c' })
+})
+
+test('a pet that is not among the kinds is called what it is', () => {
+  assert.equal(aboutPet({ ...pet, kind: 'other', breed: 'чинчила' }), 'Чинчила')
+  assert.equal(aboutPet({ ...pet, kind: 'other' }), 'Друго')
+  assert.equal(aboutPet({ ...pet, kind: 'parrot', breed: 'вълнист' }), 'Папагал, вълнист')
+})
+
+test('the database takes every kind and colour of a pet', () => {
+  const sql = readFileSync(new URL('../../supabase/migrations/0034_more_pets.sql', import.meta.url), 'utf8')
+  const allowed = (column: string) => [...sql.match(new RegExp(`${column} in \\(([^)]+)`))![1].matchAll(/\w+/g)].map(String).sort()
+  assert.deepEqual(allowed('kind'), Object.keys(PETS).sort())
+  assert.deepEqual(allowed('coat'), Object.keys(COATS).sort())
 })

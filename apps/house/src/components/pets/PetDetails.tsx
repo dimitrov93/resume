@@ -11,7 +11,7 @@ import { PetView } from '@/components/pets/PetView'
 import { Weights } from '@/components/pets/Weights'
 import { BackLink, Tile, TwoLines, confirmDelete } from '@/components/ui'
 import { clock, shortDate } from '@/lib/dates'
-import { aboutPet, careOf, courseDay, doseOf, dueTone, isRunning, kilos, showChip, slotsOf, weightsOf, whenDue } from '@/lib/pets'
+import { PETS, aboutPet, careOf, courseDay, doseOf, dueTone, isRunning, kilos, showChip, slotsOf, weightsOf, whenDue } from '@/lib/pets'
 import { useStore } from '@/lib/store'
 import type { Pet } from '@/lib/types'
 import { usePets } from '@/lib/usePets'
@@ -33,8 +33,9 @@ export function PetDetails({ pet }: { pet: Pet }) {
   const courses = data.pet_courses.filter((c) => c.pet_id === pet.id && isRunning(c))
   const weights = weightsOf(data, pet.id)
   const log = data.pet_log.filter((l) => l.pet_id === pet.id)
+  const fish = pet.kind === 'fish'
   const facts = [['Роден ден', pet.born && shortDate(pet.born)], ['Чип', showChip(pet.chip)], ['Храна', pet.food], ['Алергии', pet.allergy], ['Ветеринар', pet.vet || pet.vet_phone]] as const
-  const missing = facts.filter(([, v]) => !v).map(([k]) => k.toLowerCase())
+  const missing = facts.filter(([k, v]) => !v && !(fish && k === 'Чип')).map(([k]) => k.toLowerCase())
   const known = facts.slice(0, 4).filter(([, v]) => v)
   const phone = pet.vet_phone.replace(/[^\d+]/g, '')
   const openCare = sheet && typeof sheet === 'object' && 'care' in sheet && care.find((c) => c.id === sheet.care)
@@ -43,7 +44,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
   return (
     <main className="page pt-0!">
       <div className="relative -mx-[18px] h-[300px] overflow-hidden bg-mist">
-        <PetView pet={pet} drawingClass="bottom-2 h-[205px]" />
+        <PetView pet={pet} petting drawingClass="bottom-7 h-[185px]" />
         {/* Keeps the name readable on any photo. */}
         {pet.photo && <div aria-hidden className="absolute inset-x-0 top-0 h-[170px] bg-linear-to-b from-ink/90 via-ink/60 to-transparent" />}
         <div className="absolute inset-x-[18px] flex items-start gap-3" style={{ top: 'calc(env(safe-area-inset-top) + 20px)' }}>
@@ -79,7 +80,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
           </section>
         ))}
 
-        {!pet.chip && (
+        {!pet.chip && PETS[pet.kind].passport && (
           <button onClick={() => setSheet('passport')} className="press flex w-full items-center gap-3 rounded-[24px] bg-mist p-3.5 text-left text-pine">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="camera" size={24} /></span>
             <TwoLines title="Снимай паспорта" note="Ваксините, датите и чипът се попълват сами." />
@@ -102,13 +103,15 @@ export function PetDetails({ pet }: { pet: Pet }) {
           <p className="card p-4 text-soft">Няма предстоящи срокове. Запиши последната ваксина, капки или хапче и ще напомня за следващите.</p>
         )}
 
-        <section className="card p-4">
-          <div className="flex items-end justify-between gap-3">
-            <div><h2>Килограми</h2>{weights.length > 0 && <p><b className="text-[34px] leading-[38px] font-black tabular-nums">{kilos(weights.at(-1)!.kg)}</b> кг</p>}</div>
-            <button onClick={() => setSheet('weight')} className="soft-btn h-11 px-4 text-[16px]">Премери</button>
-          </div>
-          {weights.length > 1 ? <Weights weights={weights} /> : <p className="note mt-1.5">След второто мерене тук има графика.</p>}
-        </section>
+        {!fish && (
+          <section className="card p-4">
+            <div className="flex items-end justify-between gap-3">
+              <div><h2>Килограми</h2>{weights.length > 0 && <p><b className="text-[34px] leading-[38px] font-black tabular-nums">{kilos(weights.at(-1)!.kg)}</b> кг</p>}</div>
+              <button onClick={() => setSheet('weight')} className="soft-btn h-11 px-4 text-[16px]">Премери</button>
+            </div>
+            {weights.length > 1 ? <Weights weights={weights} /> : <p className="note mt-1.5">След второто мерене тук има графика.</p>}
+          </section>
+        )}
 
         {(pet.vet || phone) && (
           <div className="card flex min-h-[76px] items-center gap-3 px-4 py-2">
@@ -146,7 +149,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
 
       <div className="foot"><button className="main-btn" onClick={() => setSheet('pick')}>Запиши</button></div>
 
-      {sheet === 'pick' && <PickEntry onPick={setSheet} onClose={close} />}
+      {sheet === 'pick' && <PickEntry pet={pet} onPick={setSheet} onClose={close} />}
       {sheet === 'edit' && <PetSheet pet={pet} onClose={close} />}
       {sheet === 'photo' && <PetPhotoSheet pet={pet} onClose={close} />}
       {sheet === 'passport' && <PassportSheet pet={pet} onClose={close} />}

@@ -25,7 +25,7 @@ function Pets() {
         <h1>Любимци</h1>
       </div>
       {pets.length ? (
-        <ul className="mt-4 grid gap-4">
+        <ul className="mt-4 grid grid-cols-1 gap-4">
           {pets.map((p) => <li key={p.id}><PetCard pet={p} /></li>)}
         </ul>
       ) : (
@@ -35,7 +35,7 @@ function Pets() {
         </>
       )}
       <div className="foot"><button className="main-btn" onClick={() => setAdding(true)}>Добави любимец</button></div>
-      {adding && <PetSheet onClose={() => setAdding(false)} onAdded={(id) => router.push(petUrl(id))} />}
+      {adding && <PetSheet onClose={() => setAdding(false)} onAdded={(id) => { setAdding(false); router.push(petUrl(id)) }} />}
     </main>
   )
 }

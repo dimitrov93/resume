@@ -20,6 +20,7 @@ const PATHS = {
   share: 'M8 10H6v10h12V10h-2M12 15V3M8.5 6.5 12 3l3.5 3.5',
   dots: 'M6 12h.1M12 12h.1M18 12h.1',
   'add-box': 'M5 4h14v16H5zM12 8v8M8 12h8',
+  swap: 'M4 9h14M14 5l4 4-4 4M20 15H6M10 11l-4 4 4 4',
   menu: 'M4 7h16M4 12h16M10 17h10',
   trend: 'M4 5v15h16M8 9h4v3h3v4h4',
   pot: 'M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6c0-1.5 1-1.5 1-3M14 6c0-1.5 1-1.5 1-3',
