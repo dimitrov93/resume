@@ -4,6 +4,10 @@ import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
+import { usePullDown } from '@/lib/usePullDown'
+
+/** Shows that a dialog can be pulled down. */
+const Grip = ({ tall }: { tall?: boolean }) => <span aria-hidden className={`grip ${tall ? 'bg-edge/45' : 'bg-line'}`} />
 
 export function Sheet({ title, onClose, end, tall = false, children }: { title: string; onClose: () => void; /** Next to the button for closing. */ end?: React.ReactNode; /** A page of its own over another sheet: the full height, on the ground colour. */ tall?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -15,9 +19,11 @@ export function Sheet({ title, onClose, end, tall = false, children }: { title: 
     // The browser goes to the first button, which is the one for closing, and draws a ring around it.
     if (document.activeElement?.matches('.close')) dialog.focus()
   }, [])
+  usePullDown(ref)
   // In React the closing of a sheet over this one arrives here too.
   return (
     <dialog ref={ref} tabIndex={-1} className={`sheet ${tall ? 'sheet-tall' : ''}`} aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <Grip tall={tall} />
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 id={id} className="min-w-0 flex-1 text-[clamp(20px,6vw,24px)]! leading-[30px]!">{title}</h2>
         {end}
@@ -41,8 +47,10 @@ export function Popup({ icon, tint, title, note, onClose, children }: { icon: Ic
     dialog.showModal()
     dialog.focus()
   }, [])
+  usePullDown(ref)
   return (
     <dialog ref={ref} tabIndex={-1} className="popup" aria-labelledby={id} onClose={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <Grip />
       <div className="grid gap-4 px-[18px] pt-5 pb-[18px]">
         <div className="flex items-center gap-3.5">
           <span className={`grid size-[54px] shrink-0 place-items-center rounded-[19px] ${tint}`}><Icon name={icon} size={28} /></span>
