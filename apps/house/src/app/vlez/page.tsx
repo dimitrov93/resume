@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { finishGoogle, showGoogleButton } from '@/lib/google'
 import { hasSavedSession } from '@/lib/supabase'
-import { Door } from '@/components/homes/Door'
+import { Door } from '@/components/homes/Film'
 import { House3D } from '@/components/homes/House3D'
 
 const FAILED = 'Влизането с Google не стана. Опитай пак.'
@@ -53,7 +53,7 @@ export default function SignInPage() {
   const fade = `transition-opacity duration-300 ${step === 'door' ? 'opacity-0' : ''}`
   return (
     <main className="sign-in">
-      <div className="sign-in-scene">
+      <div className="phone-scene">
         <div className={`absolute top-[27.5%] left-1/2 aspect-square w-[77%] -translate-x-1/2 rounded-full bg-[#ffe9b8] ${fade}`} />
         <div className={`sign-in-house ${step === 'door' ? 'opacity-0 transition-opacity delay-300 duration-150' : ''}`}><House3D hero kind="house" hue="honey" facing={step === 'door'} /></div>
         {step !== 'out' && <Door go={step === 'door'} onIn={enter} />}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { daysToRestore, HUES, type HomeHue, type Person } from '@/lib/homeRules'
 import { signOut, useHomes } from '@/lib/homes'
 import { many } from '@/lib/text'
@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon'
 import { Menu, MenuItem } from '@/components/Menu'
 import { FriendSheet } from './FriendSheet'
 import { House3D, isStill, type Look } from './House3D'
+import { fetchFilm, type Way } from './GoIn'
 import { HomeForm } from './HomeForm'
 import { LinkNotice, NoHome } from './NoHome'
 
@@ -24,35 +25,32 @@ type Card = Look & {
   /** The quieter choice next to the button. */
   no?: { label: string; act: () => void }
 }
-/** How long a chosen house comes nearer before it opens. */
-const COMING = 240
 
 export const todayText = (n: number) => (n ? `${many(n, 'задача', 'задачи')} за днес` : 'Нищо за днес')
 
 /** Where every sign-in arrives: a card for each household, for each invitation, and one for a new household. */
-export function HomesScreen() {
-  const { mine, me, link, lost, clearLost, open, reload, ask, create, say } = useHomes()
+export function HomesScreen({ coming, onEnter }: { /** The household that is being entered. */ coming?: string; onEnter: (way: Way) => void }) {
+  const { mine, me, link, lost, clearLost, reload, ask, create, say } = useHomes()
   const [making, setMaking] = useState(false)
   const [friends, setFriends] = useState(false)
   const [at, setAt] = useState(0)
-  const [coming, setComing] = useState('')
   const rail = useRef<HTMLDivElement>(null)
+  const near = mine && [...mine.invites, ...mine.homes][at]
+  const { kind, hue } = near ?? {}
+  useEffect(() => {
+    if (kind && hue) fetchFilm({ kind, hue })
+  }, [kind, hue])
   if (!mine) return null
   if (making) return <HomeForm title="Ново домакинство" label="Създай" save={create} onBack={() => setMaking(false)} />
   if (link) return <LinkNotice />
   if (!mine.homes.length && !mine.invites.length && !lost) return <NoHome onNew={() => setMaking(true)} />
 
-  const enter = (id: string) => {
-    if (coming) return
-    setComing(id)
-    setTimeout(() => open(id), isStill() ? 0 : COMING)
-  }
-  const accept = async (invite: string, name: string) => {
+  const accept = async (invite: string, look: Omit<Way, 'id'>) => {
     const done = await ask<{ home: string }>('answer_invite', { invite, yes: true })
     await reload()
     if (!done) return
-    say(`Вече си в „${name}“.`)
-    open(done.answer.home)
+    say(`Вече си в „${look.name}“.`)
+    onEnter({ ...look, id: done.answer.home })
   }
   const decline = async (invite: string) => {
     if (await ask('answer_invite', { invite, yes: false })) say('Поканата е отказана.')
@@ -65,10 +63,10 @@ export function HomesScreen() {
   const cards: Card[] = [
     ...mine.invites.map(({ id, name, kind, hue, by, waiting }): Card => waiting
       ? { id, name, kind, hue, text: `${by ?? 'Стопанинът'} трябва да те пусне. Щом стане, ще се отвори тук.`, go: 'Провери', act: () => void reload() }
-      : { id, name, kind, hue, text: `${by ?? 'Някой'} те кани в това домакинство.`, go: 'Приеми', act: () => void accept(id, name), no: { label: 'Откажи', act: () => void decline(id) } }),
+      : { id, name, kind, hue, text: `${by ?? 'Някой'} те кани в това домакинство.`, go: 'Приеми', act: () => void accept(id, { name, kind, hue }), no: { label: 'Откажи', act: () => void decline(id) } }),
     ...mine.homes.map(({ id, name, kind, hue, people, today, deleted_at }): Card => deleted_at
       ? { id, name, kind, hue, gray: true, text: `Изтрито. Може да се върне още ${many(daysToRestore(deleted_at), 'ден', 'дни')}.`, go: 'Върни', act: () => void restore(id, name) }
-      : { id, name, kind, hue, people, text: todayText(today), go: 'Влез', act: () => enter(id) }),
+      : { id, name, kind, hue, people, text: todayText(today), go: 'Влез', act: () => onEnter({ id, name, kind, hue }) }),
     { id: 'new', name: 'Още едно?', kind: 'empty', hue: 'honey', text: 'За вилата, за родителите или за друг дом.', go: 'Ново домакинство', act: () => setMaking(true) },
   ]
   const here = Math.min(at, cards.length - 1)
@@ -107,10 +105,10 @@ export function HomesScreen() {
         {cards.map((c, i) => (
           <article key={c.id} data-chosen={coming === c.id || undefined} className="homes-card flex shrink-0 snap-center flex-col">
             <button type="button" tabIndex={-1} aria-hidden onClick={i === here ? c.act : () => show(i)} className={`homes-house relative block ${c.gray ? 'opacity-60 grayscale' : ''}`}>
-              <span className="absolute inset-[12%] rounded-full bg-white/40" />
-              <House3D kind={c.kind} hue={c.hue} still={Math.abs(i - here) > 1} />
+              <span className="homes-glow absolute inset-[12%] rounded-full bg-white/40" />
+              <House3D kind={c.kind} hue={c.hue} still={Math.abs(i - here) > 1} facing={coming === c.id} />
             </button>
-            <div className="relative -mt-8 flex min-h-[222px] flex-col rounded-[34px] bg-white p-5 shadow-[0_16px_30px_rgb(18_48_43/0.14)]">
+            <div className="homes-text relative -mt-8 flex min-h-[222px] flex-col rounded-[34px] bg-white p-5 shadow-[0_16px_30px_rgb(18_48_43/0.14)]">
               <h2 className="text-[28px]! leading-[34px]! break-words">{c.name}</h2>
               <p className="mt-0.5 text-soft">{c.text}</p>
               <div className="flex flex-1 items-center gap-1.5 py-3">
@@ -124,7 +122,7 @@ export function HomesScreen() {
           </article>
         ))}
       </div>
-      <div className="flex justify-center" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+      <div className="homes-dots flex justify-center" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
         {cards.map((c, i) => (
           <button key={c.id} aria-label={c.name} aria-current={i === here || undefined} onClick={() => show(i)} className="grid h-11 min-w-6 place-items-center px-[5px]">
             <span className={`block h-[9px] rounded-full bg-ink transition-[width] duration-250 ${i === here ? 'w-[26px]' : 'w-[9px] opacity-30'}`} />

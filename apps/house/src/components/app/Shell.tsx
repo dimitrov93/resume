@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { HomesProvider, useHomes } from '@/lib/homes'
 import { setOpened } from '@/lib/opening'
@@ -11,6 +11,8 @@ import { hasSavedSession, supabase } from '@/lib/supabase'
 import { Avatar } from '@/components/Avatar'
 import { Icon, type IconName } from '@/components/Icon'
 import { Keyboard } from '@/components/app/Keyboard'
+import { GoIn, type Way } from '@/components/homes/GoIn'
+import { isStill } from '@/components/homes/House3D'
 import { HomesScreen } from '@/components/homes/HomesScreen'
 
 const TABS: { href: string; label: string; /** Without one it is my picture. */ icon?: IconName }[] = [
@@ -43,7 +45,21 @@ function Toast() {
 /** The open household with the main menu, or the cards to choose one. */
 function Inside({ children }: { children: React.ReactNode }) {
   const path = usePathname()
-  const { mine, home, failed, reload } = useHomes()
+  const { mine, home, failed, reload, open } = useHomes()
+  const [way, setWay] = useState<Way | null>(null)
+  /** Whether the film into the household still plays. */
+  const [plays, setPlays] = useState(false)
+  /** The household whose data has come. */
+  const [shown, setShown] = useState('')
+  const id = home?.id ?? ''
+  const onShows = useCallback(() => setShown(id), [id])
+  const enter = (next: Way) => {
+    if (isStill()) return open(next.id)
+    if (way) return
+    setShown('')
+    setPlays(true)
+    setWay(next)
+  }
   if (!mine)
     return (
       <main className="page" aria-busy={!failed}>
@@ -56,25 +72,35 @@ function Inside({ children }: { children: React.ReactNode }) {
         )}
       </main>
     )
-  if (!home) return <HomesScreen />
+  const film = way && <GoIn key={`film-${way.id}`} way={way} ready={shown === way.id} onStart={() => open(way.id)} onEnd={() => setPlays(false)} onGone={() => setWay(null)} />
+  if (!home)
+    return (
+      <>
+        <HomesScreen coming={way?.id} onEnter={enter} />
+        {film}
+      </>
+    )
   return (
-    <StoreProvider key={home.id} household={home.id}>
-      {children}
-      <Keyboard />
-      <nav aria-label="Основно меню" className="main-nav at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="mx-auto grid h-[76px] max-w-[520px] grid-cols-5 px-2 pt-2">
-          {TABS.map((t) => {
-            const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
-            return (
-              <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
-                <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}>{t.icon ? <Icon name={t.icon} /> : <MyPicture />}</span>
-                {t.label}
-              </Link>
-            )
-          })}
-        </div>
-      </nav>
-    </StoreProvider>
+    <>
+      <StoreProvider key={home.id} household={home.id} onShows={onShows} hidden={plays}>
+        {children}
+        <Keyboard />
+        <nav aria-label="Основно меню" className="main-nav at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className="mx-auto grid h-[76px] max-w-[520px] grid-cols-5 px-2 pt-2">
+            {TABS.map((t) => {
+              const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
+              return (
+                <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
+                  <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}>{t.icon ? <Icon name={t.icon} /> : <MyPicture />}</span>
+                  {t.label}
+                </Link>
+              )
+            })}
+          </div>
+        </nav>
+      </StoreProvider>
+      {film}
+    </>
   )
 }
 
