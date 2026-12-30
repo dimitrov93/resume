@@ -5,17 +5,20 @@ import { Icon, type IconName } from '@/components/Icon'
 import { DueBadge, TwoLines } from '@/components/ui'
 import { carDates, carUrl } from '@/lib/cars'
 import { daysUntil, shortDate } from '@/lib/dates'
+import { petUrl } from '@/lib/pets'
 import { useStore } from '@/lib/store'
 
 const DAYS = 60
 const SHOWN = 4
 type Expiring = { what: string; of: string; date: string | null; href: string; icon: IconName }
 
-/** Papers of the cars and documents that run out in the next two months. */
+/** Papers of the cars, vaccines of the pets and documents that run out in the next two months. */
 export function ExpiringSoon() {
   const { data } = useStore()
   const all: Expiring[] = [
     ...data.cars.flatMap((c) => carDates(c).map((d) => ({ what: d.short, of: c.name, date: d.date, href: carUrl(c.id), icon: 'car' as const }))),
+    // What is due today is under "За днес".
+    ...data.pet_care.filter((c) => (c.kind === 'vaccine' || c.kind === 'visit') && c.due && daysUntil(c.due) > 0).map((c) => ({ what: c.name, of: data.pets.find((p) => p.id === c.pet_id)?.name ?? '', date: c.due, href: petUrl(c.pet_id), icon: 'paw' as const })),
     ...data.documents.map((d) => ({ what: d.title, of: 'Документ', date: d.expires_on, href: '/dom', icon: 'file' as const })),
   ]
   const soon = all

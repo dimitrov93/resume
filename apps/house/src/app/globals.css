@@ -743,6 +743,58 @@ body:has(dialog[open]) .opening {
     transform: translateY(26px) scale(0.6);
   }
 }
+/* The drawn pets (components/pets). */
+.pet :is(.pet-tail, .pet-ear, .pet-eyes, .pet-head) {
+  transform-box: fill-box;
+}
+.pet-tail {
+  transform-origin: 0 100%;
+  animation: pet-wag 0.7s ease-in-out infinite alternate;
+}
+.pet-cat .pet-tail {
+  animation-duration: 2.6s;
+}
+.pet-ear {
+  transform-origin: 50% 10%;
+  animation: nap-twitch 6s ease-in-out infinite;
+}
+.pet-eyes {
+  transform-origin: center;
+  animation: pet-blink 4.6s infinite;
+}
+.pet-head {
+  transform-origin: 50% 90%;
+  animation: pet-tilt 7s ease-in-out infinite;
+}
+@keyframes pet-wag {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+@keyframes pet-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes pet-tilt {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  65%,
+  85% {
+    transform: rotate(7deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::backdrop {

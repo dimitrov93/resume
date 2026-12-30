@@ -89,6 +89,33 @@ export type Car = {
   papers: CarPapers
   position: number
 }
+export type PetKind = 'dog' | 'cat' | 'bunny' | 'other'
+export type Coat = 'ginger' | 'brown' | 'black' | 'white' | 'grey'
+export type CareKind = 'vaccine' | 'drops' | 'pill' | 'visit' | 'grooming'
+export type Pet = {
+  id: string
+  name: string
+  kind: PetKind
+  coat: Coat
+  breed: string
+  born: string | null
+  chip: string
+  food: string
+  allergy: string
+  vet: string
+  vet_phone: string
+  /** The household's own photo; null is the drawing. */
+  photo: { path: string } | null
+  position: number
+}
+/** What a pet needs, with the day it is needed again; `due` is null when it is not. */
+export type PetCare = { id: string; pet_id: string; kind: CareKind; name: string; note: string; last_on: string; every_months: number; due: string | null }
+/** A medicine, `times` a day from `starts_on` to `ends_on`. */
+export type PetCourse = { id: string; pet_id: string; name: string; dose: string; times: number; starts_on: string; ends_on: string }
+/** One given dose; `slot` is which one of the day, from 0. */
+export type PetDose = { id: string; course_id: string; day: string; slot: number; given_by: string | null; given_at: string }
+/** What was done; a weighing has `kg`. */
+export type PetLog = { id: string; pet_id: string; happened_on: string; what: string; kg: number | null; done_by: string | null }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; /** What a repairer does. */ trade?: Trade | null }
 /** One payment: `month` is the first day of the month it is for. */
@@ -117,6 +144,11 @@ export type Tables = {
   price_updates: PriceUpdate
   cars: Car
   car_log: CarLog
+  pets: Pet
+  pet_care: PetCare
+  pet_courses: PetCourse
+  pet_doses: PetDose
+  pet_log: PetLog
   notes: Note
   bills: Bill
   monthly_bills: MonthlyBill
