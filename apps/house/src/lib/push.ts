@@ -4,20 +4,20 @@ import { supabase } from './supabase'
 
 /** Pairs with the private key that only the server has. */
 const PUBLIC_KEY = 'BDmu4_AXY0iOQXLGrQ5OgOBIz3S2mD13y1QvRFmOwPIi60yo1-lsWg4BiZi56vUrxaCk5iyZK0hErgeq_LobpcU'
-/** What a phone can get: the new prices in the morning, the reminders of the tasks, what runs out for the cars. */
-export type PushKind = 'prices' | 'tasks' | 'cars'
+/** What a phone can get: the new prices in the morning, the reminders of the tasks, what runs out for the cars, what the pets need. */
+export type PushKind = 'prices' | 'tasks' | 'cars' | 'pets'
 type Wanted = Record<PushKind, boolean>
 /** `ready`: this phone can get notifications, whether or not some are on. */
 export type PushState = Wanted & { phone: 'ready' | 'blocked' | 'install' | 'none' }
 
-const NOTHING: Wanted = { prices: false, tasks: false, cars: false }
+const NOTHING: Wanted = { prices: false, tasks: false, cars: false, pets: false }
 const bytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 const text = (key: ArrayBuffer | null) => btoa(String.fromCharCode(...new Uint8Array(key ?? new ArrayBuffer()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
 const subscription = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
 /** An error is not "nothing is on": taken as such, it would turn off what the phone already gets. */
 async function wantedBy(sub: PushSubscription): Promise<Wanted | undefined> {
-  const { data, error } = await supabase.from('push_subscriptions').select('prices, tasks, cars').eq('endpoint', sub.endpoint).limit(1)
+  const { data, error } = await supabase.from('push_subscriptions').select('prices, tasks, cars, pets').eq('endpoint', sub.endpoint).limit(1)
   if (error) throw error
   return data[0]
 }
@@ -59,7 +59,7 @@ export async function turnOff(kind: PushKind): Promise<PushState | null> {
     if (!sub) return { ...NOTHING, phone: 'ready' }
     const wanted: Wanted = { ...NOTHING, ...(await wantedBy(sub)), [kind]: false }
     const phones = supabase.from('push_subscriptions')
-    const keep = wanted.prices || wanted.tasks || wanted.cars
+    const keep = wanted.prices || wanted.tasks || wanted.cars || wanted.pets
     const { error } = await (keep ? phones.update(wanted) : phones.delete()).eq('endpoint', sub.endpoint)
     if (error) return null
     if (!keep) await sub.unsubscribe().catch(() => false)
