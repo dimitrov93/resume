@@ -54,7 +54,7 @@ The compulsory insurance:
 
 inspection_until is the day until which the inspection is valid or of the next one.`
 
-/** Asked on its own: among all the other fields the holes were not read. holes.ts takes the edges and the year; the rest only makes the AI check its copy. */
+/** Asked on its own: among all the other fields the holes were not read. holes.ts takes only the edges; the rest makes the AI check its copy. */
 export const HOLES_SCHEMA = {
   type: 'object',
   additionalProperties: false,

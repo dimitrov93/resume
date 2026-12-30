@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readVignette } from '../../supabase/functions/check-vignette/vignette.ts'
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
-import { punched } from '../../supabase/functions/read-car/holes.ts'
+import { agreed, punched } from '../../supabase/functions/read-car/holes.ts'
 import { holesDate, isRough, isSameThird, newFields, toCarFields, toPapers, type CarReading } from './carPaper.ts'
 import { factGroups, factsKey } from './carFacts.ts'
 import { vinFacts } from './vinFacts.ts'
@@ -139,13 +139,22 @@ test('papers add only what is new and keep the names a person chose', () => {
 })
 
 test('the holes are worked out from the edges of the slip', () => {
-  const year = 2031
+  const NONE = { year: null, month: null, day: null, decade: null }
   const days = (from: number, to: number, gone: number) => Array.from({ length: to - from + 1 }, (_, i) => (from + i === gone ? 'HOLE' : from + i)).join(' ')
-  const slip = `${days(1, 16, 14)} 30 HOLE 32 I II III IV HOLE VI XII XI X IX VIII VII ${days(17, 31, 0)}`
-  assert.deepEqual(punched({ year, edges: slip }), { year: 2031, month: 5, day: 14, decade: null })
-  // Without a whole copy nothing is certain.
-  assert.deepEqual(punched({ year, edges: 'I II HOLE' }), { year, month: null, day: null, decade: null })
-  assert.equal(punched({ year, edges: 'I II III IV HOLE VI 30 HOLE 32 XII XI X IX VIII VII 1 - 10 HOLE 21-31' }).decade, 2)
+  const slip = (years: string, months: string, day: number) => punched(`${days(1, 16, day)} ${years} ${months} XII XI X IX VIII VII ${days(17, 31, day)}`)
+  const right = slip('30 HOLE 32', 'I II III IV HOLE VI', 14)
+  assert.deepEqual(right, { year: 2031, month: 5, day: 14, decade: null })
+  assert.equal(slip('HOLE 31 32', 'I II III IV HOLE VI', 14).year, 2030)
+  assert.equal(slip('30 31 HOLE', 'I II III IV HOLE VI', 14).year, 2032)
+  // The hole is on the wrong place, but the two years around it still tell the third.
+  const shifted = slip('HOLE 30 32', 'I II III HOLE V VI', 14)
+  assert.deepEqual(shifted, { year: 2031, month: 4, day: 14, decade: null })
+  assert.deepEqual(punched('I II HOLE'), NONE)
+  assert.deepEqual(punched('I II III IV HOLE VI 2030 HOLE 2032 XII XI X IX VIII VII 1 - 10 HOLE 21-31'), { year: 2031, month: 5, day: null, decade: 2 })
+  // A copy that is wrong by a cell is outvoted; one copy alone is not enough.
+  assert.deepEqual(agreed([shifted, slip('HOLE 29 30', 'I II III IV HOLE VI', 13), right]), right)
+  assert.deepEqual(agreed([right]), NONE)
+  assert.equal(agreed([right, shifted]).month, null)
 })
 test('the sticker keeps an exact day of the same third of the month', () => {
   assert.ok(isSameThird('2031-05-14', '2031-05-11'))
