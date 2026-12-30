@@ -130,7 +130,7 @@ export function AddButton({ label, onClick, floating = true }: { label: string; 
   )
   if (!floating) return button
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[520px] justify-end px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 94px)' }}>
+    <div className="add-btn pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[520px] justify-end px-[18px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 94px)' }}>
       {button}
     </div>
   )
