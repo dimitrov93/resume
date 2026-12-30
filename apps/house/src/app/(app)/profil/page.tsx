@@ -3,6 +3,7 @@
 import { Install } from '@/components/app/Install'
 import { Avatar } from '@/components/Avatar'
 import { AiLeft } from '@/components/profile/AiLeft'
+import { ExpiryRules } from '@/components/profile/ExpiryRules'
 import { People } from '@/components/profile/People'
 import { PushSwitches } from '@/components/profile/PushSwitches'
 import { useStore } from '@/lib/store'
@@ -28,6 +29,7 @@ export default function ProfilePage() {
       <AiLeft />
       <h2 className="mx-1 mt-6 mb-2">Известия</h2>
       <PushSwitches />
+      <ExpiryRules />
       <People />
       <button onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="mt-6 ml-1 h-11 font-extrabold text-soft">Излез от профила</button>
     </main>
