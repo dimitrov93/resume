@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BillActions } from '@/components/house/BillActions'
 import { BillBars } from '@/components/house/BillBars'
 import { BillSheet } from '@/components/house/BillSheet'
 import { PeriodPick } from '@/components/house/PeriodPick'
@@ -9,6 +10,7 @@ import { Menu, MenuItem } from '@/components/Menu'
 import { BackLink, Tile, TwoLines } from '@/components/ui'
 import { SUBS, addMonths, averageOf, bigMoney, billLook, billOf, groupBills, isIn, isPartial, lastFull, monthShort, monthTitle, monthWord, monthsOf, oneMonth, periodTitle, sumOf, wholeYear, type Period } from '@/lib/bills'
 import { todayIso } from '@/lib/dates'
+import { useHold } from '@/lib/useHold'
 import { useStore } from '@/lib/store'
 import type { Bill } from '@/lib/types'
 
@@ -30,6 +32,17 @@ function Fact({ label, value, onOpen }: { label: string; value: number | null; o
   )
 }
 
+/** One of the bills in the list; holding it shows how to remove it. */
+function BillRow({ name, sum, onOpen, onHold }: { name: string; sum: number; onOpen: () => void; onHold: () => void }) {
+  return (
+    <button onClick={onOpen} {...useHold(onHold)} className="press flex min-h-[62px] w-full items-center gap-3 py-2 text-left [-webkit-touch-callout:none]">
+      <Tile {...billLook(name)} />
+      <TwoLines title={name} />
+      <b className="font-black tabular-nums">{bigMoney(sum)}</b>
+    </button>
+  )
+}
+
 export default function BillsPage() {
   const { bills } = useStore().data
   const today = todayIso()
@@ -37,6 +50,8 @@ export default function BillsPage() {
   const [name, setName] = useState<string | null>(null)
   const [picked, setPicked] = useState<Period | null>(null)
   const [sheet, setSheet] = useState<'new' | Bill | null>(null)
+  /** The bill whose removing is open. */
+  const [actions, setActions] = useState<string | null>(null)
   const period = picked ?? oneMonth(lastFull(bills, today))
   const month = period.to
   const single = period.from === period.to
@@ -81,9 +96,15 @@ export default function BillsPage() {
             {single ? <Fact label={`Общо за ${year}`} value={sumOf(shown.filter((b) => b.month.startsWith(year)))} onOpen={() => setPicked(wholeYear(year))} /> : <Fact label={top ? `Най-много, ${monthShort(top.month)}` : 'Най-много'} value={top?.sum ?? null} onOpen={top && (() => setPicked(oneMonth(top.month)))} />}
             <Fact label={name ? 'Средна сметка' : 'Средно на месец'} value={averageOf(single ? shown : inPeriod, partial)} />
           </dl>
+          {name && (
+            <div className="mt-4 mb-1 flex min-h-11 items-center justify-between gap-3">
+              <h2 className="mx-1">{periodTitle(period)}</h2>
+              <button aria-label={`Махни ${name}`} aria-haspopup="dialog" onClick={() => setActions(name)} className="press grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-late"><Icon name="trash" size={22} /></button>
+            </div>
+          )}
           {inPeriod.length > 0 && (
             <>
-              <h2 className="mx-1 mt-5 mb-2">{name ? periodTitle(period) : 'За какво'}</h2>
+              {!name && <h2 className="mx-1 mt-5 mb-2">За какво</h2>}
               <ul className="card divide-y-2 divide-ground px-4 py-1">
                 {name
                   ? inPeriod.toSorted((a, b) => b.month.localeCompare(a.month) || b.amount - a.amount).map((b) => (
@@ -97,11 +118,7 @@ export default function BillsPage() {
                     ))
                   : groupBills(inPeriod, billOf).map((g) => (
                       <li key={g.name}>
-                        <button onClick={() => open(g.name)} className="press flex min-h-[62px] w-full items-center gap-3 py-2 text-left">
-                          <Tile {...billLook(g.name)} />
-                          <TwoLines title={g.name} />
-                          <b className="font-black tabular-nums">{bigMoney(g.sum)}</b>
-                        </button>
+                        <BillRow name={g.name} sum={g.sum} onOpen={() => open(g.name)} onHold={() => setActions(g.name)} />
                       </li>
                     ))}
               </ul>
@@ -113,6 +130,7 @@ export default function BillsPage() {
       )}
 
       <div className="foot"><button className="main-btn" onClick={() => setSheet('new')}>{name === SUBS ? 'Добави абонамент' : 'Добави сметка'}</button></div>
+      {actions && <BillActions name={actions} period={period} onGone={() => open(null)} onClose={() => setActions(null)} />}
       {sheet && <BillSheet bill={sheet === 'new' ? undefined : sheet} name={name ?? undefined} month={sheet === 'new' && !picked ? `${today.slice(0, 7)}-01` : month} onSaved={(m) => setPicked(oneMonth(m))} onClose={() => setSheet(null)} />}
     </main>
   )
