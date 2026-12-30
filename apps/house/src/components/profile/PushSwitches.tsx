@@ -2,6 +2,7 @@
 
 import { Switch } from '@/components/app/ReminderSheet'
 import type { PushKind } from '@/lib/push'
+import { useHomes } from '@/lib/homes'
 import { keysOf } from '@/lib/text'
 import { usePush } from '@/lib/usePush'
 
@@ -19,6 +20,8 @@ const PROBLEMS = {
 
 export function PushSwitches() {
   const { push, busy, flip } = usePush()
+  const { mine, home } = useHomes()
+  const several = (mine?.homes.filter((h) => !h.deleted_at).length ?? 0) > 1
   if (push && push.phone !== 'ready') return <p className="card px-4 py-3.5">{PROBLEMS[push.phone]}</p>
   return (
     <>
@@ -36,7 +39,7 @@ export function PushSwitches() {
           )
         })}
       </div>
-      <p className="note mx-1 mt-2">Важи за този телефон. На другия се включват отделно.</p>
+      <p className="note mx-1 mt-2">{several ? `Важи за „${home?.name}“ на този телефон. За другите домакинства и телефони се включват отделно.` : 'Важи за този телефон. На другия се включват отделно.'}</p>
     </>
   )
 }

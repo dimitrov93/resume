@@ -3,20 +3,22 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-household',
 }
 
 export const answer = (body: object, status = 200) => Response.json(body, { status, headers: HEADERS })
 export const fail = (code: string, status: number) => answer({ code }, status)
 
-/** Row level security shows members only to people of the household, so a stranger gets nothing. */
-async function isMember(req: Request) {
+/** Counts one question of the household that is open in the app: "ok", "used" when it has none left for today, null for a stranger. */
+async function mayAsk(req: Request): Promise<'ok' | 'used' | null> {
+  const home = req.headers.get('x-household')
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     auth: { persistSession: false },
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '', ...(home && { 'x-household': home }) } },
   })
-  const { data, error } = await db.from('members').select('user_id').limit(1)
-  return !error && data.length > 0
+  const { data, error } = await db.rpc('ask_ai')
+  if (error) console.error('ask_ai', error.message)
+  return data
 }
 
 export function base64(bytes: Uint8Array) {
@@ -36,7 +38,7 @@ async function dailyLimit(res: Response): Promise<number | null> {
   return daily ? Number(daily.quotaValue ?? 0) : null
 }
 
-/** For "ai_left" in the app. A failed count must not lose the answer. */
+/** Google's limit is for all households together. A failed count must not lose the answer. */
 async function count(model: string, reached: number | null = null) {
   const { error } = await server().rpc('count_ai_call', { used_model: model, reached })
   if (error) console.error('count', error.message)
@@ -118,13 +120,14 @@ export async function reply(key: string, parts: object[], question: Question) {
   return found instanceof Response ? found : answer(found)
 }
 
-/** Runs `job` with the key and the form that was sent, only for people of the household. */
+/** Runs `job` with the key and the form that was sent, only for people of a household that has questions left for today. */
 export function serveMembers(job: (key: string, form: FormData | null) => Promise<Response>) {
   Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS })
-    if (!(await isMember(req))) return fail('forbidden', 403)
     const key = await geminiKey()
     if (!key) return fail('off', 503)
+    const may = await mayAsk(req)
+    if (may !== 'ok') return may ? fail('used', 429) : fail('forbidden', 403)
     return job(key, await req.formData().catch(() => null))
   })
 }

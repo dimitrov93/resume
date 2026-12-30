@@ -1,10 +1,9 @@
 // Sends notifications to the phones that asked for them (`push_subscriptions`).
 import webpush from 'npm:web-push@3.6.7'
 import type { Db } from './job.ts'
+import { forPhone, type Phone, type Push } from './phone.ts'
 
-export type Phone = { endpoint: string; p256dh: string; auth: string }
-/** `tag`: a newer notification with the same one takes the place of the older. */
-export type Push = { title: string; body?: string; url: string; tag: string }
+export type { Phone, Push }
 type Options = { /** For how many seconds to keep trying a phone that is off. */ TTL: number; urgency?: 'normal' | 'high' }
 
 async function signer(db: Db) {
@@ -21,9 +20,10 @@ export async function pusher(db: Db) {
   const vapidDetails = await signer(db)
   const sent: Record<string, number> = {}
   const count = (answer: string | number) => (sent[answer] = (sent[answer] ?? 0) + 1)
-  const send = async ({ endpoint, p256dh, auth }: Phone, push: Push, options: Options) => {
+  const send = async (phone: Phone, push: Push, options: Options) => {
+    const { endpoint, p256dh, auth } = phone
     try {
-      const request = webpush.generateRequestDetails({ endpoint, keys: { p256dh, auth } }, JSON.stringify(push), { vapidDetails, ...options })
+      const request = webpush.generateRequestDetails({ endpoint, keys: { p256dh, auth } }, JSON.stringify(forPhone(phone, push)), { vapidDetails, ...options })
       const { 'Content-Length': _, ...headers } = request.headers
       const res = await fetch(request.endpoint, { method: 'POST', headers, body: request.body })
       count(res.status)

@@ -144,7 +144,7 @@
     padding-bottom: calc(env(safe-area-inset-bottom) + 250px);
   }
   /* Pages for one job, without the main menu. */
-  .focused > .foot {
+  .focused .foot {
     bottom: 0;
     padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
   }
@@ -1092,4 +1092,70 @@ body:has(dialog[open]) .opening {
 /* While the phone keyboard is open (Keyboard.tsx). */
 html[data-typing] .at-bottom {
   display: none;
+}
+
+/* The screens before a household is open (components/homes). */
+.page-in {
+  animation: enter 0.3s ease-out;
+}
+.homes {
+  padding-top: calc(env(safe-area-inset-top) + 24px);
+  /* The house has the space that the card and the title leave on a short phone. */
+  --card: min(310px, calc(100vw - 72px));
+  --house: clamp(180px, calc(100dvh - 420px), calc(var(--card) + 40px));
+  overflow-x: clip;
+}
+.homes-rail {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 8px calc(50% - var(--card) / 2) 40px;
+  transition: opacity 0.2s;
+}
+.homes-rail::-webkit-scrollbar {
+  display: none;
+}
+.homes-card {
+  width: var(--card);
+  transition:
+    transform 0.26s ease-in,
+    opacity 0.26s ease-in;
+}
+.homes-house {
+  width: var(--house);
+  align-self: center;
+  margin-inline: -20px;
+}
+/* The chosen one comes nearer, the others make room. */
+.homes[data-coming] .homes-card {
+  opacity: 0;
+}
+.homes[data-coming] .homes-card[data-chosen] {
+  transform: scale(1.18);
+  transform-origin: 50% 35%;
+}
+
+/* The sign-in: the house and the door it opens are cut from the same picture of a phone, 390 by 844. */
+.sign-in {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #ffd98a;
+}
+.sign-in-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, calc(100dvh * 390 / 844));
+  aspect-ratio: 390 / 844;
+  transform: translate(-50%, -50%);
+}
+@media (min-width: 600px) {
+  .sign-in-scene {
+    width: calc(100dvh * 390 / 844);
+  }
+}
+.sign-in-house {
+  position: absolute;
+  top: 26.9%;
+  width: 100%;
 }
