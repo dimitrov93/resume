@@ -370,6 +370,82 @@
   }
 }
 
+/* The tick of a task (Tick in ui.tsx) and the line through its name. */
+.tick {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-mist);
+  color: var(--color-pine);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.7, 0.64, 1),
+    background-color 0.25s,
+    color 0.25s;
+}
+.tick svg {
+  opacity: 0.35;
+}
+.tick[data-on] {
+  background: var(--color-leaf-ink);
+  color: #fff;
+}
+.tick[data-on] svg {
+  opacity: 1;
+}
+button:active > .tick {
+  transform: scale(0.84);
+}
+.tick-burst path {
+  stroke-dasharray: 1;
+  animation: price-line 0.3s 0.08s ease-out backwards;
+}
+.tick-burst::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: tick-burst 0.6s ease-out;
+}
+@keyframes tick-burst {
+  from {
+    opacity: 1;
+    box-shadow:
+      0 0 var(--color-sun),
+      0 0 var(--color-coral),
+      0 0 var(--color-leaf),
+      0 0 var(--color-sun),
+      0 0 var(--color-coral),
+      0 0 var(--color-leaf);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    box-shadow:
+      0 -32px var(--color-sun),
+      28px -16px var(--color-coral),
+      28px 16px var(--color-leaf),
+      0 32px var(--color-sun),
+      -28px 16px var(--color-coral),
+      -28px -16px var(--color-leaf);
+  }
+}
+.strike {
+  background: linear-gradient(var(--color-soft), var(--color-soft)) 0 58% / 0 2px no-repeat;
+  transition:
+    background-size 0.35s ease-out,
+    color 0.3s;
+}
+.strike[data-on] {
+  background-size: 100% 2px;
+  color: var(--color-soft);
+}
+
 /* A task that is a list (ListRow.tsx). */
 .count-ring circle {
   transition: stroke-dashoffset 0.5s ease-out;

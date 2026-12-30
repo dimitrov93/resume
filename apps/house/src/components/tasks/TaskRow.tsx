@@ -7,6 +7,8 @@ import type { Task } from '@/lib/types'
 import { Assignee } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
 import { ListRow } from '@/components/tasks/ListRow'
+import { Tick } from '@/components/ui'
+import { celebrate } from '@/lib/lately'
 import { rowCount, rowsOf } from '@/lib/taskRows'
 
 export const RemindHours = ({ hours }: { hours: string[] }) => (
@@ -34,19 +36,19 @@ function OneTask({ task, onOpen, rows }: RowProps & { rows: number }) {
   const details = done ? (rows ? rowCount(rows) : '') : [task.note, task.last_done && `Последно на ${shortDate(task.last_done)}`].filter(Boolean).join('. ')
 
   const toggle = () => {
+    // It stays a moment in its place, so that the tick is seen.
+    if (!done) celebrate(task.id, 900)
     void setDone(task.id, !done)
     if (!done) say('Готово!', () => void setDone(task.id, false))
   }
   return (
     <li className="flex items-center" data-done={done || undefined}>
       <button aria-label={`${done ? 'Върни' : 'Отметни'}: ${task.title}`} aria-pressed={done} onClick={toggle} className="press grid size-12 shrink-0 place-items-center">
-        <span className={`grid size-[30px] place-items-center rounded-[11px] border-[2.5px] ${done ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge bg-white'}`}>
-          {done && <Icon name="check" size={20} weight={3.4} className="pop" />}
-        </span>
+        <Tick on={done} />
       </button>
       <button onClick={() => onOpen(task)} className={`press flex ${done ? 'min-h-14' : 'min-h-16'} min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-1 text-left`}>
         <span className="min-w-0 flex-1">
-          <span className={`block font-extrabold break-words ${done ? 'text-soft line-through decoration-2' : ''}`}>{task.title}</span>
+          <span className="block font-extrabold break-words"><span className="strike" data-on={done || undefined}>{task.title}</span></span>
           <span className="note block break-words">
             <span className={`font-extrabold ${done ? 'text-leaf-ink' : late ? 'text-late' : left === 0 ? 'text-pine' : ''}`}>{done ? doneLabel(task.done_at!) : dueLabel(task.due)}</span>
             {!done && task.due && task.remind.length > 0 && (
