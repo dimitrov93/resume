@@ -1,4 +1,5 @@
 import type { CarFacts } from './carFacts'
+import type { CarPapers } from './carPaper'
 import type { Chain } from './catalog'
 import type { PriceUpdate } from './summary'
 import { many } from './text.ts'
@@ -68,6 +69,8 @@ export type Car = {
   vignette_due: string | null
   insurance_due: string | null
   inspection_due: string | null
+  /** The full insurance; most cars have none. */
+  casco_due: string | null
   tires: string
   oil_spec: string
   spare_tires: string
@@ -82,6 +85,8 @@ export type Car = {
   vignette_checked_at: string | null
   /** The technical data of the model; null until it is asked for. */
   facts: CarFacts | null
+  /** What was read from its papers. */
+  papers: CarPapers
   position: number
 }
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }

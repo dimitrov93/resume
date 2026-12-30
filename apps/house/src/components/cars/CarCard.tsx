@@ -33,7 +33,8 @@ export function CarCard({ car, ready }: { car: Car; ready: boolean }) {
           {about && <span className="note block truncate">{about}</span>}
         </span>
         <span className="mt-3 flex divide-x-2 divide-line border-t-2 border-line py-2.5">
-          {carDates(car).map(({ key, short, date }) => {
+          {/* There is room for the three that every car has. */}
+            {carDates(car).filter((d) => d.key !== 'casco_due').map(({ key, short, date }) => {
             const vignette = key === 'vignette_due'
             const left = date ? daysUntil(date) : null
             const none = vignette && car.vignette_found === false

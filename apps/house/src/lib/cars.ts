@@ -21,6 +21,7 @@ export const yearOf = (car: Pick<Car, 'info'>) => car.info.match(/\b(?:19|20)\d\
 export const carDates = (car: Car) => [
   { key: 'vignette_due' as const, name: 'Винетка', short: 'Винетка', date: car.vignette_found === false ? null : car.vignette_due },
   { key: 'insurance_due' as const, name: 'Гражданска', short: 'Гражданска', date: car.insurance_due },
+  ...(car.casco_due ? [{ key: 'casco_due' as const, name: 'Каско', short: 'Каско', date: car.casco_due }] : []),
   { key: 'inspection_due' as const, name: 'Технически преглед', short: 'Преглед', date: car.inspection_due },
 ]
 /** The official checks ask for a code from a picture, so only a person can do them. */
