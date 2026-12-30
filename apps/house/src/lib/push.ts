@@ -11,11 +11,12 @@ type Wanted = Record<PushKind, boolean>
 export type PushState = Wanted & { phone: 'ready' | 'blocked' | 'install' | 'none' }
 
 const NOTHING: Wanted = { prices: false, tasks: false, cars: false, pets: false }
+const ALL: Wanted = { prices: true, tasks: true, cars: true, pets: true }
 const bytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 const text = (key: ArrayBuffer | null) => btoa(String.fromCharCode(...new Uint8Array(key ?? new ArrayBuffer()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
 const subscription = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
-/** An error is not "nothing is on": taken as such, it would turn off what the phone already gets. */
+/** What this phone gets from the household that is open. An error is not "nothing is on": taken as such, it would turn off what the phone already gets. */
 async function wantedBy(sub: PushSubscription): Promise<Wanted | undefined> {
   const { data, error } = await supabase.from('push_subscriptions').select('prices, tasks, cars, pets').eq('endpoint', sub.endpoint).limit(1)
   if (error) throw error
@@ -32,15 +33,15 @@ export async function pushState(): Promise<PushState> {
   return { ...NOTHING, ...wanted, phone: 'ready' }
 }
 
-/** Has to run right after a tap, or the browser does not ask. Returns null when it failed. */
-export async function turnOn(kind: PushKind): Promise<PushState | null> {
+/** One kind, or all of them. Has to run right after a tap, or the browser does not ask. Returns null when it failed. */
+export async function turnOn(kind?: PushKind): Promise<PushState | null> {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return { ...NOTHING, phone: permission === 'denied' ? 'blocked' : 'ready' }
   try {
     const { pushManager } = await navigator.serviceWorker.ready
     const make = () => pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUBLIC_KEY) })
     const old = await pushManager.getSubscription()
-    const wanted: Wanted = { ...NOTHING, ...(old && (await wantedBy(old))), [kind]: true }
+    const wanted: Wanted = { ...NOTHING, ...(old && (await wantedBy(old))), ...(kind ? { [kind]: true } : ALL) }
     const save = async (s: PushSubscription) =>
       !(await supabase.from('push_subscriptions').upsert({ endpoint: s.endpoint, p256dh: text(s.getKey('p256dh')), auth: text(s.getKey('auth')), ...wanted })).error
     if (old && (await save(old))) return { ...wanted, phone: 'ready' }
@@ -52,17 +53,17 @@ export async function turnOn(kind: PushKind): Promise<PushState | null> {
   }
 }
 
-/** Returns null when it failed. */
-export async function turnOff(kind: PushKind): Promise<PushState | null> {
+/** One kind, or all of them. Returns null when it failed. */
+export async function turnOff(kind?: PushKind): Promise<PushState | null> {
   try {
     const sub = await subscription()
     if (!sub) return { ...NOTHING, phone: 'ready' }
-    const wanted: Wanted = { ...NOTHING, ...(await wantedBy(sub)), [kind]: false }
+    const wanted: Wanted = { ...NOTHING, ...(await wantedBy(sub)), ...(kind ? { [kind]: false } : NOTHING) }
     const phones = supabase.from('push_subscriptions')
     const keep = wanted.prices || wanted.tasks || wanted.cars || wanted.pets
     const { error } = await (keep ? phones.update(wanted) : phones.delete()).eq('endpoint', sub.endpoint)
     if (error) return null
-    if (!keep) await sub.unsubscribe().catch(() => false)
+    // The subscription stays: another household may be using it.
     return { ...wanted, phone: 'ready' }
   } catch {
     return null

@@ -13,7 +13,7 @@ export type Shelf = 'sizes' | 'people'
 export type Trade = 'cars' | 'heating' | 'plumbing' | 'electric' | 'cooling' | 'appliances' | 'repairs' | 'roof' | 'windows' | 'furniture' | 'locks' | 'garden' | 'computers' | 'other'
 export type Paint = 'light' | 'red' | 'blue' | 'dark' | 'amber'
 
-export type Member = { user_id: string; household_id: string; name: string; avatar_url: string }
+export type Member = { user_id: string; household_id: string; name: string; avatar_url: string; /** An owner invites and removes people. */ role: 'owner' | 'member' }
 export type Task = {
   id: string
   title: string

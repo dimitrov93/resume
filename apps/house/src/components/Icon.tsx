@@ -51,6 +51,10 @@ const PATHS = {
   vet: 'M5 3v5a4 4 0 0 0 8 0V3M9 12v3a5 5 0 0 0 10 0v-2M19 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
   bath: 'M4 13h16l-1.5 6h-13zM7 13V6a2 2 0 0 1 4 0M15 5h.1M18 8h.1M15 9.5h.1',
   scale: 'M5 7h14l1.5 13h-17zM12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM9 13.5h6',
+  people: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM3 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5M16 5.5a3.2 3.2 0 0 1 0 6M18 15c2 .8 3 2.5 3 5',
+  door: 'M6 21V4h9v17M4 21h16M12 12.5h.1M18 21V8h-3',
+  copy: 'M9 8h11v12H9zM15 8V4H4v12h5',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   laptop: 'M5 5h14v10H5zM3 19h18',
 } as const
 export type IconName = keyof typeof PATHS

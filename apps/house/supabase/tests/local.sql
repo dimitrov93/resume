@@ -1,0 +1,22 @@
+-- What Supabase has and a plain Postgres does not, just enough to run the migrations on a computer (see run.sh).
+create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth; create schema storage; create schema net; create schema cron; create schema extensions; create schema vault;
+grant usage on schema public, auth, storage, extensions to anon, authenticated, service_role;
+create extension pgcrypto schema extensions;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_app_meta_data jsonb, raw_user_meta_data jsonb, created_at timestamptz default now());
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade, provider text, identity_data jsonb, last_sign_in_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $$ select (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+grant execute on function auth.uid() to public;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, metadata jsonb);
+alter table storage.objects enable row level security;
+grant select, insert, update, delete on storage.objects to authenticated;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+create table net.sent (body jsonb);
+create table net._http_response (id bigserial, status_code int, content text, created timestamptz default now(), error_msg text);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1000) returns bigint language sql as $$ insert into net.sent values (body || jsonb_build_object('url', url)); select 1::bigint $$;
+create table cron.job (jobid serial, jobname text, schedule text, command text);
+create table cron.job_run_details (jobid int, end_time timestamptz);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c); select 1::bigint $$;
+create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname = n; select true $$;
+create publication supabase_realtime;

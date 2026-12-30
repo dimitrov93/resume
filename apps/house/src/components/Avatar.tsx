@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import type { Person } from '@/lib/homeRules'
+import { useHomes } from '@/lib/homes'
 import { useStore } from '@/lib/store'
-import type { Member } from '@/lib/types'
 
-export function Avatar({ member, size = 34 }: { member: Member; size?: number }) {
-  const { me } = useStore()
+export function Avatar({ member, size = 34 }: { member: Person; size?: number }) {
+  const { me } = useHomes()
   const [broken, setBroken] = useState('')
   const url = member.avatar_url
   const mine = member.user_id === me

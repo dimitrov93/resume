@@ -50,7 +50,7 @@ serve(async (db) => {
     const update = { household_id, checked: keys.size, changes: bySize(changes.get(household_id) ?? []), loads: loads ?? [] }
     const { error } = await db.from('price_updates').insert(update)
     if (error) throw error
-    const { data: phones } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('household_id', household_id).eq('prices', true)
+    const { data: phones } = await db.from('push_subscriptions').select('endpoint, p256dh, auth, home:household_id').eq('household_id', household_id).eq('prices', true)
     for (const phone of phones ?? []) await send(phone, { ...pushText(update), url: '/pazar/ceni', tag: 'prices' }, { TTL: 43200 })
   }
   await db.from('price_updates').delete().lt('created_at', new Date(Date.now() - KEEP_DAYS * 864e5).toISOString())

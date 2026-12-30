@@ -1,14 +1,13 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import { HOME_HEADER } from './home'
+import { useHomes } from './homes'
 import { setOpened } from './opening'
 import { supabase } from './supabase'
 import { addDays, todayIso } from './dates'
 import { applyOps, type Data, type Op, type Row } from './rows'
 import type { TableName } from './types'
-
-type Toast = { id: number; text: string; undo?: () => void }
 
 type Actions = {
   /** `row.id` is optional: pass one to use the new row before it is saved. */
@@ -32,9 +31,7 @@ type Actions = {
 type Store = Actions & {
   data: Data
   me: string
-  email: string
   say: (text: string, undo?: () => void) => void
-  toast: Toast | null
   refresh: () => Promise<void>
 }
 
@@ -54,6 +51,7 @@ const SHOW_NEW: Partial<Record<TableName, Row>> = {
   reminder_rules: { car_id: null },
   pet_log: { kg: null },
 }
+type Saving = { setHeader: (name: string, value: string) => PromiseLike<{ error: unknown }> }
 const FAILED = 'Не се записа. Провери връзката и опитай пак.'
 
 const fileName = (type: string) => `${crypto.randomUUID()}.${type.split('/')[1].replace('jpeg', 'jpg')}`
@@ -110,66 +108,43 @@ export function useStore() {
   return store
 }
 
-function useToast() {
-  const [toast, setToast] = useState<Toast | null>(null)
-  const say = useCallback((text: string, undo?: () => void) => {
-    setToast({ id: Date.now(), text, undo: undo && (() => { setToast(null); undo() }) })
-  }, [])
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 4500)
-    return () => clearTimeout(timer)
-  }, [toast])
-  return { toast, say }
-}
-
-export function StoreProvider({ session, children }: { session: Session; children: React.ReactNode }) {
+/** All data of one household. Its requests name it themselves, so what is still on its way when another one opens goes to the right place. */
+export function StoreProvider({ household, children }: { household: string; children: React.ReactNode }) {
+  const { me, say } = useHomes()
   const [saved, setSaved] = useState<Data | null>(null)
   const [ops, setOps] = useState<Op[]>([])
   const data = useMemo(() => saved && applyOps(saved, ops), [saved, ops])
   const [failed, setFailed] = useState(false)
-  const joined = useRef(false)
   const asked = useRef(0)
   const shown = useRef(new Map<TableName, number>())
-  const { toast, say } = useToast()
 
   const reload = useCallback(async (table: TableName) => {
     const n = ++asked.current
-    const { data: rows, error } = await query(table)
+    const { data: rows, error } = await query(table).setHeader(HOME_HEADER, household)
     if (error) return false
     // An older answer can arrive after a newer one.
     if (n < (shown.current.get(table) ?? 0)) return true
     shown.current.set(table, n)
     setSaved((old) => ({ ...(old ?? EMPTY), [table]: rows }))
     return true
-  }, [])
+  }, [household])
 
   const reloadAll = useCallback(async () => {
-    if (!joined.current) {
-      // Adds an invited person to the household on the first visit and refreshes their Google picture.
-      const { data: member, error } = await supabase.rpc('sync_me')
-      if (error) return setFailed(true)
-      if (!member) {
-        await supabase.auth.signOut({ scope: 'local' })
-        return window.location.replace('/vlez#noaccess')
-      }
-      joined.current = true
-    }
     const n = ++asked.current
-    const results = await Promise.all(NAMES.map((name) => query(name)))
+    const results = await Promise.all(NAMES.map((name) => query(name).setHeader(HOME_HEADER, household)))
     if (results.some((r) => r.error)) return setFailed(true)
     setFailed(false)
     const fresh = NAMES.map((name, i) => [name, results[i].data] as const).filter(([name]) => n >= (shown.current.get(name) ?? 0))
     fresh.forEach(([name]) => shown.current.set(name, n))
     setSaved((old) => ({ ...(old ?? EMPTY), ...Object.fromEntries(fresh) }) as Data)
-  }, [])
+  }, [household])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set only after the requests finish
     void reloadAll()
     const pending = new Map<string, ReturnType<typeof setTimeout>>()
     const channel = supabase
-      .channel('house')
+      .channel(`house-${household}`)
       .on('postgres_changes', { event: '*', schema: 'public' }, ({ table }) => {
         if (!NAMES.includes(table as TableName)) return
         clearTimeout(pending.get(table))
@@ -185,9 +160,8 @@ export function StoreProvider({ session, children }: { session: Session; childre
       document.removeEventListener('visibilitychange', onShow)
       window.removeEventListener('online', onShow)
     }
-  }, [reload, reloadAll])
+  }, [household, reload, reloadAll])
 
-  const household = data?.members[0]?.household_id
   const actions = useMemo<Actions>(() => {
     let count = 0
     /** The last request of each row: changes to one row go out one after another. */
@@ -204,11 +178,11 @@ export function StoreProvider({ session, children }: { session: Session; childre
       setOps((old) => [...old, ...made])
       return made
     }
-    const send = (table: TableName, made: Op[], request: () => PromiseLike<{ error: unknown }>, after = '') => {
+    const send = (table: TableName, made: Op[], request: () => Saving, after = '') => {
       const before = [...made.map((op) => op.id), after].map((id) => queue.get(id))
       const job = (async () => {
         await Promise.all(before)
-        const { error } = await request()
+        const { error } = await request().setHeader(HOME_HEADER, household)
         if (error) say(FAILED)
         const fresh = await reload(table)
         // Saved, but the new rows did not arrive: keep what is on the screen.
@@ -301,5 +275,5 @@ export function StoreProvider({ session, children }: { session: Session; childre
       </main>
     )
   }
-  return <Context.Provider value={{ ...actions, data, me: session.user.id, email: session.user.email ?? '', say, toast, refresh: reloadAll }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ...actions, data, me, say, refresh: reloadAll }}>{children}</Context.Provider>
 }

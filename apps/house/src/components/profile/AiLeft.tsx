@@ -36,7 +36,7 @@ export function AiLeft() {
         {left === 0 ? 'Питанията за днес свършиха' : `Още ${many(left, 'питане', 'питания')} за днес`}
       </p>
       <div className="mt-3 flex"><Bar value={left / top} late={left < top / 10} /></div>
-      <p className="note mt-2 text-center">Едно питане е една бележка, един списък или едно казване на задачи. Безплатни са {top} на ден. Броячът тръгва отначало {nextTime(again)}.</p>
+      <p className="note mt-2 text-center">Едно питане е една бележка, един списък или едно казване на задачи. Домакинството има {top} на ден, за всички в него. Броячът тръгва отначало {nextTime(again)}.</p>
       {left > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Link href="/pazar/belezhka" className="soft-btn col-span-2 grid h-12 place-items-center">Снимай бележка</Link>

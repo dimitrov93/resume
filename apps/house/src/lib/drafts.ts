@@ -1,3 +1,4 @@
+import { openHome } from './home.ts'
 import type { SaidTask } from './said'
 import type { Pick } from './useWishes'
 
@@ -18,28 +19,38 @@ export type TaskDraft = { id: string; heard: string; tasks: SaidTask[] }
 /** More than this would fill the menu; the oldest goes. */
 const MAX = 8
 
-/** The drafts of one kind, kept on this phone under `name`; an empty one is not read back. */
+/** Drafts from before there were several households go to the first one that is opened. */
+function fromBefore(name: string, me: string) {
+  const old = localStorage.getItem(`${name}:${me}`)
+  if (old) localStorage.removeItem(`${name}:${me}`)
+  return old
+}
+
+/** The drafts of one kind, kept on this phone under `name` for each person and household; an empty one is not read back. */
 function draftBox<D extends { id: string }>(name: string, isFull: (draft: D) => boolean) {
   const none: D[] = []
-  let known: { me: string; drafts: D[] } | null = null
+  let known: { key: string; drafts: D[] } | null = null
   const watchers = new Set<() => void>()
+  const keyOf = (me: string) => `${name}:${me}:${openHome()}`
 
   /** The drafts of one person, the newest first. */
   const of = (me: string): D[] => {
     if (typeof window === 'undefined') return none
-    if (known?.me === me) return known.drafts
+    const key = keyOf(me)
+    if (known?.key === key) return known.drafts
     let drafts = none
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem(`${name}:${me}`) ?? '[]')
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? fromBefore(name, me) ?? '[]')
       if (Array.isArray(saved)) drafts = (saved as D[]).filter(isFull)
     } catch {}
-    known = { me, drafts }
+    known = { key, drafts }
     return drafts
   }
   const write = (me: string, drafts: D[]) => {
-    known = { me, drafts }
+    const key = keyOf(me)
+    known = { key, drafts }
     try {
-      localStorage.setItem(`${name}:${me}`, JSON.stringify(drafts))
+      localStorage.setItem(key, JSON.stringify(drafts))
     } catch {} // Without storage they last until the app is closed.
     watchers.forEach((w) => w())
   }

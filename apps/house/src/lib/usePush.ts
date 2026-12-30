@@ -14,13 +14,16 @@ export function usePush() {
     document.addEventListener('visibilitychange', check)
     return () => document.removeEventListener('visibilitychange', check)
   }, [])
-  const flip = async (kind: PushKind) => {
+  const isOn = (kind?: PushKind) => !!push && (kind ? push[kind] : push.prices || push.tasks || push.cars || push.pets)
+  /** Without a kind it is for all of them. */
+  const flip = async (kind?: PushKind) => {
     if (busy || !push) return
     setBusy(true)
-    const next = await (push[kind] ? turnOff(kind) : turnOn(kind))
+    const next = await (isOn(kind) ? turnOff(kind) : turnOn(kind))
     setBusy(false)
     if (next) setPush(next)
     else say('Не стана. Провери връзката и опитай пак.')
+    return next
   }
-  return { push, busy, flip }
+  return { push, busy, flip, on: isOn() }
 }

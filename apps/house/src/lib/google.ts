@@ -40,7 +40,7 @@ export async function showGoogleButton(parent: HTMLElement) {
     nonce: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''),
   })
   parent.replaceChildren()
-  id.renderButton(parent, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'bg', width: 300 })
+  id.renderButton(parent, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'bg', width: 320 })
 }
 
 /** Finishes a sign-in that came back from Google. Returns an error message, or null when it worked. */
@@ -48,9 +48,5 @@ export async function finishGoogle(token: string): Promise<string | null> {
   const nonce = localStorage.getItem(NONCE) ?? undefined
   localStorage.removeItem(NONCE)
   const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })
-  if (!error) return null
-  // The database refuses to create an account for an address that is not invited.
-  return error.status === 500 || /database error/i.test(error.message)
-    ? 'Този Gmail не е поканен. Помоли другия вкъщи да го добави от „Профил“.'
-    : 'Влизането с Google не стана. Опитай пак.'
+  return error ? 'Влизането с Google не стана. Опитай пак.' : null
 }
