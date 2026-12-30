@@ -743,6 +743,226 @@ body:has(dialog[open]) .opening {
     transform: translateY(26px) scale(0.6);
   }
 }
+/* What to photograph from the papers of a car, in 3D (ScanGuide.tsx). Without motion everything stands where it ends. */
+.gd-row {
+  scrollbar-width: none;
+}
+.gd-stage {
+  position: relative;
+  height: 224px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(#d3e7e0, #a9d3c6);
+  perspective: 760px;
+}
+.gd-place,
+.gd-glass {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+.gd-glass {
+  height: 100%;
+}
+.gd-folder {
+  z-index: 1;
+}
+.gd-item,
+.gd-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.gd-item {
+  z-index: 2;
+}
+.gd-item,
+.gd-float {
+  transform-style: preserve-3d;
+}
+.gd-card {
+  width: 250px;
+  height: 156px;
+}
+.gd-square {
+  width: 158px;
+  height: 158px;
+}
+.gd-page {
+  width: 136px;
+  height: 185px;
+}
+.gd-float {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.gd-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  filter: drop-shadow(0 8px 10px rgb(18 48 43 / 0.28));
+}
+.gd-back {
+  transform: rotateY(180deg);
+}
+.gd-slide:not([data-on]) :is(.gd-item, .gd-frame) {
+  visibility: hidden;
+}
+.gd-frame {
+  z-index: 3;
+  scale: 1.1;
+}
+.gd-frame i {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: solid #fff;
+  border-width: 4px 0 0 4px;
+  border-radius: 8px 0 0;
+}
+.gd-frame i:nth-child(2) {
+  right: 0;
+  rotate: 90deg;
+}
+.gd-frame i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  rotate: 180deg;
+}
+.gd-frame i:nth-child(4) {
+  bottom: 0;
+  rotate: 270deg;
+}
+.gd-frame b {
+  position: absolute;
+  inset: 0;
+  border-bottom: 3px solid #fff;
+  background: linear-gradient(transparent 70%, rgb(255 255 255 / 0.4));
+  opacity: 0;
+}
+.gd-ring,
+.gd-mark,
+.gd-spot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.gd-slide[data-on] .gd-item {
+  animation: gd-out 1.25s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+}
+.gd-slide[data-on] .gd-square {
+  animation-name: gd-off-glass;
+}
+.gd-slide[data-on] .gd-float {
+  animation: gd-float 5s 1.2s ease-in-out infinite;
+}
+.gd-slide[data-on] .gd-turns .gd-float {
+  animation: gd-turn 6s 1.2s ease-in-out infinite;
+}
+.gd-slide[data-on] .gd-frame {
+  animation: gd-aim 0.45s 1.15s var(--ease-spring) backwards;
+}
+.gd-slide[data-on] .gd-frame b {
+  animation: gd-scan 2.6s 1.7s ease-in-out infinite;
+}
+.gd-slide[data-on] .gd-ring {
+  animation: gd-ring 0.5s var(--ease-spring) backwards;
+}
+.gd-slide[data-on] .gd-mark {
+  transform-origin: left;
+  animation: gd-mark 0.4s ease-out backwards;
+}
+.gd-slide[data-on] .gd-spot {
+  animation: gd-ring 0.5s 0.1s var(--ease-spring) backwards;
+}
+.gd-shine {
+  transform: rotate(20deg) translateX(-60px);
+}
+.gd-slide[data-on] .gd-shine {
+  animation: gd-shine 3.4s 1.4s ease-in-out infinite;
+}
+@keyframes gd-out {
+  from {
+    transform: translateY(120px) rotateX(-55deg) rotateZ(-7deg) scale(0.6);
+  }
+  45% {
+    transform: translateY(-34px) rotateX(18deg) rotateZ(4deg) scale(0.8);
+  }
+}
+/* From the small sticker of the drawn windscreen. */
+@keyframes gd-off-glass {
+  0%,
+  28% {
+    transform: translate(96px, 1px) rotateY(-24deg) scale(0.11);
+  }
+  70% {
+    transform: translate(22px, -14px) rotateY(38deg) rotateZ(-8deg) scale(0.86);
+  }
+}
+@keyframes gd-float {
+  25% {
+    transform: rotateY(-17deg) rotateX(7deg);
+  }
+  75% {
+    transform: rotateY(17deg) rotateX(-5deg);
+  }
+}
+@keyframes gd-turn {
+  0%,
+  30% {
+    transform: rotateY(0);
+  }
+  50%,
+  80% {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes gd-aim {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes gd-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  15%,
+  50% {
+    opacity: 1;
+  }
+  65%,
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes gd-ring {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes gd-mark {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes gd-shine {
+  40%,
+  to {
+    transform: rotate(20deg) translateX(260px);
+  }
+}
+
 /* The drawn pets (components/pets). */
 .pet :is(.pet-tail, .pet-ear, .pet-eyes, .pet-head) {
   transform-box: fill-box;

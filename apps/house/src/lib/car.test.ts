@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readVignette } from '../../supabase/functions/check-vignette/vignette.ts'
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
-import { holesDate, isRough, newFields, toCarFields, toPapers, type CarReading } from './carPaper.ts'
+import { agreed, punched } from '../../supabase/functions/read-car/holes.ts'
+import { holesDate, isRough, isSameThird, newFields, toCarFields, toPapers, type CarReading } from './carPaper.ts'
 import { factGroups, factsKey } from './carFacts.ts'
 import { vinFacts } from './vinFacts.ts'
 import { inOrder, photoSearches, toPhotos } from './carPhotos.ts'
@@ -21,7 +22,7 @@ test('a VIN has 17 characters without I, O and Q', () => {
   assert.ok(!isVin('WAUZZZ4G'))
 })
 
-const NOTHING: CarReading = { is_car_paper: true, make: null, model: null, first_registered: null, plate: null, vin: null, engine_cc: null, power_kw: null, fuel: null, paint: null, color: null, euro: null, seats: null, weight_kg: null, max_weight_kg: null, reg_number: null, insurance_until: null, insurance_holes: null, insurer: null, policy_number: null, sticker_number: null, casco_until: null, casco_insurer: null, casco_number: null, inspection_until: null, inspection_km: null }
+const NOTHING: CarReading = { is_car_paper: true, make: null, model: null, first_registered: null, plate: null, vin: null, engine_cc: null, power_kw: null, fuel: null, paint: null, color: null, euro: null, seats: null, weight_kg: null, max_weight_kg: null, reg_number: null, has_insurance: false, insurance_until: null, insurance_holes: null, insurer: null, policy_number: null, sticker_number: null, casco_until: null, casco_insurer: null, casco_number: null, inspection_until: null, inspection_km: null }
 
 test('the registration certificate fills the form', () => {
   assert.deepEqual(toCarFields({ ...NOTHING, make: 'Audi', model: 'A6', first_registered: '2012-05-10', plate: 'СВ0000АВ', vin: 'WAUZZZ4G0CN000000', engine_cc: 2967, power_kw: 180, fuel: 'diesel' }), {
@@ -135,4 +136,30 @@ test('papers add only what is new and keep the names a person chose', () => {
   assert.deepEqual(newFields(old, { info: 'Audi A6, 2011', plate: 'CB0000AB', engine: '3.0 дизел', power_hp: '245', km: '150000', insurance_due: '2027-05-14' }), { insurance_due: '2027-05-14' })
   assert.deepEqual(newFields({ ...old, info: '', engine: '' }, { info: 'Audi A6, 2011', km: '190000' }), { info: 'Audi A6, 2011', km: '190000' })
   assert.deepEqual(toPapers({ ...NOTHING, first_registered: '2011-05-10', seats: 5, insurer: ' ДЗИ ' }), { first_registered: '10.05.2011', seats: '5', insurer: 'ДЗИ' })
+})
+
+test('the holes are worked out from the edges of the slip', () => {
+  const NONE = { year: null, month: null, day: null, decade: null }
+  const days = (from: number, to: number, gone: number) => Array.from({ length: to - from + 1 }, (_, i) => (from + i === gone ? 'HOLE' : from + i)).join(' ')
+  const slip = (years: string, months: string, day: number) => punched(`${days(1, 16, day)} ${years} ${months} XII XI X IX VIII VII ${days(17, 31, day)}`)
+  const right = slip('30 HOLE 32', 'I II III IV HOLE VI', 14)
+  assert.deepEqual(right, { year: 2031, month: 5, day: 14, decade: null })
+  assert.equal(slip('HOLE 31 32', 'I II III IV HOLE VI', 14).year, 2030)
+  assert.equal(slip('30 31 HOLE', 'I II III IV HOLE VI', 14).year, 2032)
+  // The hole is on the wrong place, but the two years around it still tell the third.
+  const shifted = slip('HOLE 30 32', 'I II III HOLE V VI', 14)
+  assert.deepEqual(shifted, { year: 2031, month: 4, day: 14, decade: null })
+  assert.deepEqual(punched('I II HOLE'), NONE)
+  assert.deepEqual(punched('I II III IV HOLE VI 2030 HOLE 2032 XII XI X IX VIII VII 1 - 10 HOLE 21-31'), { year: 2031, month: 5, day: null, decade: 2 })
+  // A copy that is wrong by a cell is outvoted; one copy alone is not enough.
+  assert.deepEqual(agreed([shifted, slip('HOLE 29 30', 'I II III IV HOLE VI', 13), right]), right)
+  assert.deepEqual(agreed([right]), NONE)
+  assert.equal(agreed([right, shifted]).month, null)
+})
+test('the sticker keeps an exact day of the same third of the month', () => {
+  assert.ok(isSameThird('2031-05-14', '2031-05-11'))
+  assert.ok(isSameThird('2031-05-31', '2031-05-21'))
+  assert.ok(!isSameThird('2031-05-21', '2031-05-11'))
+  assert.ok(!isSameThird('2030-05-14', '2031-05-11'))
+  assert.ok(!isSameThird('', '2031-05-11'))
 })

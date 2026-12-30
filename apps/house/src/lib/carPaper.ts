@@ -1,4 +1,4 @@
-import { isDate } from './dates.ts'
+import { addDays, isDate, todayIso } from './dates.ts'
 import { cleanPlate, cleanVin, isVin } from './plate.ts'
 import type { Car, Paint } from './types'
 
@@ -22,6 +22,7 @@ export type CarReading = {
   weight_kg: number | null
   max_weight_kg: number | null
   reg_number: string | null
+  has_insurance: boolean
   insurance_until: string | null
   insurance_holes: Holes | null
   insurer: string | null
@@ -51,6 +52,12 @@ export const PAPERS = {
   casco_insurer: 'Каско при',
   casco_number: 'Полица „Каско“',
 }
+/** What is shown with the date of an insurance. */
+export const PAPERS_OF = {
+  insurance_due: { insurer: 'Застраховател', policy_number: 'Полица', sticker_number: 'Стикер' },
+  casco_due: { casco_insurer: 'Застраховател', casco_number: 'Полица' },
+  inspection_due: {},
+} satisfies Record<string, Partial<Record<keyof typeof PAPERS, string>>>
 export type CarPapers = Partial<Record<keyof typeof PAPERS, string>>
 
 export const toHp = (kw: number) => Math.round(kw * 1.35962)
@@ -64,7 +71,8 @@ export function holesDate(h: Holes | null): { date: string; exact: boolean } | n
   const year = h.year < 100 ? 2000 + h.year : h.year
   const day = h.day ?? (h.decade && h.decade >= 1 && h.decade <= 3 ? h.decade * 10 - 9 : null)
   const found = day && date(`${year}-${two(h.month)}-${two(day)}`)
-  return found ? { date: found, exact: h.day !== null } : null
+  // It is for a year at most, so a day much later was misread.
+  return found && found <= addDays(todayIso(), 400) ? { date: found, exact: h.day !== null } : null
 }
 
 /** Only what was found, as the fields of the form for a car, so the rest of the form stays. */
@@ -90,6 +98,9 @@ export type CarFields = Partial<Record<'info' | 'plate' | 'vin' | 'engine' | 'po
 
 /** Whether the end of the insurance is known only to a third of the month. */
 export const isRough = (r: CarReading) => !date(r.insurance_until) && holesDate(r.insurance_holes)?.exact === false
+
+/** The sticker must not take the place of an exact day that is in the same third of the month. */
+export const isSameThird = (exact: string, rough: string) => exact.slice(0, 7) === rough.slice(0, 7) && Math.min(2, Math.floor((Number(exact.slice(8)) - 1) / 10)) === Math.floor((Number(rough.slice(8)) - 1) / 10)
 
 export function toPapers(r: CarReading): CarPapers {
   const all = Object.keys(PAPERS).map((key) => {
