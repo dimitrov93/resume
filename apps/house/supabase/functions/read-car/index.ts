@@ -2,7 +2,9 @@
 import { base64, fail, reply, serveMembers } from '../_shared/gemini.ts'
 import { PROMPT, SCHEMA } from './prompt.ts'
 
-const MODELS = [{ name: 'gemini-3.5-flash-lite', wait: 40_000 }, { name: 'gemini-3.6-flash', wait: 80_000 }]
+// The small model answers in seconds or says it is overloaded, so it gets a second turn.
+const SMALL = { name: 'gemini-3.5-flash-lite', wait: 30_000 }
+const MODELS = [SMALL, { name: 'gemini-3.6-flash', wait: 60_000 }, SMALL]
 const MAX_PHOTOS = 4
 const MAX_BYTES = 3_500_000
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']

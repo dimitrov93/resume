@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readVignette } from '../../supabase/functions/check-vignette/vignette.ts'
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
-import { toCarFields, type CarReading } from './carPaper.ts'
+import { holesDate, isRough, newFields, toCarFields, toPapers, type CarReading } from './carPaper.ts'
 import { factGroups, factsKey } from './carFacts.ts'
 import { vinFacts } from './vinFacts.ts'
 import { inOrder, photoSearches, toPhotos } from './carPhotos.ts'
@@ -21,7 +21,7 @@ test('a VIN has 17 characters without I, O and Q', () => {
   assert.ok(!isVin('WAUZZZ4G'))
 })
 
-const NOTHING: CarReading = { is_car_paper: true, make: null, model: null, first_registered: null, plate: null, vin: null, engine_cc: null, power_kw: null, fuel: null, paint: null, insurance_until: null, inspection_until: null }
+const NOTHING: CarReading = { is_car_paper: true, make: null, model: null, first_registered: null, plate: null, vin: null, engine_cc: null, power_kw: null, fuel: null, paint: null, color: null, euro: null, seats: null, weight_kg: null, max_weight_kg: null, reg_number: null, insurance_until: null, insurance_holes: null, insurer: null, policy_number: null, sticker_number: null, casco_until: null, casco_insurer: null, casco_number: null, inspection_until: null, inspection_km: null }
 
 test('the registration certificate fills the form', () => {
   assert.deepEqual(toCarFields({ ...NOTHING, make: 'Audi', model: 'A6', first_registered: '2012-05-10', plate: 'СВ0000АВ', vin: 'WAUZZZ4G0CN000000', engine_cc: 2967, power_kw: 180, fuel: 'diesel' }), {
@@ -117,4 +117,22 @@ test('the VIN itself says the maker, the model, the year, the plant and the seri
   // Other makers write something else in these places.
   assert.deepEqual(vinFacts('VF1BZ0B064N000001'), [['Производител', 'Renault, Франция'], ['Сериен номер', '000001']])
   assert.deepEqual(vinFacts('WAUZZZ'), [])
+})
+
+test('the end of the insurance is read from the holes', () => {
+  assert.deepEqual(holesDate({ year: 2027, month: 5, day: 14, decade: null }), { date: '2027-05-14', exact: true })
+  assert.deepEqual(holesDate({ year: 27, month: 5, day: null, decade: 2 }), { date: '2027-05-11', exact: false })
+  assert.equal(holesDate({ year: 2027, month: 2, day: 30, decade: null }), null)
+  assert.equal(holesDate({ year: null, month: 5, day: 14, decade: null }), null)
+  const sticker = { ...NOTHING, insurance_holes: { year: 2027, month: 5, day: null, decade: 1 } }
+  assert.equal(toCarFields(sticker).insurance_due, '2027-05-01')
+  assert.ok(isRough(sticker))
+  assert.ok(!isRough({ ...sticker, insurance_until: '2027-05-09' }))
+})
+
+test('papers add only what is new and keep the names a person chose', () => {
+  const old = { info: 'Audi A6, 2012, C7', plate: 'CB0000AB', vin: '', engine: '3.0 TDI', power_hp: '245', km: '180 000', insurance_due: '', casco_due: '', inspection_due: '' }
+  assert.deepEqual(newFields(old, { info: 'Audi A6, 2011', plate: 'CB0000AB', engine: '3.0 дизел', power_hp: '245', km: '150000', insurance_due: '2027-05-14' }), { insurance_due: '2027-05-14' })
+  assert.deepEqual(newFields({ ...old, info: '', engine: '' }, { info: 'Audi A6, 2011', km: '190000' }), { info: 'Audi A6, 2011', km: '190000' })
+  assert.deepEqual(toPapers({ ...NOTHING, first_registered: '2011-05-10', seats: 5, insurer: ' ДЗИ ' }), { first_registered: '10.05.2011', seats: '5', insurer: 'ДЗИ' })
 })

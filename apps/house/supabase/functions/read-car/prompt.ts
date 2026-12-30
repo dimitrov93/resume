@@ -1,36 +1,68 @@
 const maybe = (type: string, description?: string) => ({ type: [type, 'null'], ...(description && { description }) })
 
-/** The app has the same shape as `CarReading` in src/lib/carPaper.ts. */
-export const SCHEMA = {
+const holes = (what: string) => ({
   type: 'object',
   additionalProperties: false,
-  required: ['is_car_paper', 'make', 'model', 'first_registered', 'plate', 'vin', 'engine_cc', 'power_kw', 'fuel', 'paint', 'insurance_until', 'inspection_until'],
+  required: ['year', 'month', 'day', 'decade'],
+  description: what,
   properties: {
-    is_car_paper: { type: 'boolean' },
-    make: maybe('string', 'Such as "Audi"'),
-    model: maybe('string', 'Such as "A6"'),
-    first_registered: maybe('string', 'YYYY-MM-DD'),
-    plate: maybe('string'),
-    vin: maybe('string', '17 characters'),
-    engine_cc: maybe('number'),
-    power_kw: maybe('number'),
-    fuel: { type: ['string', 'null'], enum: ['diesel', 'petrol', 'lpg', 'cng', 'hybrid', 'electric', null] },
-    paint: { type: ['string', 'null'], enum: ['light', 'dark', 'red', 'blue', 'amber', null] },
-    insurance_until: maybe('string', 'YYYY-MM-DD'),
-    inspection_until: maybe('string', 'YYYY-MM-DD'),
+    year: maybe('number', 'Four digits'),
+    month: maybe('number', '1 to 12'),
+    day: maybe('number', '1 to 31, only from the control slip'),
+    decade: maybe('number', 'Only from the sticker: 1 for "1-10", 2 for "11-20", 3 for "21-31"'),
   },
+})
+
+const properties = {
+  is_car_paper: { type: 'boolean' },
+  make: maybe('string', 'Such as "Audi"'),
+  model: maybe('string', 'Such as "A6"'),
+  first_registered: maybe('string', 'YYYY-MM-DD'),
+  plate: maybe('string'),
+  vin: maybe('string', '17 characters'),
+  engine_cc: maybe('number'),
+  power_kw: maybe('number'),
+  fuel: { type: ['string', 'null'], enum: ['diesel', 'petrol', 'lpg', 'cng', 'hybrid', 'electric', null] },
+  paint: { type: ['string', 'null'], enum: ['light', 'dark', 'red', 'blue', 'amber', null] },
+  color: maybe('string', 'The colour in Bulgarian, small letters'),
+  euro: maybe('string', 'Such as "Euro 5"'),
+  seats: maybe('number', 'All seats, with the one of the driver'),
+  weight_kg: maybe('number'),
+  max_weight_kg: maybe('number'),
+  reg_number: maybe('string', 'Number of the registration certificate'),
+  insurance_until: maybe('string', 'YYYY-MM-DD, only when it is printed or written'),
+  insurance_holes: holes('What is punched out on the paper or the sticker of the compulsory insurance'),
+  insurer: maybe('string', 'The company of the compulsory insurance'),
+  policy_number: maybe('string', 'Number of the compulsory insurance policy'),
+  sticker_number: maybe('string', 'Printed number of its sticker'),
+  casco_until: maybe('string', 'YYYY-MM-DD'),
+  casco_insurer: maybe('string'),
+  casco_number: maybe('string'),
+  inspection_until: maybe('string', 'YYYY-MM-DD'),
+  inspection_km: maybe('number', 'The kilometres written at the inspection'),
 }
+/** The app has the same shape as `CarReading` in src/lib/carPaper.ts. */
+export const SCHEMA = { type: 'object', additionalProperties: false, required: Object.keys(properties), properties }
 
-export const PROMPT = `These are photos of the papers of one car in Bulgaria: a registration certificate ("свидетелство за регистрация", "талон"), a compulsory liability insurance ("Гражданска отговорност") or a yearly technical inspection ("технически преглед").
+export const PROMPT = `These are photos of the papers of one car in Bulgaria, one or more of:
+- a registration certificate ("свидетелство за регистрация", "малък талон", "голям талон"); the small one has two sides;
+- the compulsory liability insurance ("Гражданска отговорност"): the policy, its control slip ("контролен талон") or the sticker from the windscreen ("Застраховка Гражданска отговорност", with a map and "BG");
+- a full insurance ("Каско");
+- a yearly technical inspection ("технически преглед", "удостоверение за техническа изправност").
 
-Copy only what is printed about the car. When something is missing or can't be read, use null; never fill it in from what you know about such cars. Never repeat names, addresses, personal numbers or anything else about people. If the photos show no such paper, set is_car_paper to false and everything else to null.
+Copy only what is on the papers about the car. When something is missing, is only stars (***) or can't be read, use null; never fill it in from what you know about such cars. Never repeat names, addresses, personal numbers or anything else about people. Another paper can be seen in part behind the one that is photographed; use from it only what is whole and clear. The control slip of a driving licence is not a paper of the car. If the photos show no paper of a car, set is_car_paper to false and everything else to null.
 
 The registration certificate has the EU codes:
-- A: plate. In Latin letters, without spaces.
-- B: first_registered. Bulgarian papers print day, month, year.
-- D.1: make, written the usual way ("Audi", "BMW", "Skoda"). D.3: model, only the model ("A6"), in Latin letters.
-- E: vin, exactly 17 characters. It never has the letters I, O and Q.
+- A: plate. In Latin letters, without spaces. E: vin, exactly 17 characters. It never has the letters I, O and Q.
+- B: first_registered. Bulgarian papers print day, month, year. (I) is the date of this certificate; do not use it.
+- D.1: make, often together with the model ("AUDI A 6" is make "Audi", model "A6"). D.3: the model, when it is there. Only the model, in Latin letters.
 - P.1: engine_cc. P.2: power_kw, in kilowatts. P.3: fuel.
-- R: the colour. paint: light = white, silver, beige, light grey; dark = black, grey, brown, green; red; blue; amber = yellow, orange, gold.
+- R: color. paint is its nearest group: light = white, silver, beige, light grey; dark = black, grey, brown, green; red; blue; amber = yellow, orange, gold.
+- V.9: euro. S.1: seats ("4+1" is 5). G: weight_kg. F.1: max_weight_kg. "№": reg_number.
 
-insurance_until is the last day of the insurance, inspection_until the day until which the inspection is valid. Take them only from the paper they are about.`
+The compulsory insurance:
+- insurance_until is the last day of the insurance, only when it is printed or written as a date. A date of issue or of the beginning is not it.
+- The control slip and the sticker show the last day with round holes punched in the rows of days, months (Roman numerals) and years on their edges. A hole takes the place of the number, so find the number that is missing from its row: between 30 and 32 a hole is 31, that is 2031; between VIII and X it is IX, month 9; between 20 and 22 it is day 21. Go through every row in order before you answer. The slip has days, the sticker only a part of the month (decade). Put this in insurance_holes; use null for what is not punched or can't be seen.
+- policy_number can be written by hand on the slip, one digit in each box. sticker_number is the printed one, the same on the slip and the sticker.
+
+inspection_until is the day until which the inspection is valid or of the next one.`
