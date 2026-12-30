@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { daysUntil, inDays } from '@/lib/dates'
-import { allLists, itemsOnList, listUrl } from '@/lib/items'
+import { allLists, basketUrl, itemsOnList, listUrl } from '@/lib/items'
 import { useStore } from '@/lib/store'
 import { many, products } from '@/lib/text'
 import { LISTS, type ListId } from '@/lib/types'
@@ -53,7 +53,7 @@ export function ShoppingLists() {
           const note = left.length ? left.map((s) => s.name).join(', ') : l.items.length ? 'Всичко е в количката' : 'Празен, добави продукти'
           return (
             <SwipeRow key={l.id ?? 'main'} asks onDelete={() => setDrop(l)} look={LIST}>
-              <Row href={listUrl(l.id)} icon="basket" tint="bg-coral-tint text-coral-ink" name={l.name} note={note} right={l.items.length ? products(l.items.length) : ''} under={aboutTotal(l.items) || undefined}>
+              <Row href={l.items.length ? basketUrl(l.id) : listUrl(l.id)} icon="basket" tint="bg-coral-tint text-coral-ink" name={l.name} note={note} right={l.items.length ? products(l.items.length) : ''} under={aboutTotal(l.items) || undefined}>
                 {inCart > 0 && (
                   <span className="mt-1.5 flex items-center gap-2.5">
                     <Bar value={inCart / l.items.length} />

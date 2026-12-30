@@ -22,12 +22,14 @@ import { aboutTotal, fairTotal, roundMoney } from '@/lib/units'
 import { useListStore } from '@/lib/useListStore'
 import { useProductSettings } from '@/lib/useProductSettings'
 import { useSetAmount } from '@/lib/useSetAmount'
+import { useSwap } from '@/lib/useTrail'
 
 function Shopping({ listId, name }: { listId: string | null; name: string }) {
   const { data, add, editMany, remove, say } = useStore()
   const setAmount = useSetAmount('shopping')
   const { switchUnit } = useProductSettings()
   const router = useRouter()
+  const swap = useSwap()
   const params = useSearchParams()
   const chain = CHAIN_IDS.find((c) => c === params.get('magazin'))
   const basket = params.has('kosh')
@@ -44,7 +46,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
   useEffect(() => { window.scrollTo(0, 0) }, [shopping, chain, basket])
   // Nothing left in the basket: back to where products are added.
   const emptied = basket && !items.length
-  useEffect(() => { if (emptied) router.replace(home) }, [emptied, home, router])
+  useEffect(() => { if (emptied) swap(home) }, [emptied, home, swap])
 
   const finish = async (receipt: boolean) => {
     const ids = inCart.map((s) => s.id)
@@ -59,7 +61,7 @@ function Shopping({ listId, name }: { listId: string | null; name: string }) {
 
   const leaveStore = () => {
     setMode(false)
-    router.replace(basketUrl(listId))
+    swap(basketUrl(listId))
   }
   if (shopping) return <InStore items={items} onFinish={(receipt) => void finish(receipt)} onBack={leaveStore} />
 

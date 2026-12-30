@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
 import { Reading } from '@/components/receipts/Reading'
@@ -11,12 +11,13 @@ import { shrink } from '@/lib/files'
 import { readReceipt } from '@/lib/readReceipt'
 import type { Receipt } from '@/lib/receipt'
 import { useStore } from '@/lib/store'
+import { useSwap } from '@/lib/useTrail'
 
 type Step = { at: 'start'; problem?: string } | { at: 'reading'; photo: string } | { at: 'review'; receipt: Receipt }
 
 function ReceiptSteps() {
   const { say } = useStore()
-  const router = useRouter()
+  const swap = useSwap()
   const trip = useSearchParams().get('trip')
   const [step, setStep] = useState<Step>({ at: 'start' })
   const [photos, setPhotos] = useState<File[]>([])
@@ -37,7 +38,7 @@ function ReceiptSteps() {
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        <BackLink href="/pazar/istoriya" label="Назад към историята" />
+        <BackLink href="/pazar/istoriya" />
         <h1 className="text-[28px]! leading-8!">Касова бележка</h1>
       </div>
       {step.at === 'start' && (
@@ -62,7 +63,7 @@ function ReceiptSteps() {
           onAgain={() => setStep({ at: 'start' })}
           onSaved={() => {
             say('Бележката е в „История“.')
-            router.push('/pazar/istoriya')
+            swap('/pazar/istoriya')
           }}
         />
       )}

@@ -86,7 +86,7 @@ export default function BillsPage() {
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        {name ? <button aria-label="Към всички сметки" onClick={() => open(null)} className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="back" size={22} weight={2.6} /></button> : <BackLink href="/dom" label="Към дома" />}
+        {name ? <button aria-label="Към всички сметки" onClick={() => open(null)} className="press grid size-12 shrink-0 place-items-center rounded-2xl bg-white"><Icon name="back" size={22} weight={2.6} /></button> : <BackLink href="/dom" />}
         <h1 className={`min-w-0 flex-1 truncate ${name && name.length > 10 ? 'text-[26px]!' : ''}`}>{name ?? 'Сметки'}</h1>
         {bills.length > 0 && <button aria-label="Избери месец, година или период" aria-haspopup="dialog" onClick={() => setCalendar(true)} className="press grid size-12 shrink-0 place-items-center rounded-[18px] bg-white text-pine"><Icon name="calendar" size={24} weight={2.4} /></button>}
       </div>

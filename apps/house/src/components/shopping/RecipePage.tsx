@@ -67,7 +67,7 @@ export function RecipePage({ recipe }: { recipe: Recipe }) {
     <main className="page">
       <h1 className="sr-only">{recipe.name}</h1>
       <div className="flex items-center gap-2.5">
-        <BackLink href="/pazar/recepti" label="Всички рецепти" />
+        <BackLink href="/pazar/recepti" />
         <NameField recipe={recipe} />
       </div>
       <div className="mt-4 ml-1 flex items-center justify-between gap-3">

@@ -52,7 +52,7 @@ export function CarDetails({ car }: { car: Car }) {
         {/* Keeps the name readable on any photo. */}
         {car.photo && !('drawn' in car.photo) && <div aria-hidden className="absolute inset-x-0 top-0 h-[170px] bg-linear-to-b from-ink/90 via-ink/60 to-transparent" />}
         <div className="absolute left-[18px] right-[18px] flex items-start gap-3 text-ink" style={{ top: 'calc(env(safe-area-inset-top) + 22px)' }}>
-          <BackLink href="/dom/garazh" label="Към гаража" />
+          <BackLink href="/dom/garazh" />
           <div className="min-w-0 flex-1 text-white">
             <h1 className="truncate">{car.name}</h1>
             <button onClick={() => setSheet('km')} className="h-11 font-extrabold underline decoration-2 underline-offset-4">{car.km === null ? 'Добави километри' : `${km(car.km)} км`}</button>

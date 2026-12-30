@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { HomesProvider, useHomes } from '@/lib/homes'
 import { setOpened } from '@/lib/opening'
 import { StoreProvider } from '@/lib/store'
 import { hasSavedSession, supabase } from '@/lib/supabase'
+import { startTrail, useFollowTrail } from '@/lib/useTrail'
 import { Avatar } from '@/components/Avatar'
 import { Icon, type IconName } from '@/components/Icon'
 import { Keyboard } from '@/components/app/Keyboard'
@@ -40,6 +41,11 @@ function Toast() {
       )}
     </div>
   )
+}
+
+function Steps() {
+  useFollowTrail()
+  return null
 }
 
 /** The open household with the main menu, or the cards to choose one. */
@@ -83,6 +89,7 @@ function Inside({ children }: { children: React.ReactNode }) {
   return (
     <>
       <StoreProvider key={home.id} household={home.id} onShows={onShows} hidden={plays}>
+        <Suspense><Steps /></Suspense>
         {children}
         <Keyboard />
         <nav aria-label="Основно меню" className="main-nav at-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -90,7 +97,7 @@ function Inside({ children }: { children: React.ReactNode }) {
             {TABS.map((t) => {
               const on = t.href === '/' ? path === '/' : path.startsWith(t.href)
               return (
-                <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
+                <Link key={t.href} href={t.href} onClick={() => startTrail(t.href)} aria-current={on ? 'page' : undefined} className={`press flex h-14 flex-col items-center gap-0.5 text-[14px] leading-[18px] font-extrabold ${on ? 'text-pine' : 'text-soft'}`}>
                   <span className={`grid h-8 w-[54px] place-items-center rounded-2xl transition-colors ${on ? 'bg-mist' : ''}`}>{t.icon ? <Icon name={t.icon} /> : <MyPicture />}</span>
                   {t.label}
                 </Link>

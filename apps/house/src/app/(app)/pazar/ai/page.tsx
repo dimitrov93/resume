@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Ask } from '@/components/ai/Ask'
 import { DraftRows } from '@/components/ai/DraftRows'
@@ -15,6 +15,7 @@ import { useStore } from '@/lib/store'
 import { products } from '@/lib/text'
 import { useAddPicks } from '@/lib/useAddPicks'
 import { useDrafts } from '@/lib/useDrafts'
+import { useSwap } from '@/lib/useTrail'
 import { useWishes } from '@/lib/useWishes'
 
 const EXAMPLES = ['Два литра мляко и хляб от Lidl', 'Milka с лешници от Billa и кило банани', 'Продукти за мусака, най-евтините', 'Списък за Нова година: шампанско и ядки', 'Памперси от dm и кафе от Kaufland']
@@ -24,7 +25,7 @@ function AiSteps() {
   const { data, me, say, remove } = useStore()
   const { findAll } = useWishes()
   const addPicks = useAddPicks()
-  const router = useRouter()
+  const swap = useSwap()
   const params = useSearchParams()
   const list = data.shopping_lists.find((l) => l.id === params.get('list'))
   const listId = list?.id ?? null
@@ -73,22 +74,22 @@ function AiSteps() {
         say(picks.length ? `Готов е списък „${name}“ с ${products(picks.length)}.` : `Готов е списък „${name}“. Още е празен.`, () => {
           if (picks.length) listDrafts.keep(me, next)
           void remove('shopping_lists', id)
-          router.replace(picks.length ? draftUrl(next.id, listId) : listUrl(null))
+          swap(picks.length ? draftUrl(next.id, listId) : listUrl(null))
         })
-        if (here.current) router.replace(basketUrl(id))
+        if (here.current) swap(basketUrl(id))
         return
       }
     }
     if (!here.current) return
     setSaid(null)
     setRedo(null)
-    if (picks.length) router.replace(draftUrl(next.id, listId))
+    if (picks.length) swap(draftUrl(next.id, listId))
   }
 
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        <BackLink href={listUrl(listId)} label="Назад към пазара" />
+        <BackLink href={listUrl(listId)} />
         <h1 className="text-[28px]! leading-8!">{at === 'picks' ? 'Намерих това' : 'Какво да купим?'}</h1>
       </div>
       {at === 'ask' && list && <p className="mx-1 mt-3 text-center text-soft">Ще го добавя в „{list.name}“</p>}
@@ -115,9 +116,9 @@ function AiSteps() {
           onDrop={() => {
             listDrafts.drop(me, draft.id)
             say('Черновата е изтрита.', () => listDrafts.keep(me, draft))
-            router.replace(aiUrl(listId))
+            swap(aiUrl(listId))
           }}
-          onSaved={(id) => router.push(basketUrl(id))}
+          onSaved={(id) => swap(basketUrl(id))}
         />
       )}
     </main>

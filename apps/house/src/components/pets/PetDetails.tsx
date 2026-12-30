@@ -47,7 +47,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
         {/* Keeps the name readable on any photo. */}
         {pet.photo && <div aria-hidden className="absolute inset-x-0 top-0 h-[170px] bg-linear-to-b from-ink/90 via-ink/60 to-transparent" />}
         <div className="absolute inset-x-[18px] flex items-start gap-3" style={{ top: 'calc(env(safe-area-inset-top) + 20px)' }}>
-          <BackLink href="/dom/lyubimtsi" label="Към любимците" />
+          <BackLink href="/dom/lyubimtsi" />
           <div className={`min-w-0 flex-1 ${pet.photo ? 'text-white' : ''}`}>
             <h1 className="truncate">{pet.name}</h1>
             <p className="text-[16px] leading-5 font-extrabold">{aboutPet(pet)}</p>

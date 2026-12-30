@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Ask } from '@/components/ai/Ask'
 import { TaskDraftRows } from '@/components/ai/DraftRows'
@@ -13,6 +13,7 @@ import { readTasks } from '@/lib/readTasks'
 import { useStore } from '@/lib/store'
 import { useDrafts } from '@/lib/useDrafts'
 import { useRowProducts } from '@/lib/useRowProducts'
+import { useSwap } from '@/lib/useTrail'
 
 const EXAMPLES = ['Списък за утре: храна за кучето, крушки и банани от Кауфланд', 'Утре да се обадя на майстора, напомни ми в 10', 'В събота двамата да изчистим мазето', 'Да платя тока всеки месец', 'Смяна на гумите в петък', 'Напомни ми довечера да пусна пералнята']
 const STEPS = ['Мисля какво каза…', 'Гледам календара…', 'Записвам си кой какво прави…', 'Още малко…']
@@ -20,7 +21,7 @@ const STEPS = ['Мисля какво каза…', 'Гледам календа
 function AiSteps() {
   const { data, me, say } = useStore()
   const { look, rowOf } = useRowProducts()
-  const router = useRouter()
+  const swap = useSwap()
   const params = useSearchParams()
   const draft = useDrafts(taskDrafts).find((d) => d.id === params.get('chernova'))
   /** What is being understood now; null when nothing is. */
@@ -66,7 +67,7 @@ function AiSteps() {
     if (!here.current) return
     setSaid(null)
     setRedo(null)
-    router.replace(taskDraftUrl(next.id))
+    swap(taskDraftUrl(next.id))
   }
   // Said in the sheet of a new task.
   const begin = useRef(read)
@@ -78,7 +79,7 @@ function AiSteps() {
   return (
     <main className="page">
       <div className="flex items-center gap-3">
-        <BackLink href="/zadachi" label="Назад към задачите" />
+        <BackLink href="/zadachi" />
         <h1 className="text-[28px]! leading-8!">{at === 'tasks' ? 'Разбрах това' : 'Какво има за правене?'}</h1>
       </div>
       {at === 'ask' && (
@@ -104,9 +105,9 @@ function AiSteps() {
           onDrop={() => {
             taskDrafts.drop(me, draft.id)
             say('Черновата е изтрита.', () => taskDrafts.keep(me, draft))
-            router.replace(AI_TASKS)
+            swap(AI_TASKS)
           }}
-          onSaved={() => router.replace('/zadachi')}
+          onSaved={() => swap('/zadachi')}
         />
       )}
     </main>
