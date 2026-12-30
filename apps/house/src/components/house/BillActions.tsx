@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { MenuItem } from '@/components/Menu'
 import { Sheet } from '@/components/ui'
-import { SUBS, bigMoney, billOf, isIn, monthTitle, monthWord, periodTitle, sumOf, type Period } from '@/lib/bills'
+import { SUBS, bigMoney, billOf, isIn, isYear, monthTitle, monthWord, periodTitle, sumOf, type Period } from '@/lib/bills'
 import { useStore } from '@/lib/store'
 import type { Bill } from '@/lib/types'
 
@@ -18,19 +18,22 @@ export function BillActions({ name, period, onGone, onClose }: { name: string; p
 
   if (!drop) {
     const some = all.filter((b) => isIn(period, b.month))
-    const when = period.from === period.to ? monthWord(period.from) : periodTitle(period)
+    // For a year or a period also its last payment, which is the month people mean.
+    const last = some.map((b) => b.month).sort().at(-1)
+    const month = some.filter((b) => b.month === last)
     const item = (label: string, title: string, rows: Bill[]) => (
       <MenuItem key={label} icon="trash" className="text-late [&_svg]:text-late" end={<span className="note shrink-0">{bigMoney(sumOf(rows))}</span>} onClick={() => setDrop({ title, rows, all: rows.length === all.length })}>{label}</MenuItem>
     )
     return (
-      <Sheet key="menu" title={name} onClose={onClose}>
+      <Sheet key="menu" title={`Махане на „${name}“`} onClose={onClose}>
         <div className="-mx-3">
           {name === SUBS ? (
-            [...new Set(all.map((b) => b.name))].map((n) => item(`Махни „${n}“`, n, all.filter((b) => b.name === n)))
+            [...new Set(all.map((b) => b.name))].map((n) => item(n, n, all.filter((b) => b.name === n)))
           ) : (
             <>
-              {some.length > 0 && some.length < all.length && item(`Махни само за ${when}`, name, some)}
-              {item('Махни я от всички месеци', name, all)}
+              {last && month.length < all.length && item(`Само за ${monthWord(last)} ${last.slice(0, 4)}`, name, month)}
+              {some.length > month.length && some.length < all.length && item(`За ${isYear(period) ? 'цялата ' : ''}${periodTitle(period)}`, name, some)}
+              {item('За всички месеци', name, all)}
             </>
           )}
         </div>

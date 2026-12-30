@@ -1,43 +1,25 @@
-'use client'
+import { bigMoney, isIn, isYear, monthTitle, type Period } from '@/lib/bills'
 
-import { useEffect, useRef } from 'react'
-import { bigMoney, isIn, monthShort, monthTitle, type Period } from '@/lib/bills'
-
-const HEIGHT = 164
+const HEIGHT = 132
+const SHORT = ['яну', 'фев', 'мар', 'апр', 'май', 'юн', 'юл', 'авг', 'сеп', 'окт', 'ное', 'дек']
 
 type Props = { months: { month: string; sum: number; partial: boolean }[]; picked: Period; onPick: (month: string) => void }
 
-/** A bar for every month, the newest at the right; the rest is a swipe away. */
+/** The twelve months of a year, all in sight. */
 export function BillBars({ months, picked, onPick }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { from, to } = picked
-  const placed = useRef(false)
-  useEffect(() => {
-    const el = ref.current
-    const bar = (month: string) => el?.querySelector<HTMLElement>(`[data-month="${month}"]`)
-    const last = bar(to) ?? (el?.lastElementChild as HTMLElement | null)
-    if (!el || !last) return
-    const right = last.offsetLeft - el.offsetLeft + last.offsetWidth
-    const left = (bar(from) ?? last).offsetLeft - el.offsetLeft
-    // At first the newest is at the right. After that it moves only for a bar that is out of sight.
-    const seen = left >= el.scrollLeft && right <= el.scrollLeft + el.clientWidth
-    if (!placed.current) el.scrollLeft = el.scrollWidth
-    else if (!seen) el.scrollTo({ left: right - el.clientWidth + 58, behavior: 'smooth' })
-    placed.current = true
-  }, [from, to])
   const top = Math.max(...months.map((m) => m.sum), 1)
   return (
-    <div ref={ref} role="group" aria-label="Месеци" className="-mx-[18px] mt-3.5 flex overflow-x-auto px-3 [scrollbar-width:none] pointer-fine:pb-2 pointer-fine:[scrollbar-color:var(--color-edge)_transparent] pointer-fine:[scrollbar-width:thin]">
+    <div role="group" aria-label="Месеци" className="mt-2 grid grid-cols-12">
       {months.map(({ month, sum, partial }, i) => {
-        const on = isIn(picked, month)
+        const on = !isYear(picked) && isIn(picked, month)
+        const [bar, line] = partial ? (on ? ['#c98a14', '#f5b82e'] : ['#eab64a', '#ffebc0']) : []
         return (
-          <button key={month} data-month={month} aria-pressed={on} aria-label={`${monthTitle(month)}, ${sum ? bigMoney(sum) : 'няма'}`} onClick={() => onPick(month)} className={`flex h-[212px] w-[46px] shrink-0 flex-col items-center justify-end text-[14px] leading-[18px] ${on ? 'font-black' : 'text-soft'}`}>
+          <button key={month} aria-pressed={on} aria-label={`${monthTitle(month)}, ${sum ? bigMoney(sum) : 'няма'}`} onClick={() => onPick(month)} className={`flex h-[166px] min-w-0 flex-col items-center justify-end rounded-lg text-[13px] leading-[26px] ${on ? 'font-black' : 'text-soft'}`}>
             <span
-              className={`mb-1.5 w-8 rounded-t-[10px] rounded-b transition-[height] duration-300 ease-out motion-reduce:transition-none ${on ? 'bg-pine' : sum ? 'bg-leaf/40' : 'bg-line'}`}
-              style={{ height: sum ? Math.max(8, (sum / top) * HEIGHT) : 4, ...(partial && !on && { background: 'repeating-linear-gradient(135deg, #a4d3c2 0 4px, #d0e5dd 4px 8px)' }) }}
+              className={`mb-[3px] w-[72%] max-w-6 transition-[height] duration-300 ease-out motion-reduce:transition-none ${sum ? `rounded-t-[7px] rounded-b-[3px] ${on ? 'bg-pine' : 'bg-leaf/40'}` : `rounded-[7px] border-2 border-dashed ${on ? 'border-pine' : 'border-line'}`}`}
+              style={{ height: sum ? Math.max(8, (sum / top) * HEIGHT) : 12, ...(sum && bar && { background: `repeating-linear-gradient(135deg, ${bar} 0 4px, ${line} 4px 8px)` }) }}
             />
-            {monthShort(month)}
-            <span className="h-4 text-[13px] leading-4 font-extrabold text-ink">{(i === 0 || month.endsWith('-01-01')) && month.slice(0, 4)}</span>
+            {SHORT[i]}
           </button>
         )
       })}

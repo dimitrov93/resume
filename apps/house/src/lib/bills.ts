@@ -39,7 +39,7 @@ export type Period = { from: string; to: string }
 export const oneMonth = (month: string): Period => ({ from: month, to: month })
 export const wholeYear = (year: string): Period => ({ from: `${year}-01-01`, to: `${year}-12-01` })
 export const isIn = (p: Period, month: string) => month >= p.from && month <= p.to
-const isYear = (p: Period) => p.from.endsWith('-01-01') && p.to === `${p.from.slice(0, 4)}-12-01`
+export const isYear = (p: Period) => p.from.endsWith('-01-01') && p.to === `${p.from.slice(0, 4)}-12-01`
 /** "Октомври 2026", "2026 година" or "юни 2025 – окт 2026" */
 export function periodTitle(p: Period) {
   if (p.from === p.to) return monthTitle(p.from)
@@ -47,12 +47,6 @@ export function periodTitle(p: Period) {
   const [from, to] = [p.from, p.to].map((m) => `${monthShort(m)} ${m.slice(0, 4)}`)
   return `${from.endsWith(to.slice(-4)) ? monthShort(p.from) : from} – ${to}`
 }
-/** The month or the year before or after; null for any other period, or when nothing is there. */
-export function stepPeriod(p: Period, by: 1 | -1, months: string[]): Period | null {
-  const next = p.from === p.to ? oneMonth(addMonths(p.from, by)) : isYear(p) ? wholeYear(String(Number(p.from.slice(0, 4)) + by)) : null
-  return next && months.some((m) => isIn(next, m)) ? next : null
-}
-
 /** The month so many months after this one. */
 export function addMonths(month: string, n: number) {
   const all = Number(month.slice(0, 4)) * 12 + at(month) + n
@@ -74,14 +68,25 @@ export function groupBills(bills: Bill[], nameOf: (b: Bill) => string) {
   return [...groups].map(([name, rows]) => ({ name, rows, sum: sumOf(rows) })).sort((a, b) => b.sum - a.sum)
 }
 
-/** One of the last two months, while less than 6 in 10 of the bills of the month before it are in. */
-export function isPartial(bills: Bill[], month: string, today: string) {
-  if (month < addMonths(today, -1)) return false
-  const count = (m: string) => new Set(bills.filter((b) => b.month === m).map(billOf)).size
-  let before = addMonths(month, -1)
-  // The month before may itself be waiting for its bills.
-  if (before >= addMonths(today, -1) && isPartial(bills, before, today)) before = addMonths(before, -1)
-  return count(month) < count(before) * 0.6
+/** What comes almost every month but is not in yet. Only this month and the one before can still be waiting. */
+export function missingIn(bills: Bill[], month: string, today: string) {
+  if (month < addMonths(today, -1) || month > today) return []
+  const paid = (m: string) => new Set(bills.filter((b) => b.month === m).map(billOf))
+  const before = [1, 2, 3, 4].map((n) => paid(addMonths(month, -n))).filter((names) => names.size)
+  const often = before.length < 3 ? 1 : Math.ceil(before.length * 0.6)
+  const here = paid(month)
+  return [...new Set(before.flatMap((names) => [...names]))].filter((n) => !here.has(n) && before.filter((names) => names.has(n)).length >= often)
+}
+export const isPartial = (bills: Bill[], month: string, today: string) => missingIn(bills, month, today).length > 0
+/** How much more or less than the month before, and which bill changed the most; null when there is nothing to compare. */
+export function changeIn(bills: Bill[], month: string) {
+  const [now, old] = [month, addMonths(month, -1)].map((m) => bills.filter((b) => b.month === m))
+  if (!now.length || !old.length) return null
+  const by = Math.round((sumOf(now) - sumOf(old)) * 100) / 100
+  const of = (rows: Bill[], name: string) => sumOf(rows.filter((b) => billOf(b) === name))
+  const names = [...new Set([...now, ...old].map(billOf))]
+  const [most] = names.toSorted((a, b) => (of(now, b) - of(old, b) - of(now, a) + of(old, a)) * Math.sign(by || 1))
+  return { by, most }
 }
 /** The last month with all of its bills, or just the last one. */
 export function lastFull(bills: Bill[], today: string) {
