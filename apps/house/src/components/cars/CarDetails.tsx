@@ -7,6 +7,7 @@ import { DueSheet } from '@/components/cars/DueSheet'
 import { FactsCard } from '@/components/cars/FactsCard'
 import { PhotoSheet } from '@/components/cars/PhotoSheet'
 import { Plate } from '@/components/cars/Plate'
+import { VinCard } from '@/components/cars/VinCard'
 import { Icon } from '@/components/Icon'
 import { BackLink, Bar, DueBadge, TwoLines } from '@/components/ui'
 import { CHECKS, OIL_SOON, carDates, km, yearOf } from '@/lib/cars'
@@ -31,7 +32,7 @@ export function CarDetails({ car }: { car: Car }) {
     { name: 'Мощност', value: car.power_hp && `${car.power_hp} к.с.` },
     { name: 'Година', value: yearOf(car) },
   ].filter((f) => f.value)
-  const service = [['Модел', car.info], ['VIN', car.vin], ['Гуми', car.tires], ['Масло', car.oil_spec], ['Другите гуми', car.spare_tires]]
+  const service = [['Модел', car.info], ...(car.vin ? [] : [['VIN', '']]), ['Гуми', car.tires], ['Масло', car.oil_spec], ['Другите гуми', car.spare_tires]]
   const credit = car.photo && 'url' in car.photo ? car.photo : null
 
   return (
@@ -135,6 +136,8 @@ export function CarDetails({ car }: { car: Car }) {
             <p className="mt-1 text-soft">Ремонти, смени и грешки от OBDeleven се пазят тук.</p>
           )}
         </section>
+
+        <VinCard vin={car.vin} />
 
         <FactsCard key={car.id} car={car} ready={sheet === null} />
       </div>

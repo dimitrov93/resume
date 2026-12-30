@@ -4,6 +4,7 @@ import { readVignette } from '../../supabase/functions/check-vignette/vignette.t
 import { reminderText } from '../../supabase/functions/remind-cars/text.ts'
 import { toCarFields, type CarReading } from './carPaper.ts'
 import { factGroups, factsKey } from './carFacts.ts'
+import { vinFacts } from './vinFacts.ts'
 import { inOrder, photoSearches, toPhotos } from './carPhotos.ts'
 import { cleanPlate, isVin, showPlate } from './plate.ts'
 import { knownCar, toVinCar, vinYear, wholeVin } from './vin.ts'
@@ -107,4 +108,13 @@ test('technical data without a value, or with an impossible one, is not shown', 
     { name: 'Размери', rows: [['Дължина', '4,9 м']] },
   ])
   assert.equal(factsKey({ info: 'Audi A6', engine: '3.0 TDI', power_hp: null }), null)
+})
+
+test('the VIN itself says the maker, the model, the year, the plant and the serial number', () => {
+  assert.deepEqual(vinFacts('WAUZZZ4G4CN000001'), [
+    ['Производител', 'Audi, Германия'], ['Модел', 'A6 C7'], ['Код на модела', '4G'], ['Моделна година', '2012'], ['Завод', 'Некарсулм, Германия'], ['Сериен номер', '000001'],
+  ])
+  // Other makers write something else in these places.
+  assert.deepEqual(vinFacts('VF1BZ0B064N000001'), [['Производител', 'Renault, Франция'], ['Сериен номер', '000001']])
+  assert.deepEqual(vinFacts('WAUZZZ'), [])
 })
