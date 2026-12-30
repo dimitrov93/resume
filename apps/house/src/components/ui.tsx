@@ -16,8 +16,8 @@ export function Sheet({ title, onClose, end, tall = false, stage, children }: { 
     const dialog = ref.current
     if (!dialog || dialog.open) return
     dialog.showModal()
-    // The browser goes to the first button, which is the one for closing, and draws a ring around it.
-    if (document.activeElement?.matches('.close')) dialog.focus()
+    // The browser goes to the first button and iPhone draws a ring around it.
+    if (document.activeElement?.matches('button')) dialog.focus()
   }, [])
   usePullDown(ref)
   const shut = (
