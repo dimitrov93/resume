@@ -10,9 +10,11 @@ import { DoneTasks, TaskRow } from '@/components/tasks/TaskRow'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
 import { HomeSwitch } from '@/components/home/HomeSwitch'
 import { TransferCard } from '@/components/home/TransferCard'
+import { KidsToday } from '@/components/kids/KidsToday'
 import { PetsToday } from '@/components/pets/PetsToday'
 import { Bar } from '@/components/ui'
 import { daysUntil, isToday, longToday } from '@/lib/dates'
+import { kidsToday } from '@/lib/kids'
 import { petsToday } from '@/lib/pets'
 import { useHomes } from '@/lib/homes'
 import { useParty } from '@/lib/lately'
@@ -32,8 +34,10 @@ export default function HomePage() {
   const later = open.filter((t) => !t.due || daysUntil(t.due) > 0)
   const done = data.tasks.filter((t) => t.done_at && t.id !== party && isToday(t.done_at))
   const pets = petsToday(data)
-  const ready = done.length + pets.done
-  const total = now.length + pets.open.length + ready
+  const kids = kidsToday(data)
+  const ready = done.length + pets.done + kids.done
+  const waiting = now.length + pets.open.length + kids.open.length + kids.fees.length
+  const total = waiting + ready
 
   return (
     <main className="page">
@@ -59,9 +63,10 @@ export default function HomePage() {
             </>
           )}
         </div>
-        {now.length + pets.open.length ? (
+        {waiting + kids.happenings.length ? (
           <ul>
             {now.map((t) => <TaskRow key={t.id} task={t} party={t.id === party} onOpen={setSheet} />)}
+            <KidsToday />
             <PetsToday jobs={pets.open} />
           </ul>
         ) : (

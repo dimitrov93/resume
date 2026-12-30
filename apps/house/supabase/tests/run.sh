@@ -19,4 +19,5 @@ for f in ../migrations/*.sql; do
   grep -v 'create extension if not exists pg_' "$f" | run -f - || { echo "failed: $f"; exit 1; }
 done
 [ -f households.sql ] && run -f households.sql
+run -f kids.sql
 echo "All checks passed"

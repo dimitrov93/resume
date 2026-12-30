@@ -130,6 +130,69 @@ export type PetCourse = { id: string; pet_id: string; name: string; dose: string
 export type PetDose = { id: string; course_id: string; day: string; slot: number; given_by: string | null; given_at: string }
 /** What was done; a weighing has `kg`. */
 export type PetLog = { id: string; pet_id: string; happened_on: string; what: string; kg: number | null; done_by: string | null }
+export type KidCut = 'tails' | 'short' | 'long' | 'curly'
+export type KidHair = 'brown' | 'black' | 'blond' | 'red'
+export type KidSkin = 'light' | 'tan' | 'dark'
+export type KidShirt = 'coral' | 'sky' | 'leaf' | 'plum'
+export type Allergy = { name: string; /** What happens. */ signs: string; /** What the family does then. */ help: string }
+export type Kid = {
+  id: string
+  name: string
+  born: string | null
+  /** The kindergarten or the class. */
+  place: string
+  cut: KidCut
+  hair: KidHair
+  skin: KidSkin
+  shirt: KidShirt
+  blood: string
+  allergies: Allergy[]
+  sizes: { clothes?: string; shoes?: string; hat?: string }
+  bag: { name: string; packed: boolean }[]
+  /** The day of every given vaccine by its key in kids.ts; "" when the day is not known. */
+  vaccines: Record<string, string>
+  position: number
+}
+export type Activity = 'swim' | 'ball' | 'dance' | 'lang' | 'music' | 'art' | 'lesson' | 'other'
+export type MemoryKind = 'word' | 'steps' | 'tooth' | 'lost' | 'funny' | 'other'
+export type KidRole = 'doctor' | 'teacher' | 'coach' | 'tutor' | 'sitter' | 'family' | 'other'
+/** One day of an activity that is not like the others. */
+export type PlanChange = { off?: boolean; who?: string; back?: string }
+/** What is written for a child; what each kind uses is in 0035_kids.sql. */
+export type KidItem = {
+  id: string
+  /** Null is for all children. */
+  kid_id: string | null
+  kind: 'plan' | 'visit' | 'event' | 'course' | 'measure' | 'fee' | 'memory' | 'person'
+  title: string
+  note: string
+  day: string | null
+  at: string | null
+  until: string | null
+  days: number[]
+  hours: string[]
+  remind: number | null
+  who: string
+  done: boolean
+  data: {
+    activity?: Activity
+    ends?: string
+    place?: string
+    /** Who brings the child back. */
+    back?: string
+    changes?: Record<string, PlanChange>
+    why?: string
+    phone?: string
+    questions?: { text: string; asked: boolean }[]
+    cm?: number | null
+    kg?: number | null
+    amount?: number
+    memory?: MemoryKind
+    photo?: { path: string } | null
+    role?: KidRole
+  }
+}
+export type KidDose = { id: string; item_id: string; day: string; slot: number; given_by: string | null; given_at: string }
 export type RulePaper = 'insurance_due' | 'casco_due' | 'inspection_due' | 'vignette_due'
 /** When to say that something runs out: for everything (`all`) or for one paper of a car. */
 export type ReminderRule = { id: string; car_id: string | null; what: RulePaper | 'all'; days: number[]; hour: number; again: boolean; member: string | null }
@@ -168,6 +231,9 @@ export type Tables = {
   pet_courses: PetCourse
   pet_doses: PetDose
   pet_log: PetLog
+  kids: Kid
+  kid_items: KidItem
+  kid_doses: KidDose
   notes: Note
   bills: Bill
   monthly_bills: MonthlyBill
