@@ -180,6 +180,19 @@
     overflow-y: auto;
     padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
   }
+  /* Only where there are fingers (usePullDown.ts). */
+  .grip {
+    @apply absolute top-2 left-1/2 hidden h-[5px] w-10 -translate-x-1/2 rounded-full;
+  }
+  @media (pointer: coarse) {
+    .grip {
+      display: block;
+    }
+  }
+  .sheet,
+  .popup {
+    overscroll-behavior: contain;
+  }
   .sheet-tall {
     @apply bg-ground px-[18px];
     height: 92dvh;
@@ -209,6 +222,7 @@
   }
   .popup::backdrop {
     background: rgb(10 34 29 / 0.6);
+    opacity: calc(1 - var(--pull, 0));
     animation: veil 0.2s;
   }
   /* The hours and minutes that turn under the yellow band (Wheel.tsx in components/tasks). */
@@ -222,6 +236,7 @@
   }
   .sheet::backdrop {
     background: rgb(10 36 30 / 0.55);
+    opacity: calc(1 - var(--pull, 0));
   }
 }
 
