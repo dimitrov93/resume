@@ -42,6 +42,7 @@
 - The scheduled functions start from `supabase/functions/_shared/job.ts`: the token check, paging and saving in batches.
 - A unit or price set by hand is kept per household in `product_settings` and wins over the store data (`useProductSettings`).
 - Pages in `src/app` only put things together. Components are in `src/components` by part of the app (`shopping`, `receipts`, `tasks`, `cars`, `pets`, `house`, `home`, `profile`, `app`); what more than one part uses is in `ui.tsx`.
+- The round tick of tasks, rows and pet care is `Tick` in `ui.tsx`; a finished task stays in its place for a moment (`celebrate` in `lately.ts`), so that the tick is seen before it moves to the done ones.
 - Before writing a helper look in `src/lib`: `text.ts` (counted words, options from a table of labels), `items.ts` (what is on a list or in a recipe), `units.ts` (amounts, money, rounding), `catalog.ts` (chains, product keys), `cars.ts`.
 - Repeated looks are classes in `globals.css`: `card`, `note`, `field`, `main-btn`, `soft-btn`, `delete-btn`.
 - `Пазар` (`/pazar`) is the shop: the cat, the quick products and `Browse` with everything (search, shelves in a row, products that load while scrolling). `?magazin=` shows the products of one store and `?kosh=1` is the basket: what is on the list, the store menu and the start of the shopping. `PazarHeader` has the one menu, top right: the stores with their logos (`public/stores`), the lists, recipes and history. The yellow button is always in `foot`.

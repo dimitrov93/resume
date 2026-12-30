@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { CARE_LOOK, MEDICINE_LOOK } from '@/components/pets/care'
-import { Tile, TwoLines } from '@/components/ui'
+import { Tick, Tile, TwoLines } from '@/components/ui'
 import { daysUntil } from '@/lib/dates'
 import { petUrl, slotsOf, whenDue, type PetJob } from '@/lib/pets'
 import { usePets } from '@/lib/usePets'
@@ -19,7 +19,7 @@ export function PetsToday({ jobs }: { jobs: PetJob[] }) {
     return (
       <li key={row.key} className="flex items-center">
         <button aria-label={`Отметни: ${row.name}, ${pet.name}`} onClick={row.done} className="press grid size-12 shrink-0 place-items-center">
-          <span className="size-[30px] rounded-[11px] border-[2.5px] border-edge bg-white" />
+          <Tick />
         </button>
         <Link href={petUrl(pet.id)} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 px-1 py-2">
           <TwoLines title={row.name} note={<><span className="font-extrabold text-pine">{pet.name}</span>{row.note && `, ${row.note}`}{row.late && <span className="font-extrabold text-late">, {row.late}</span>}</>} />

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
 
@@ -171,6 +171,17 @@ export function Bar({ value, late = false }: { value: number; late?: boolean }) 
     <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
       <div className={`h-full rounded-full transition-transform duration-500 ease-out ${late ? 'bg-coral' : 'bg-leaf'}`} style={{ transform: `translateX(${Math.min(100, Math.max(0, value * 100)) - 100}%)` }} />
     </div>
+  )
+}
+
+/** The round tick of something to do: pale until it is done, then the check draws itself. It is not a button. */
+export function Tick({ on = false, small = false }: { on?: boolean; small?: boolean }) {
+  // What was done before it came on the screen does not celebrate.
+  const [before] = useState(on)
+  return (
+    <span className={`tick ${small ? 'size-[30px]' : 'size-9'} ${on && !before ? 'tick-burst' : ''}`} data-on={on || undefined}>
+      <svg aria-hidden width={small ? 17 : 20} height={small ? 17 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path pathLength={1} d="M5 12.5l5 5L19 7.5" /></svg>
+    </span>
   )
 }
 

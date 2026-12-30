@@ -7,6 +7,7 @@ import { StoreLogo } from '@/components/shopping/StoreLogo'
 import { RemindHours } from '@/components/tasks/TaskRow'
 import { AddLine } from '@/components/tasks/RowsEditor'
 import { TaskSheet } from '@/components/tasks/TaskSheet'
+import { Tick } from '@/components/ui'
 import { CHAINS } from '@/lib/catalog'
 import { daysUntil, dueLabel } from '@/lib/dates'
 import { celebrate, unfolded } from '@/lib/lately'
@@ -44,9 +45,9 @@ function SubRow({ seen: { row, item, done }, onTick }: { seen: SeenRow; onTick: 
   return (
     <li>
       <button aria-pressed={done} onClick={onTick} className="press flex min-h-[50px] w-full items-center gap-2.5 py-1.5 pl-2 text-left">
-        <span className={`grid size-[27px] shrink-0 place-items-center rounded-[10px] border-[2.5px] ${done ? 'border-leaf-ink bg-leaf-ink text-white' : 'border-edge bg-white'}`}>{done && <Icon name="check" size={18} weight={3.4} className="pop" />}</span>
+        <Tick small on={done} />
         <span className="min-w-0 flex-1">
-          <span className={`block font-extrabold break-words ${done ? 'text-soft line-through decoration-2' : ''}`}>{row.title}</span>
+          <span className="block font-extrabold break-words"><span className="strike" data-on={done || undefined}>{row.title}</span></span>
           {note && <span className="note block break-words">{note}</span>}
         </span>
         {cost !== null && <span className="shrink-0 text-[15px] font-extrabold text-soft">{showMoney(cost)}</span>}
