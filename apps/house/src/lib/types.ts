@@ -87,6 +87,8 @@ export type Car = {
 export type CarLog = { id: string; car_id: string; happened_on: string; what: string; km: number | null }
 export type Note = { id: string; shelf: Shelf; title: string; value: string; phone: string; /** What a repairer does. */ trade?: Trade | null }
 /** One payment: `month` is the first day of the month it is for. */
+/** A bill that is the same every month; the database writes its payments up to `filled_to` (0028_monthly_bills.sql). */
+export type MonthlyBill = { id: string; name: string; subscription: boolean; amount: number; filled_to: string }
 export type Bill = { id: string; name: string; subscription: boolean; month: string; amount: number }
 export type Doc = {
   id: string
@@ -112,6 +114,7 @@ export type Tables = {
   car_log: CarLog
   notes: Note
   bills: Bill
+  monthly_bills: MonthlyBill
   documents: Doc
 }
 export type TableName = keyof Tables

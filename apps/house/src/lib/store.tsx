@@ -38,7 +38,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], notes: [], bills: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], notes: [], bills: [], monthly_bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
@@ -78,6 +78,7 @@ function query(table: TableName) {
     case 'car_log':
       return all.order('happened_on', { ascending: false }).order('created_at', { ascending: false })
     case 'members':
+    case 'monthly_bills':
       return all.order('name')
     default:
       return all.order('title')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Chips, Field, Sheet, SheetForm } from '@/components/ui'
+import { Chips, Field, Sheet, SheetForm, TwoLines } from '@/components/ui'
 import { SUBS, addMonths, monthTitle } from '@/lib/bills'
 import { todayIso } from '@/lib/dates'
 import { useStore } from '@/lib/store'
@@ -27,6 +27,10 @@ export function BillSheet({ bill, name: open, month: first, onSaved, onClose }: 
   const asks = !!bill || kind === SUBS || kind === OTHER
   const name = cap((asks ? own : kind).trim())
   const before = data.bills.find((b) => b.subscription === subscription && b.name === name && b.id !== bill?.id)
+  const plan = data.monthly_bills.find((m) => m.subscription === subscription && m.name === (bill?.name ?? name))
+  /** null = as it is now. */
+  const [ticked, setTicked] = useState<boolean | null>(null)
+  const monthly = ticked ?? !!plan
   const months = [...new Set([month, ...Array.from({ length: 24 }, (_, i) => addMonths(now, -i))])].sort().reverse()
 
   const save = async () => {
@@ -36,9 +40,19 @@ export function BillSheet({ bill, name: open, month: first, onSaved, onClose }: 
       return false
     }
     const row = { name, subscription, month, amount: sum }
-    const ok = bill ? await edit('bills', bill.id, row) : !!(await add('bills', row))
-    if (ok) onSaved(month)
-    return ok
+    // The month of a monthly bill may be written already; then only its sum changes.
+    const old = bill ?? (plan && data.bills.find((b) => b.subscription === subscription && b.name === name && b.month === month))
+    const ok = old ? await edit('bills', old.id, row) : !!(await add('bills', row))
+    if (!ok) return false
+    const newest = data.bills.filter((b) => b.subscription === subscription && b.name === (bill?.name ?? name) && b.id !== old?.id).reduce((last, b) => (b.month > last ? b.month : last), month)
+    // A payment from long ago does not change what comes next.
+    const next = { name, ...(month === newest && { amount: sum }) }
+    let kept = true
+    if (monthly && plan) kept = await edit('monthly_bills', plan.id, next)
+    else if (monthly) kept = !!(await add('monthly_bills', { name, subscription, amount: sum, filled_to: newest }))
+    else if (plan) kept = await remove('monthly_bills', plan.id)
+    onSaved(month)
+    return kept
   }
   return (
     <Sheet title={bill ? 'Сметка' : 'Нова сметка'} onClose={onClose}>
@@ -56,6 +70,10 @@ export function BillSheet({ bill, name: open, month: first, onSaved, onClose }: 
           <select className="field min-w-0" value={month} onChange={(e) => setMonth(e.target.value)}>
             {months.map((m) => <option key={m} value={m}>{monthTitle(m)}</option>)}
           </select>
+        </label>
+        <label className="flex min-h-14 items-center gap-3 rounded-[18px] bg-ground px-4 py-2.5">
+          <input type="checkbox" checked={monthly} onChange={(e) => setTicked(e.target.checked)} className="size-6 shrink-0 accent-pine" />
+          <TwoLines title="Еднаква всеки месец" note={monthly ? 'Влиза сама. Като се промени, поправи сумата на последния месец.' : 'Ще влиза сама, без да я пишеш.'} />
         </label>
       </SheetForm>
     </Sheet>
