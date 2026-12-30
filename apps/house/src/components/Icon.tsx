@@ -43,6 +43,7 @@ const PATHS = {
   sofa: 'M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2',
   key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM11 12l8-8M16 7l3 3',
   leaf: 'M5 19C4 10 9 4 20 4c0 11-6 16-15 15ZM5 19 14 10',
+  calendar: 'M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1',
   laptop: 'M5 5h14v10H5zM3 19h18',
 } as const
 export type IconName = keyof typeof PATHS
