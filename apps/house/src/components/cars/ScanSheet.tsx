@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { ScanGuide } from '@/components/cars/ScanGuide'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
 import { Field, Sheet, SheetForm } from '@/components/ui'
@@ -26,10 +26,8 @@ const LABELS: Record<keyof CarFields, { label: string; type?: string; inputMode?
 type Found = { fields: CarFields; papers: CarPapers; paint: Paint | null; rough: boolean; /** The insurance was read without its last day. */ noDate: boolean; /** The number of another car on the paper. */ other: string }
 
 /** Photos of the papers of a car. What they add is shown to be looked over and is saved only then. */
-export function ScanSheet({ car, about, onClose }: { car: Car; /** The date it was opened from. */ about?: Due; onClose: (saved: boolean) => void }) {
+export function ScanSheet({ car, about, onClose }: { car: Car; /** The date it was opened from. */ about?: Due; onClose: () => void }) {
   const { edit } = useStore()
-  const saved = useRef(false)
-  const close = () => onClose(saved.current)
   const [state, setState] = useState<'pick' | 'reading' | { problem: string }>('pick')
   const [found, setFound] = useState<Found | null>(null)
 
@@ -57,7 +55,7 @@ export function ScanSheet({ car, about, onClose }: { car: Car; /** The date it w
 
   if (!found) {
     return (
-      <Sheet title={about ? 'Какво да снимаш' : 'Снимай документ'} onClose={close}>
+      <Sheet title={about ? 'Какво да снимаш' : 'Снимай документ'} onClose={onClose}>
         <ScanGuide about={about} />
         <div className="mt-3">
           {state === 'reading' ? (
@@ -73,9 +71,9 @@ export function ScanSheet({ car, about, onClose }: { car: Car; /** The date it w
   }
 
   const { fields, papers, paint, rough, noDate, other } = found
-  const save = async () => {
+  const save = () => {
     const { power_hp, km, insurance_due, casco_due, inspection_due, ...texts } = fields
-    const ok = await edit('cars', car.id, {
+    return edit('cars', car.id, {
       ...texts,
       ...(power_hp !== undefined && { power_hp: readKm(power_hp) || null }),
       ...(km !== undefined && { km: readKm(km) }),
@@ -85,11 +83,9 @@ export function ScanSheet({ car, about, onClose }: { car: Car; /** The date it w
       ...(paint && { paint }),
       papers: Object.fromEntries(Object.entries({ ...car.papers, ...papers }).filter(([, v]) => v.trim())),
     })
-    saved.current = ok
-    return ok
   }
   return (
-    <Sheet key="found" title="Провери и запиши" onClose={close}>
+    <Sheet key="found" title="Провери и запиши" onClose={onClose}>
       {other && <p role="alert" className="mb-4 rounded-2xl bg-coral-tint p-3 font-extrabold text-coral-ink">На документа е {other}, а не номерът на „{car.name}“. Запиши само ако е за тази кола.</p>}
       <SheetForm save={save}>
         {keysOf(LABELS).filter((k) => fields[k] !== undefined).map((k) => (

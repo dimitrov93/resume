@@ -34,7 +34,7 @@ test('every finished thing lights more of the house, and all of it shines at the
 })
 
 test('the yard has first what needs something', () => {
-  const car = (id: string, insurance_due: string) => ({ id, name: id, paint: 'red', vignette_found: true, vignette_due: null, casco_due: null, inspection_due: null, insurance_due })
+  const car = (id: string, insurance_due: string) => ({ id, name: id, paint: 'red', vignette_found: true, vignette_due: null, casco_due: null, inspection_due: null, papers: {}, insurance_due })
   const pet = (id: string, kind: string) => ({ id, name: id, kind, coat: 'grey' })
   const bill = (month: string) => ({ id: month, name: 'Ток', subscription: false, month, amount: 50 })
   const data = {

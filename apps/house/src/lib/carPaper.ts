@@ -1,4 +1,5 @@
 import { addDays, isDate, todayIso } from './dates.ts'
+import { keysOf } from './text.ts'
 import { cleanPlate, cleanVin, isVin } from './plate.ts'
 import type { Car, Paint } from './types'
 
@@ -59,6 +60,8 @@ export const PAPERS_OF = {
   inspection_due: {},
 } satisfies Record<string, Partial<Record<keyof typeof PAPERS, string>>>
 export type CarPapers = Partial<Record<keyof typeof PAPERS, string>>
+/** What is from the registration certificate: all that is not of an insurance. */
+export const TALON = keysOf(PAPERS).filter((key) => !Object.values(PAPERS_OF).some((of) => key in of))
 
 export const toHp = (kw: number) => Math.round(kw * 1.35962)
 

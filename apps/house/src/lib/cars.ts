@@ -1,3 +1,4 @@
+import { daysUntil } from './dates.ts'
 import type { Car, Paint } from './types'
 
 export const PAINTS: Record<Paint, { label: string; hex: string }> = {
@@ -21,9 +22,19 @@ export const yearOf = (car: Pick<Car, 'info'>) => car.info.match(/\b(?:19|20)\d\
 export const carDates = (car: Car) => [
   { key: 'vignette_due' as const, name: 'Винетка', short: 'Винетка', date: car.vignette_found === false ? null : car.vignette_due },
   { key: 'insurance_due' as const, name: 'Гражданска', short: 'Гражданска', date: car.insurance_due },
-  ...(car.casco_due ? [{ key: 'casco_due' as const, name: 'Каско', short: 'Каско', date: car.casco_due }] : []),
+  ...(car.casco_due || car.papers.casco_insurer || car.papers.casco_number ? [{ key: 'casco_due' as const, name: 'Каско', short: 'Каско', date: car.casco_due }] : []),
   { key: 'inspection_due' as const, name: 'Технически преглед', short: 'Преглед', date: car.inspection_due },
 ]
+/** From how many days on a date of a car stands out. */
+export const SOON = 30
+/** How far a date is, as a sentence. */
+export function leftWords(date: string, today?: string) {
+  const n = daysUntil(date, today)
+  if (n === 0) return 'Изтича днес'
+  if (n === 1) return 'Изтича утре'
+  if (n === -1) return 'Изтече вчера'
+  return n > 0 ? `Още ${n} дни` : `Изтече преди ${-n} дни`
+}
 /** The official checks ask for a code from a picture, so only a person can do them. */
 export const CHECKS = {
   insurance_due: { by: 'Гаранционния фонд', url: 'https://www2.guaranteefund.org/bg/%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D0%BE%D0%BD%D0%B5%D0%BD-%D1%86%D0%B5%D0%BD%D1%82%D1%8A%D1%80-%D0%B8-%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BA%D0%B8/%D1%83%D1%81%D0%BB%D1%83%D0%B3%D0%B8/%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%B7%D0%B0-%D0%B2%D0%B0%D0%BB%D0%B8%D0%B4%D0%BD%D0%B0-%D0%B7%D0%B0%D1%81%D1%82%D1%80%D0%B0%D1%85%D0%BE%D0%B2%D0%BA%D0%B0-%D0%B3%D1%80a%D0%B6%D0%B4a%D0%BD%D1%81%D0%BAa-%D0%BE%D1%82%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%D0%BD%D0%BE%D1%81%D1%82-%D0%BD%D0%B0-%D0%B0%D0%B2%D1%82%D0%BE%D0%BC%D0%BE%D0%B1%D0%B8%D0%BB%D0%B8%D1%81%D1%82%D0%B8%D1%82%D0%B5' },
