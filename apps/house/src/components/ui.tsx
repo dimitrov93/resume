@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
 import { daysUntil, inDays } from '@/lib/dates'
+import { useHomes } from '@/lib/homes'
 import { usePullDown } from '@/lib/usePullDown'
 import { useBack } from '@/lib/useTrail'
 
@@ -81,7 +82,18 @@ export const closeAround = (e: React.MouseEvent<HTMLElement>) => e.currentTarget
 export const confirmDelete = (question: string) => confirm(`${question} Това не може да се върне.`)
 
 /** Form in a sheet: blocks double submits and closes only when saving worked. */
+/** What is wrong with the first field that can't be saved, in our words: the browser's own message does not always show in a sheet. */
+function wrongField(form: HTMLFormElement) {
+  const field = [...form.elements].find((el): el is HTMLInputElement => el instanceof HTMLInputElement && !el.validity.valid)
+  if (!field) return null
+  const label = `„${field.getAttribute('aria-label') ?? field.closest('label')?.querySelector('span')?.textContent ?? 'полето'}“`
+  const { valueMissing, rangeOverflow } = field.validity
+  const text = valueMissing ? `Попълни ${label}.` : rangeOverflow && field.type === 'date' ? `${label} е в бъдещето. Провери годината.` : `Провери ${label}.`
+  return { field, text }
+}
+
 export function SheetForm({ save, remove, label = 'Запиши', children }: { save: () => Promise<boolean>; label?: string; remove?: () => Promise<boolean>; children: React.ReactNode }) {
+  const { say } = useHomes()
   const busy = useRef(false)
   const run = (el: HTMLElement, job: () => Promise<boolean>) => {
     if (busy.current) return
@@ -92,9 +104,15 @@ export function SheetForm({ save, remove, label = 'Запиши', children }: { 
   }
   return (
     <form
+      noValidate
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
+        const wrong = wrongField(e.currentTarget)
+        if (wrong) {
+          say(wrong.text)
+          return wrong.field.focus()
+        }
         run(e.currentTarget, save)
       }}
     >

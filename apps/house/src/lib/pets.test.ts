@@ -32,7 +32,7 @@ test('age in months and years', () => {
 })
 
 test('kilograms are read with a comma, a point and a unit', () => {
-  assert.deepEqual(['24,6', '4.25 кг', '0,035', '3', '', '0', 'много', '1,2,3'].map(readKilos), [24.6, 4.25, 0.035, 3, null, null, null, null])
+  assert.deepEqual(['24,6', '4.25 кг', '0,035', '3', '', '0', 'много', '1,2,3', '31 килограма', '300 г'].map(readKilos), [24.6, 4.25, 0.035, 3, null, null, null, null, 31, null])
 })
 
 test('two weighings on one day are one, the later', () => {

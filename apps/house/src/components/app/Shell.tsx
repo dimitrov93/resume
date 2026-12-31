@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { HomesProvider, useHomes } from '@/lib/homes'
 import { setOpened } from '@/lib/opening'
@@ -31,14 +31,25 @@ function MyPicture() {
 
 function Toast() {
   const { toast } = useHomes()
+  const ref = useRef<HTMLDivElement>(null)
+  // An open sheet covers everything that is not a popover opened after it. Older iPhones have no popovers.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!toast || !el?.showPopover) return
+    el.style.setProperty('--view-top', `${window.visualViewport?.offsetTop ?? 0}px`)
+    el.showPopover()
+    return () => el.hidePopover()
+  }, [toast])
   return (
-    <div role="status" className="toast pointer-events-none fixed inset-x-0 z-30 mx-auto max-w-[520px] pr-[92px] pl-[18px]">
-      {toast && (
-        <div key={toast.id} className="pop pointer-events-auto flex min-h-14 items-center justify-between gap-2 rounded-[20px] bg-ink py-1.5 pr-1.5 pl-[18px] text-[16px] leading-5 text-white">
-          <span>{toast.text}</span>
-          {toast.undo && <button onClick={toast.undo} className="h-11 shrink-0 px-3 font-extrabold text-honey-bright">Върни</button>}
-        </div>
-      )}
+    <div role="status">
+      <div ref={ref} popover="manual" className="toast pointer-events-none fixed inset-x-0 z-30 mx-auto max-w-[520px] pr-[92px] pl-[18px]">
+        {toast && (
+          <div key={toast.id} className="pop pointer-events-auto flex min-h-14 items-center justify-between gap-2 rounded-[20px] bg-ink py-1.5 pr-1.5 pl-[18px] text-[16px] leading-5 text-white">
+            <span>{toast.text}</span>
+            {toast.undo && <button onClick={toast.undo} className="h-11 shrink-0 px-3 font-extrabold text-honey-bright">Върни</button>}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

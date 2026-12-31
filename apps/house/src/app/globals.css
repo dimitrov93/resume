@@ -152,10 +152,18 @@
     display: none;
   }
   .toast {
+    /* Without the look that the browser gives to a popover. */
+    @apply top-auto m-0 mx-auto w-full overflow-visible border-0 bg-transparent py-0;
     bottom: calc(env(safe-area-inset-bottom) + 96px);
   }
   body:has(.page:not(.focused) > .foot) .toast {
     bottom: calc(env(safe-area-inset-bottom) + 220px);
+    padding-right: 18px !important;
+  }
+  /* Over an open sheet it is at the top, away from the keyboard and the button. */
+  body:has(dialog[open]) .toast {
+    top: calc(var(--view-top, 0px) + env(safe-area-inset-top) + 12px) !important;
+    bottom: auto !important;
     padding-right: 18px !important;
   }
   .menu {
