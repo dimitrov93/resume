@@ -165,8 +165,17 @@ select t.ok('asked to clean up', exists (select from net.sent where body ->> 'ur
 delete from public.households where id = t.id('second');
 set role authenticated;
 
--- The AI: each has its own limit, and new households can't use up what is kept for the first.
+-- The AI: all share one limit.
 select t.be('B'); select set_config('t.new', public.create_home('Трето', 'block', 'coral')::text, false);
+select t.be('B', current_setting('t.new')::uuid);
+select t.ok('all of it', (public.ai_left() ->> 'left')::int = 500 and (public.ai_left() ->> 'top')::int = 500 and public.ask_ai() = 'ok');
+reset role; insert into private.ai_calls (model, calls) values ('gemini-3.5-flash-lite', 40); set role authenticated;
+select t.ok('less for one', (public.ai_left() ->> 'left')::int = 460);
+select t.be('C', t.id('first')); select t.ok('less for the other', (public.ai_left() ->> 'left')::int = 460);
+-- Limits of their own, when they are set: new households can't use up what is kept for the first.
+reset role; delete from private.ai_calls; delete from private.ai_asked;
+update public.households set ai_limit = 50; update public.households set ai_limit = 200, ai_kept = true where id = t.id('first');
+set role authenticated;
 select t.be('B', current_setting('t.new')::uuid);
 select t.ok('fifty', (public.ai_left() ->> 'left')::int = 50 and (public.ai_left() ->> 'top')::int = 50);
 select public.ask_ai() from generate_series(1, 50);
