@@ -175,6 +175,8 @@ select t.be('C', t.id('first')); select t.ok('less for the other', (public.ai_le
 reset role; update private.ai_calls set calls = 500; set role authenticated;
 select t.ok('over for all', public.ask_ai() = 'used' and (public.ai_left() ->> 'left')::int = 0);
 
+select t.be('A'); select set_config('t.new2', public.create_home('Четвърто', 'block', 'coral')::text, false);
+
 -- Not too many, and a full household takes no more files.
 select t.be('B'); select public.create_home('x', 'house', 'pine') from generate_series(1, 4);
 select t.refused('a sixth household', $$select public.create_home('x', 'house', 'pine')$$);
