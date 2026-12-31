@@ -193,7 +193,7 @@ export function KidForm({ kid, onAdded, onDrop, onClose }: { kid?: Kid; onAdded?
   return (
     <Sheet title={kid ? 'Данни' : 'Ново дете'} onClose={onClose} stage={<KidView kid={{ ...look, born: born || null }} className="bottom-3 h-[188px]" />}>
       <SheetForm save={save} label={kid ? undefined : 'Добави'}>
-        <input aria-label="Име" placeholder="Как се казва?" autoComplete="off" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} className="w-full border-b-3 border-line bg-transparent py-1.5 text-center text-[28px] leading-[34px] font-black outline-none placeholder:text-soft focus:border-sun" />
+        <Field label="Име" placeholder="Как се казва?" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Роден ден" type="date" max={todayIso()} value={born} onChange={(e) => setBorn(e.target.value)} />
         <Field label="Градина или училище" placeholder="група, клас" maxLength={60} value={place} onChange={(e) => setPlace(e.target.value)} />
         <Group label="Прическа" className="grid grid-cols-4 gap-2">

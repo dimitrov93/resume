@@ -36,9 +36,18 @@ function Toast() {
   useLayoutEffect(() => {
     const el = ref.current
     if (!toast || !el?.showPopover) return
-    el.style.setProperty('--view-top', `${window.visualViewport?.offsetTop ?? 0}px`)
+    // The keyboard of an iPhone moves the page up while it is open, and back when it closes.
+    const view = window.visualViewport
+    const place = () => el.style.setProperty('--view-top', `${view?.offsetTop ?? 0}px`)
+    place()
+    view?.addEventListener('resize', place)
+    view?.addEventListener('scroll', place)
     el.showPopover()
-    return () => el.hidePopover()
+    return () => {
+      view?.removeEventListener('resize', place)
+      view?.removeEventListener('scroll', place)
+      el.hidePopover()
+    }
   }, [toast])
   return (
     <div role="status">
