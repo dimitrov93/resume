@@ -21,6 +21,9 @@ test('two on one day are one purchase, and without a price the month is not know
 test('the year has only the last 365 days', () => {
   assert.equal(foodFacts([bought('2026-12-20', 50), bought('2025-12-20', 40)], TODAY).year, 50)
 })
+test('an old purchase does not change how long one lasts now', () => {
+  assert.equal(foodFacts([bought('2026-12-20', 50), bought('2026-11-20', 50), bought('2024-06-11', 40)], TODAY).lasts, 30)
+})
 test('the price of a kilo', () => {
   assert.deepEqual([perKilo(15, 48.9), perKilo(null, 5), perKilo(2, null)], [3.26, null, null])
 })
