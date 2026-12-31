@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { AliveHome } from '@/components/alive/AliveHome'
 import { Alone } from '@/components/home/Alone'
 import { ExpiringSoon } from '@/components/home/ExpiringSoon'
 import { ShoppingLists, TaskLists } from '@/components/home/HomeLists'
@@ -13,6 +14,7 @@ import { TransferCard } from '@/components/home/TransferCard'
 import { KidsToday } from '@/components/kids/KidsToday'
 import { PetsToday } from '@/components/pets/PetsToday'
 import { Bar } from '@/components/ui'
+import { useAlive } from '@/lib/aliveOn'
 import { daysUntil, isToday, longToday } from '@/lib/dates'
 import { kidsToday } from '@/lib/kids'
 import { petsToday } from '@/lib/pets'
@@ -27,10 +29,11 @@ export default function HomePage() {
   const { data } = useStore()
   const { home } = useHomes()
   const party = useParty()
+  const alive = useAlive()
   const [sheet, setSheet] = useState<Task | null>(null)
 
-  const open = data.tasks.filter((t) => !t.done_at || t.id === party)
-  const now = open.filter((t) => t.due && daysUntil(t.due) <= 0)
+  const open = useMemo(() => data.tasks.filter((t) => !t.done_at || t.id === party), [data.tasks, party])
+  const now = useMemo(() => open.filter((t) => t.due && daysUntil(t.due) <= 0), [open])
   const later = open.filter((t) => !t.due || daysUntil(t.due) > 0)
   const done = data.tasks.filter((t) => t.done_at && t.id !== party && isToday(t.done_at))
   const pets = petsToday(data)
@@ -38,17 +41,11 @@ export default function HomePage() {
   const ready = done.length + pets.done + kids.done
   const waiting = now.length + pets.open.length + kids.open.length + kids.fees.length
   const total = waiting + ready
+  // For the house a task is done with its tick, not when it leaves its place in the list.
+  const ticked = now.filter((t) => t.done_at).length
 
-  return (
-    <main className="page">
-      <header className="flex items-end gap-2.5">
-        <div className="min-w-0 flex-1 pl-1">
-          <p className="note font-bold">{longToday()}</p>
-          <h1 className={`break-words ${(home?.name.length ?? 0) > 12 ? 'text-[25px]! leading-[30px]!' : ''}`}>{home?.name}</h1>
-        </div>
-        <HomeSwitch />
-      </header>
-
+  const sections = (
+    <>
       <TransferCard />
       <Alone />
       <Install closable />
@@ -92,7 +89,25 @@ export default function HomePage() {
 
       <ExpiringSoon />
       <TaskLists />
+    </>
+  )
+  return (
+    <>
+      {alive ? (
+        <AliveHome now={now} ready={ready + ticked} waiting={waiting - ticked} onTask={setSheet}>{sections}</AliveHome>
+      ) : (
+        <main className="page">
+          <header className="flex items-end gap-2.5">
+            <div className="min-w-0 flex-1 pl-1">
+              <p className="note font-bold">{longToday()}</p>
+              <h1 className={`break-words ${(home?.name.length ?? 0) > 12 ? 'text-[25px]! leading-[30px]!' : ''}`}>{home?.name}</h1>
+            </div>
+            <HomeSwitch />
+          </header>
+          {sections}
+        </main>
+      )}
       {sheet && <TaskSheet task={sheet} onClose={() => setSheet(null)} />}
-    </main>
+    </>
   )
 }
