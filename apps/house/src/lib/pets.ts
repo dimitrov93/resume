@@ -87,9 +87,9 @@ export const dueTone = (due: string, today = todayIso()) => {
 }
 
 export const kilos = (n: number) => n.toLocaleString('bg-BG', { minimumFractionDigits: 1, maximumFractionDigits: 3 })
-/** Reads "24,6 кг"; null when it is not a weight. */
+/** Reads "24,6 кг" and "31 килограма"; null when it is not a weight. */
 export function readKilos(text: string) {
-  const n = Number(text.trim().replace(/\s*(кг|kg)\.?$/i, '').replace(',', '.'))
+  const n = Number(text.trim().replace(/\s*(кг|kg|кил\p{L}*)\.?$/iu, '').replace(',', '.'))
   return n > 0 && n < 1000 ? Math.round(n * 1000) / 1000 : null
 }
 

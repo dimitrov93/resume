@@ -77,9 +77,10 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
           {coats.map((c) => <button key={c} type="button" aria-label={COATS[c].label} aria-pressed={c === coat} onClick={() => setCoat(c)} style={{ background: COATS[c].hex }} className="press size-11 rounded-full border-3 border-white ring-2 ring-line aria-pressed:ring-3 aria-pressed:ring-pine" />)}
         </div>
         <input aria-label="Име" placeholder="Как се казва?" autoComplete="off" maxLength={40} {...bind('name')} className="w-full border-b-3 border-line bg-transparent py-1.5 text-center text-[28px] leading-[34px] font-black outline-none placeholder:text-soft focus:border-sun" />
+        {!pet && <p className="-mt-1.5 text-center text-[15px] text-soft">Само името е нужно. Другото може и по-късно.</p>}
         <Field label={kind === 'other' ? breed : `${breed}, ако знаеш`} placeholder={kind === 'other' ? 'например чинчила' : undefined} maxLength={60} {...bind('breed')} />
         <div className={weighed ? 'grid grid-cols-[3fr_2fr] gap-3' : 'grid'}>
-          <Field label="Роден ден, горе-долу" type="date" max={todayIso()} {...bind('born')} />
+          <Field label="Роден ден" type="date" max={todayIso()} {...bind('born')} />
           {weighed && <Field label="Килограми" inputMode="decimal" placeholder="0,0" maxLength={8} value={weight} onChange={(e) => setWeight(e.target.value)} />}
         </div>
         {pet && (
