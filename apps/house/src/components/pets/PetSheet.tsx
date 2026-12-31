@@ -90,7 +90,7 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
         {pet && (
           <>
             <Field label="Чип" inputMode="numeric" placeholder="15 цифри" maxLength={22} {...bind('chip')} />
-            <Field label="Храна" placeholder="каква и по колко" maxLength={120} {...bind('food')} />
+            <Field label="Хранене" placeholder="каква храна и по колко" maxLength={120} {...bind('food')} />
             <Field label="Алергии" maxLength={120} {...bind('allergy')} />
             <Field label="Ветеринар" maxLength={60} {...bind('vet')} />
             <Field label="Телефон на ветеринаря" type="tel" maxLength={30} {...bind('vet_phone')} />

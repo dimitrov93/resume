@@ -52,7 +52,7 @@ export function usePets() {
   }
   const dropPet = async (pet: Pet) => {
     const of = <T extends { pet_id: string }>(rows: T[]) => rows.filter((r) => r.pet_id === pet.id)
-    const [care, courses, log] = [of(data.pet_care), of(data.pet_courses), of(data.pet_log)]
+    const [care, courses, log, food] = [of(data.pet_care), of(data.pet_courses), of(data.pet_log), of(data.pet_food)]
     const doses = data.pet_doses.filter((d) => courses.some((c) => c.id === d.course_id))
     if (!(await remove('pets', pet.id))) return
     const { photo } = pet
@@ -62,6 +62,7 @@ export function usePets() {
       if (!(await add('pets', pet))) return
       if (care.length) void addMany('pet_care', care)
       if (log.length) void addMany('pet_log', log)
+      if (food.length) void addMany('pet_food', food)
       if (courses.length && (await addMany('pet_courses', courses)) && doses.length) void addMany('pet_doses', doses)
     })
   }

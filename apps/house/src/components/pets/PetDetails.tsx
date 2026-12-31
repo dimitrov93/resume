@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { CARE_LOOK, MEDICINE_LOOK } from '@/components/pets/care'
 import { CareSheet, MedicineSheet, NewCareSheet, PickEntry, StopSheet, WeightSheet, type NewEntry } from '@/components/pets/CareSheets'
+import { FoodCard, FoodSheet } from '@/components/pets/FoodCard'
 import { PassportSheet } from '@/components/pets/PassportSheet'
 import { PetPhotoSheet } from '@/components/pets/PetPhotoSheet'
 import { PetSheet } from '@/components/pets/PetSheet'
@@ -18,7 +19,7 @@ import { usePets } from '@/lib/usePets'
 
 const TONES = { late: 'bg-coral-tint text-coral-ink', soon: 'bg-honey', ok: 'bg-chip' }
 const SHOWN = 8
-type Open = 'pick' | 'edit' | 'photo' | 'passport' | NewEntry | { care: string } | { course: string }
+type Open = 'pick' | 'edit' | 'photo' | 'passport' | NewEntry | { care: string } | { course: string } | { food: string }
 
 /** Everything about one pet. */
 export function PetDetails({ pet }: { pet: Pet }) {
@@ -35,12 +36,13 @@ export function PetDetails({ pet }: { pet: Pet }) {
   const weights = weightsOf(data, pet.id)
   const log = data.pet_log.filter((l) => l.pet_id === pet.id)
   const fish = pet.kind === 'fish'
-  const facts = [['Роден ден', pet.born && shortDate(pet.born)], ['Чип', showChip(pet.chip)], ['Храна', pet.food], ['Алергии', pet.allergy], ['Ветеринар', pet.vet || pet.vet_phone]] as const
+  const facts = [['Роден ден', pet.born && shortDate(pet.born)], ['Чип', showChip(pet.chip)], ['Хранене', pet.food], ['Алергии', pet.allergy], ['Ветеринар', pet.vet || pet.vet_phone]] as const
   const missing = facts.filter(([k, v]) => !v && !(fish && k === 'Чип')).map(([k]) => k.toLowerCase())
   const known = facts.slice(0, 4).filter(([, v]) => v)
   const phone = pet.vet_phone.replace(/[^\d+]/g, '')
   const openCare = sheet && typeof sheet === 'object' && 'care' in sheet && care.find((c) => c.id === sheet.care)
   const openCourse = sheet && typeof sheet === 'object' && 'course' in sheet && courses.find((c) => c.id === sheet.course)
+  const openFood = sheet && typeof sheet === 'object' && 'food' in sheet && data.pet_food.find((f) => f.id === sheet.food)
 
   return (
     <main className="page pt-0!">
@@ -126,6 +128,8 @@ export function PetDetails({ pet }: { pet: Pet }) {
           </section>
         )}
 
+        <FoodCard pet={pet} onNew={() => setSheet('food')} onOpen={(food) => setSheet({ food })} />
+
         {(pet.vet || phone) && (
           <div className="card flex min-h-[76px] items-center gap-3 px-4 py-2">
             <Tile {...CARE_LOOK.visit} />
@@ -167,6 +171,8 @@ export function PetDetails({ pet }: { pet: Pet }) {
       {sheet === 'photo' && <PetPhotoSheet pet={pet} onClose={close} />}
       {sheet === 'passport' && <PassportSheet pet={pet} onClose={close} />}
       {sheet === 'medicine' && <MedicineSheet pet={pet} onClose={close} />}
+      {sheet === 'food' && <FoodSheet pet={pet} onClose={close} />}
+      {openFood && <FoodSheet key={openFood.id} pet={pet} food={openFood} onClose={close} />}
       {sheet === 'weight' && <WeightSheet pet={pet} onClose={close} />}
       {(sheet === 'vaccine' || sheet === 'drops' || sheet === 'pill' || sheet === 'visit' || sheet === 'grooming') && <NewCareSheet pet={pet} kind={sheet} onClose={close} />}
       {openCare && <CareSheet key={openCare.id} care={openCare} onClose={close} />}

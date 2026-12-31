@@ -35,7 +35,7 @@ type Store = Actions & {
   refresh: () => Promise<void>
 }
 
-const EMPTY: Data = { members: [], tasks: [], task_rows: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], kids: [], kid_items: [], kid_doses: [], notes: [], bills: [], monthly_bills: [], documents: [] }
+const EMPTY: Data = { members: [], tasks: [], task_rows: [], shopping: [], shopping_lists: [], product_settings: [], shopping_trips: [], recipes: [], recipe_items: [], price_updates: [], cars: [], car_log: [], reminder_rules: [], pets: [], pet_care: [], pet_courses: [], pet_doses: [], pet_log: [], pet_food: [], kids: [], kid_items: [], kid_doses: [], notes: [], bills: [], monthly_bills: [], documents: [] }
 const NAMES = Object.keys(EMPTY) as TableName[]
 /** New rows of these tables show before they are saved; the values are the database defaults that the screens read. */
 const SHOW_NEW: Partial<Record<TableName, Row>> = {
@@ -50,6 +50,7 @@ const SHOW_NEW: Partial<Record<TableName, Row>> = {
   pet_doses: {},
   reminder_rules: { car_id: null },
   pet_log: { kg: null },
+  pet_food: { kg: null, price: null },
   kid_items: { note: '', day: null, at: null, until: null, days: [], hours: [], remind: null, who: '', done: false, data: {} },
   kid_doses: {},
 }
@@ -97,6 +98,8 @@ function query(table: TableName) {
     case 'pet_log':
     case 'car_log':
       return all.order('happened_on', { ascending: false }).order('created_at', { ascending: false })
+    case 'pet_food':
+      return all.order('bought_on', { ascending: false }).order('created_at', { ascending: false })
     case 'members':
     case 'monthly_bills':
       return all.order('name')
