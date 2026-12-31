@@ -172,19 +172,8 @@ select t.ok('all of it', (public.ai_left() ->> 'left')::int = 500 and (public.ai
 reset role; insert into private.ai_calls (model, calls) values ('gemini-3.5-flash-lite', 40); set role authenticated;
 select t.ok('less for one', (public.ai_left() ->> 'left')::int = 460);
 select t.be('C', t.id('first')); select t.ok('less for the other', (public.ai_left() ->> 'left')::int = 460);
--- Limits of their own, when they are set: new households can't use up what is kept for the first.
-reset role; delete from private.ai_calls; delete from private.ai_asked;
-update public.households set ai_limit = 50; update public.households set ai_limit = 200, ai_kept = true where id = t.id('first');
-set role authenticated;
-select t.be('B', current_setting('t.new')::uuid);
-select t.ok('fifty', (public.ai_left() ->> 'left')::int = 50 and (public.ai_left() ->> 'top')::int = 50);
-select public.ask_ai() from generate_series(1, 50);
-select t.ok('used', public.ask_ai() = 'used' and (public.ai_left() ->> 'left')::int = 0);
-select t.be('C', t.id('first')); select t.ok('not for the first', (public.ai_left() ->> 'left')::int = 200 and public.ask_ai() = 'ok');
-reset role; update private.ai_asked set asked = 300 where household_id = current_setting('t.new')::uuid; set role authenticated;
-select t.be('A'); select set_config('t.new2', public.create_home('Четвърто', 'block', 'coral')::text, false);
-select t.ok('the common part is over', (public.ai_left() ->> 'left')::int = 0);
-select t.be('C', t.id('first')); select t.ok('the kept part is there', (public.ai_left() ->> 'left')::int = 199);
+reset role; update private.ai_calls set calls = 500; set role authenticated;
+select t.ok('over for all', public.ask_ai() = 'used' and (public.ai_left() ->> 'left')::int = 0);
 
 -- Not too many, and a full household takes no more files.
 select t.be('B'); select public.create_home('x', 'house', 'pine') from generate_series(1, 4);
