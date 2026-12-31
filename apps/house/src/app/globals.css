@@ -1958,3 +1958,273 @@ html[data-typing] .at-bottom {
   top: 26.9%;
   width: 100%;
 }
+
+/* Начало as the living house (components/alive). The colours of the page follow the light outside. */
+.alive-page {
+  --stage: clamp(330px, 56svh, 580px);
+  @apply relative mx-auto max-w-[520px];
+}
+.alive-stage {
+  @apply sticky top-0 overflow-hidden;
+  height: var(--stage);
+  background: linear-gradient(#2a3a80, #e2a3a6 62%);
+}
+.alive-stage[data-time='night'] {
+  background: linear-gradient(#071233, #2c4a86 62%);
+}
+.alive-stage[data-time='day'] {
+  background: linear-gradient(#3f97dd, #d3e9f5 62%);
+}
+.alive-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.alive-view[data-on] {
+  opacity: 1;
+}
+.alive-veil {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 200px;
+  background: linear-gradient(rgb(14 14 54 / 0.42), transparent 85%);
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+[data-time='day'] > .alive-veil {
+  opacity: 0;
+}
+.alive-top {
+  @apply absolute inset-x-0 top-0 z-[21] flex items-start gap-2 pr-3.5 pl-5 text-white;
+  padding-top: calc(env(safe-area-inset-top) + 14px);
+  pointer-events: none;
+  transition:
+    color 1.2s,
+    opacity 0.3s;
+}
+.alive-top > :last-child {
+  pointer-events: auto;
+}
+.alive-top,
+.alive-top[data-time] {
+  color: #fff;
+}
+.alive-top[data-time='day'] {
+  color: #08324f;
+}
+.alive-top h1 {
+  @apply mt-0.5 text-[26px] leading-[29px] tracking-[-0.01em] text-balance;
+}
+.alive-orb,
+.alive-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border-radius: 50%;
+  will-change: transform;
+}
+.alive-orb {
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+}
+.alive-pin {
+  display: grid;
+  place-items: center;
+  transition: opacity 0.3s;
+}
+.alive-pin > span {
+  position: relative;
+  top: -12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50% 50% 50% 6px;
+  rotate: -45deg;
+  background: #fff;
+  color: #0f5c4c;
+  box-shadow: 0 4px 12px rgb(20 10 50 / 0.35);
+  transition: scale 0.25s var(--ease-spring);
+}
+.alive-pin:active > span {
+  scale: 0.86;
+}
+.alive-pin svg {
+  rotate: 45deg;
+}
+.alive-pin[data-late] > span {
+  background: #d93a26;
+  color: #fff;
+}
+.alive-pin[data-late]::before {
+  content: '';
+  position: absolute;
+  inset: -7px 5px 17px;
+  border-radius: 50%;
+  background: #ff5b45;
+  animation: alive-ping 2.2s ease-out infinite;
+}
+@keyframes alive-ping {
+  from {
+    scale: 0.7;
+    opacity: 0.75;
+  }
+  to {
+    scale: 1.9;
+    opacity: 0;
+  }
+}
+[data-hide] > .alive-pin,
+[data-hide] > .alive-orb {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-thing] .alive-top {
+  opacity: 0;
+  visibility: hidden;
+}
+/* While the camera looks at something the page stays where it is. */
+[data-thing] body {
+  overflow: hidden;
+}
+.alive-sheet {
+  @apply relative z-10 -mt-8 rounded-t-[30px] bg-white px-[18px] pt-1;
+  min-height: calc(100dvh - var(--stage) + 32px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 112px);
+  transition:
+    background-color 1.2s,
+    opacity 0.25s;
+}
+[data-thing] .alive-sheet {
+  opacity: 0;
+}
+/* Rings to fill in, not ticks that wait. */
+.alive-sheet .tick:not([data-on]) {
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px var(--color-edge);
+}
+.alive-sheet .tick:not([data-on]) svg {
+  opacity: 0;
+}
+/* The sheet is the card: what is in it lies on it directly. */
+.alive-sheet .card {
+  @apply -mx-3 rounded-none bg-transparent;
+}
+.alive-sheet > section.card:first-child {
+  margin-top: 6px;
+}
+.alive-sheet > section + section,
+.alive-sheet > details + section {
+  margin-top: 26px;
+}
+.alive-card {
+  @apply fixed inset-x-0 z-[19] mx-auto flex max-w-[520px] flex-col overflow-y-auto rounded-t-[30px] bg-white px-5 pt-6 outline-none;
+  /* On a small screen it goes higher, so that its button is seen. */
+  top: min(clamp(330px, 56svh, 580px) - 32px, 100dvh - 390px - env(safe-area-inset-bottom));
+  bottom: 0;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 90px);
+  animation: rise 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.alive-spark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 18%, #ffdf7e 34%, rgb(255 180 50 / 0.5) 52%, transparent 70%);
+  box-shadow: 0 0 26px 9px rgb(255 190 70 / 0.55);
+  pointer-events: none;
+}
+html[data-alive] .main-nav {
+  transition:
+    background-color 1.2s,
+    border-color 1.2s;
+}
+html[data-alive='dusk'] {
+  --color-white: #fffaf6;
+  --color-line: #ecdcd8;
+  --color-mist: #dfe9e2;
+  background: #fffaf6;
+}
+html[data-alive='day'] {
+  background: #fff;
+}
+html[data-alive='night'] {
+  --color-ground: #1b2b5c;
+  --color-white: #12204a;
+  --color-ink: #f3f5ff;
+  --color-soft: #b4bfe8;
+  --color-line: #2a3b72;
+  --color-edge: #8497d4;
+  --color-pine: #ffcf5c;
+  --color-mist: #2a3a70;
+  --color-chip: #2a3a70;
+  --color-late: #ff9d8c;
+  --color-sky-tint: #1f3d6b;
+  --color-sky-ink: #acd5ff;
+  --color-leaf: #36c48e;
+  --color-leaf-tint: #17463f;
+  --color-leaf-ink: #8be8c0;
+  --color-honey-tint: #4a3a20;
+  --color-honey-ink: #ffd98a;
+  --color-coral: #ff7b66;
+  --color-coral-tint: #54293a;
+  --color-coral-ink: #ffb8ab;
+  background: #12204a;
+  color: var(--color-ink);
+}
+html[data-alive='night'] :is(.main-btn, .bg-sun, .tick[data-on]) {
+  color: #3a2600;
+}
+html[data-alive='night'] .tick[data-on] {
+  background: #ffcf5c;
+}
+/* What opens over the page has its usual colours. */
+html[data-alive] :is(dialog, .menu, .toast, .alive-top) {
+  --color-ground: #e9f0ee;
+  --color-white: #fff;
+  --color-ink: #12302b;
+  --color-soft: #4a625d;
+  --color-line: #d3e0dc;
+  --color-edge: #6b827c;
+  --color-pine: #0f5c4c;
+  --color-mist: #d3e7e0;
+  --color-chip: #dfeae6;
+  --color-late: #a93520;
+  --color-sky-tint: #dce8f4;
+  --color-sky-ink: #1f4e79;
+  --color-leaf: #1d9a70;
+  --color-leaf-tint: #d5f2e5;
+  --color-leaf-ink: #116848;
+  --color-honey-tint: #ffebc0;
+  --color-honey-ink: #7a4700;
+  --color-coral: #e5533d;
+  --color-coral-tint: #ffe1db;
+  --color-coral-ink: #a93520;
+}
+html[data-alive] :is(dialog, .menu) {
+  color: var(--color-ink);
+}
+html[data-alive] :is(dialog, .menu) :is(.main-btn, .bg-sun) {
+  color: var(--color-ink);
+}
+html[data-alive] dialog .tick[data-on] {
+  background: var(--color-leaf-ink);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alive-pin[data-late]::before {
+    animation: none;
+  }
+}

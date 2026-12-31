@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Install } from '@/components/app/Install'
+import { Switch } from '@/components/app/ReminderSheet'
 import { Avatar } from '@/components/Avatar'
 import { Icon } from '@/components/Icon'
 import { HousePicture } from '@/components/homes/House3D'
@@ -9,11 +10,13 @@ import { AiLeft } from '@/components/profile/AiLeft'
 import { ExpiryRules } from '@/components/profile/ExpiryRules'
 import { PushSwitches } from '@/components/profile/PushSwitches'
 import { TwoLines } from '@/components/ui'
+import { setAlive, useAlive } from '@/lib/aliveOn'
 import { HUES } from '@/lib/homeRules'
 import { signOut, useHomes } from '@/lib/homes'
 
 export default function ProfilePage() {
   const { me, mine, home, showAll } = useHomes()
+  const alive = useAlive()
   if (!mine || !home) return null
   return (
     <main className="page">
@@ -32,6 +35,14 @@ export default function ProfilePage() {
       </Link>
       <button onClick={showAll} className="soft-btn mt-2.5 flex h-12 w-full items-center justify-center gap-2"><Icon name="grid" size={20} />Всички домакинства</button>
       <Install />
+      <h2 className="mx-1 mt-6 mb-2">Начало</h2>
+      <button role="switch" aria-checked={alive} onClick={() => setAlive(!alive)} className="card press flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block font-black">Жива 3D къща</span>
+          <span className="note block">Светва, докато отмяташ. Важи за този телефон.</span>
+        </span>
+        <Switch on={alive} />
+      </button>
       <h2 className="mx-1 mt-6 mb-2">AI помощник</h2>
       <AiLeft />
       <h2 className="mx-1 mt-6 mb-2">Известия</h2>
