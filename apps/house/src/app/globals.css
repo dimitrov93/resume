@@ -243,6 +243,16 @@
   .popup {
     overscroll-behavior: contain;
   }
+  /* The purchases in the card of a pet: they fade at the bottom, so it is seen that there are more, and the last one stops above that; at its end the page goes on. */
+  .food-list {
+    max-height: 300px;
+    overflow-y: auto;
+    mask: linear-gradient(#000 calc(100% - 28px), transparent);
+    margin-right: -10px;
+    padding-right: 10px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
   .sheet-tall {
     @apply bg-ground px-[18px];
     height: 92dvh;

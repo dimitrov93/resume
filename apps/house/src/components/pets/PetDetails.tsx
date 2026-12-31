@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon'
 import { CARE_LOOK, MEDICINE_LOOK } from '@/components/pets/care'
 import { CareSheet, MedicineSheet, NewCareSheet, PickEntry, StopSheet, WeightSheet, type NewEntry } from '@/components/pets/CareSheets'
 import { FoodCard, FoodSheet } from '@/components/pets/FoodCard'
+import { FoodHistory } from '@/components/pets/FoodHistory'
 import { PassportSheet } from '@/components/pets/PassportSheet'
 import { PetPhotoSheet } from '@/components/pets/PetPhotoSheet'
 import { PetSheet } from '@/components/pets/PetSheet'
@@ -27,6 +28,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
   const { giveDose } = usePets()
   const [sheet, setSheet] = useState<Open | null>(null)
   const [all, setAll] = useState(false)
+  const [allFood, setAllFood] = useState(false)
   const close = () => setSheet(null)
   const who = (id: string | null) => (id === me ? 'аз' : (data.members.find((m) => m.user_id === id)?.name ?? ''))
 
@@ -128,7 +130,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
           </section>
         )}
 
-        <FoodCard pet={pet} onNew={() => setSheet('food')} onOpen={(food) => setSheet({ food })} />
+        <FoodCard pet={pet} onNew={() => setSheet('food')} onOpen={(food) => setSheet({ food })} onAll={() => setAllFood(true)} />
 
         {(pet.vet || phone) && (
           <div className="card flex min-h-[76px] items-center gap-3 px-4 py-2">
@@ -171,6 +173,8 @@ export function PetDetails({ pet }: { pet: Pet }) {
       {sheet === 'photo' && <PetPhotoSheet pet={pet} onClose={close} />}
       {sheet === 'passport' && <PassportSheet pet={pet} onClose={close} />}
       {sheet === 'medicine' && <MedicineSheet pet={pet} onClose={close} />}
+      {/* Before the sheets that open over it. */}
+      {allFood && <FoodHistory pet={pet} onNew={() => setSheet('food')} onOpen={(food) => setSheet({ food })} onClose={() => setAllFood(false)} />}
       {sheet === 'food' && <FoodSheet pet={pet} onClose={close} />}
       {openFood && <FoodSheet key={openFood.id} pet={pet} food={openFood} onClose={close} />}
       {sheet === 'weight' && <WeightSheet pet={pet} onClose={close} />}
