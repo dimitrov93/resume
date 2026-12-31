@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Icon } from '@/components/Icon'
 import { FOOD_LOOK } from '@/components/pets/care'
 import { Field, Sheet, SheetForm, Tile, TwoLines } from '@/components/ui'
 import { shortDate, todayIso } from '@/lib/dates'
@@ -11,48 +12,52 @@ import { cap, many } from '@/lib/text'
 import type { Pet, PetFood } from '@/lib/types'
 import { readMoney, showMoney, showNumber } from '@/lib/units'
 
-const SHOWN = 4
 const weight = (kg: number) => `${showNumber(kg)} кг`
 
-/** The food of a pet: what was bought, when and for how much, and what that says about the next time. */
-export function FoodCard({ pet, onNew, onOpen }: { pet: Pet; onNew: () => void; onOpen: (id: string) => void }) {
-  const [all, setAll] = useState(false)
+/** One purchase. A long name takes two lines at most, except where `whole` shows all of it. */
+export function FoodRow({ food, lasted, whole = false, onOpen }: { food: PetFood; /** For how many days it was enough. */ lasted?: number; whole?: boolean; onOpen: () => void }) {
+  return (
+    <button onClick={onOpen} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
+      <Tile {...FOOD_LOOK} />
+      <TwoLines
+        title={<span className={whole ? '' : 'line-clamp-2'}>{food.name}</span>}
+        note={[shortDate(food.bought_on), food.kg && weight(food.kg), lasted && `стигна за\u00a0${many(lasted, 'ден', 'дни').replace(' ', '\u00a0')}`].filter(Boolean).join(', ')}
+      />
+      {food.price != null && <b className="shrink-0 font-black tabular-nums">{showMoney(Number(food.price))}</b>}
+    </button>
+  )
+}
+
+/** The food of a pet: when the next one is needed, and the purchases, which scroll inside the card. */
+export function FoodCard({ pet, onNew, onOpen, onAll }: { pet: Pet; onNew: () => void; onOpen: (id: string) => void; onAll: () => void }) {
   const rows = useStore().data.pet_food.filter((f) => f.pet_id === pet.id)
-  const { lasts, ends, month, year } = foodFacts(rows)
-  const ended = ends && dueTone(ends) === 'late'
+  const { ends, month, year } = foodFacts(rows)
   const facts = [
-    ends && { label: ended ? 'Свърши ли?' : 'Стига докъм', value: shortDate(ends), tint: dueTone(ends) === 'ok' ? 'bg-chip' : 'bg-honey-tint text-honey-ink' },
+    ends && { label: dueTone(ends) === 'late' ? 'Свърши ли?' : 'Стига докъм', value: shortDate(ends), tint: dueTone(ends) === 'ok' ? 'bg-chip' : 'bg-honey-tint text-honey-ink' },
     month !== null && { label: 'На месец', value: `около ${showMoney(month)}`, tint: 'bg-chip' },
     month === null && year > 0 && rows.length > 1 && { label: 'За последната година', value: showMoney(year), tint: 'bg-chip' },
   ].filter((f) => !!f)
   return (
     <section className="card p-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <h2>Храна</h2>
-        <button onClick={onNew} className="soft-btn h-11 shrink-0 px-4 text-[16px]">Купих храна</button>
+        {rows.length > 0 && <button aria-haspopup="dialog" aria-label="Виж всички покупки на храна" onClick={onAll} className="press -my-1 -mr-1 flex h-11 shrink-0 items-center gap-1 pl-3 font-extrabold text-pine">Виж всички<Icon name="next" size={18} weight={3} /></button>}
       </div>
       {facts.length > 0 && (
-        <dl className="mt-3 grid auto-cols-fr grid-flow-col gap-2.5">
+        <dl className="mt-2 grid auto-cols-fr grid-flow-col gap-2.5">
           {facts.map((f) => <div key={f.label} className={`flex flex-col-reverse justify-end rounded-[18px] px-3.5 py-2.5 ${f.tint}`}><dd className="text-[18px] leading-6 font-black">{f.value}</dd><dt className="text-[14px] leading-[18px]">{f.label}</dt></div>)}
         </dl>
       )}
       {rows.length ? (
-        <ul className="mt-2 divide-y-2 divide-ground">
-          {(all ? rows : rows.slice(0, SHOWN)).map((f) => (
-            <li key={f.id}>
-              <button onClick={() => onOpen(f.id)} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
-                <Tile {...FOOD_LOOK} />
-                <TwoLines title={f.name} note={[shortDate(f.bought_on), f.kg && weight(f.kg)].filter(Boolean).join(', ')} />
-                {f.price != null && <b className="shrink-0 font-black tabular-nums">{showMoney(Number(f.price))}</b>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="food-list mt-2">
+          <ul className="divide-y-2 divide-ground pb-7">
+            {rows.map((f) => <li key={f.id}><FoodRow food={f} onOpen={() => onOpen(f.id)} /></li>)}
+          </ul>
+        </div>
       ) : (
-        <p className="note mt-1.5">Записвай кога купуваш и колко струва. След втория път ще знаеш за колко време стига и колко излиза на месец.</p>
+        <p className="note mt-1">Записвай кога купуваш и колко струва. След втория път ще знаеш за колко време стига и колко излиза на месец.</p>
       )}
-      {!all && rows.length > SHOWN && <button onClick={() => setAll(true)} className="min-h-11 font-extrabold text-pine">Още {rows.length - SHOWN}</button>}
-      {lasts && <p className="note mt-1">Купува се на около {many(lasts, 'ден', 'дни')}.{month !== null && year > 0 && ` За последната година: ${showMoney(year)}.`}</p>}
+      <button onClick={onNew} className="soft-btn flex h-12 w-full items-center justify-center gap-2"><Icon name="plus" size={20} weight={3} />Добави храна</button>
     </section>
   )
 }
