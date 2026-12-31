@@ -11,7 +11,7 @@ import { PetView } from '@/components/pets/PetView'
 import { Weights } from '@/components/pets/Weights'
 import { BackLink, Tile, TwoLines, confirmDelete } from '@/components/ui'
 import { clock, shortDate } from '@/lib/dates'
-import { PETS, aboutPet, careOf, courseDay, doseOf, dueTone, isRunning, kilos, showChip, slotsOf, weightsOf, whenDue } from '@/lib/pets'
+import { PETS, aboutPet, careOf, courseDay, doseOf, dueTone, isRunning, kilos, notWritten, showChip, slotsOf, weightsOf, whenDue } from '@/lib/pets'
 import { useStore } from '@/lib/store'
 import type { Pet } from '@/lib/types'
 import { usePets } from '@/lib/usePets'
@@ -30,6 +30,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
   const who = (id: string | null) => (id === me ? 'аз' : (data.members.find((m) => m.user_id === id)?.name ?? ''))
 
   const care = careOf(data, pet.id)
+  const missingCare = notWritten(data, pet)
   const courses = data.pet_courses.filter((c) => c.pet_id === pet.id && isRunning(c))
   const weights = weightsOf(data, pet.id)
   const log = data.pet_log.filter((l) => l.pet_id === pet.id)
@@ -58,7 +59,7 @@ export function PetDetails({ pet }: { pet: Pet }) {
         <button aria-label="Смени снимката" onClick={() => setSheet('photo')} className="press absolute right-[18px] bottom-9 grid size-11 place-items-center rounded-[16px] bg-white text-pine"><Icon name="camera" size={22} /></button>
       </div>
 
-      <div className="relative -mx-[18px] -mt-6 grid gap-3 rounded-t-[28px] bg-ground px-[18px] pt-4">
+      <div className="relative -mx-[18px] -mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 rounded-t-[28px] bg-ground px-[18px] pt-4">
         {courses.map((c) => (
           <section key={c.id} className="card p-4">
             <div className="flex items-center gap-3">
@@ -87,20 +88,32 @@ export function PetDetails({ pet }: { pet: Pet }) {
           </button>
         )}
 
-        {care.length ? (
-          <ul className="card divide-y-2 divide-ground px-4 py-1.5">
-            {care.map((c) => (
-              <li key={c.id}>
-                <button onClick={() => setSheet({ care: c.id })} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
-                  <Tile {...CARE_LOOK[c.kind]} />
-                  <TwoLines title={c.name} note={shortDate(c.due)} />
-                  <span className={`max-w-[42%] shrink-0 rounded-[13px] px-3 py-1.5 text-center text-[15px] leading-5 font-extrabold ${TONES[dueTone(c.due)]}`}>{whenDue(c.due)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        {care.length || missingCare.length ? (
+          <section className="card px-4 pt-4 pb-1.5">
+            <h2>{missingCare.length ? 'Ваксини и капки' : 'Предстои'}</h2>
+            <ul className="mt-1 divide-y-2 divide-ground">
+              {care.map((c) => (
+                <li key={c.id}>
+                  <button onClick={() => setSheet({ care: c.id })} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
+                    <Tile {...CARE_LOOK[c.kind]} />
+                    <TwoLines title={c.name} note={shortDate(c.due)} />
+                    <span className={`max-w-[42%] shrink-0 rounded-[13px] px-3 py-1.5 text-center text-[15px] leading-5 font-extrabold ${TONES[dueTone(c.due)]}`}>{whenDue(c.due)}</span>
+                  </button>
+                </li>
+              ))}
+              {missingCare.map(({ kind, title }) => (
+                <li key={kind}>
+                  <button onClick={() => setSheet(kind)} className="press flex min-h-16 w-full items-center gap-3 py-2 text-left">
+                    <Tile {...CARE_LOOK[kind]} />
+                    <TwoLines title={title} note="Кога беше последно?" />
+                    <span className="shrink-0 rounded-[13px] bg-mist px-3 py-1.5 text-[15px] leading-5 font-extrabold text-pine">Добави</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : (
-          <p className="card p-4 text-soft">Няма предстоящи срокове. Запиши последната ваксина, капки или хапче и ще напомня за следващите.</p>
+          <p className="card p-4 text-soft">Няма предстоящи срокове. Запиши последния преглед, капки или хапче и ще напомня за следващите.</p>
         )}
 
         {!fish && (

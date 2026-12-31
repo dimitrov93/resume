@@ -5,11 +5,13 @@ import { Icon } from '@/components/Icon'
 import { PetKinds } from '@/components/pets/PetKinds'
 import { Petting } from '@/components/pets/Petting'
 import { Place } from '@/components/pets/Places'
-import { Field, Sheet, SheetForm } from '@/components/ui'
+import { Field, NameField, Sheet, SheetForm } from '@/components/ui'
 import { todayIso } from '@/lib/dates'
 import { COATS, PETS, cleanChip, kilos, readKilos, showChip } from '@/lib/pets'
 import { useStore } from '@/lib/store'
 import type { Pet, PetKind } from '@/lib/types'
+
+const Paws = () => <span aria-hidden className="paws">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ animationDelay: `${i * 0.14}s` }}><Icon name="paw" size={24} weight={2.6} /></span>)}</span>
 
 /** First what it is, then the drawing in its own place and the data. A new pet asks only for the main things; the rest is filled in later, on its page. */
 export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => void; onAdded?: (id: string) => void }) {
@@ -39,9 +41,11 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
     }
     const row = { ...f, name: f.name.trim(), breed: f.breed.trim(), chip: cleanChip(f.chip), born: f.born || null, kind, coat }
     if (pet) return edit('pets', pet.id, row)
-    const id = await add('pets', { ...row, position: Math.max(-1, ...data.pets.map((p) => p.position)) + 1 })
+    // The paws have the time to cross the button on a fast connection too.
+    const [id] = await Promise.all([add('pets', { ...row, position: Math.max(-1, ...data.pets.map((p) => p.position)) + 1 }), new Promise((done) => setTimeout(done, 900))])
     if (!id) return false
-    if (kg) await add('pet_log', { pet_id: id, happened_on: todayIso(), what: `${kilos(kg)} кг`, kg, done_by: me })
+    if (kg) void add('pet_log', { pet_id: id, happened_on: todayIso(), what: `${kilos(kg)} кг`, kg, done_by: me })
+    say(`${row.name} вече е у дома!`)
     onAdded?.(id)
     return true
   }
@@ -72,12 +76,12 @@ export function PetSheet({ pet, onClose, onAdded }: { pet?: Pet; onClose: () => 
         </>
       }
     >
-      <SheetForm save={save} label={pet ? undefined : 'Добави'}>
+      <SheetForm save={save} label={pet ? undefined : 'Добави'} working={!pet && kind !== 'fish' ? <Paws /> : undefined}>
         <div role="group" aria-label={`Цвят, ${label.toLowerCase()}`} className="flex justify-center gap-2.5">
           {coats.map((c) => <button key={c} type="button" aria-label={COATS[c].label} aria-pressed={c === coat} onClick={() => setCoat(c)} style={{ background: COATS[c].hex }} className="press size-11 rounded-full border-3 border-white ring-2 ring-line aria-pressed:ring-3 aria-pressed:ring-pine" />)}
         </div>
-        <Field label="Име" placeholder="Как се казва?" required maxLength={40} {...bind('name')} />
-        {!pet && <p className="-mt-2 text-[15px] text-soft">Само името е нужно. Другото може и по-късно.</p>}
+        <NameField {...bind('name')} />
+        {!pet && <p className="-mt-1.5 text-center text-[15px] text-soft">Само името е нужно. Другото може и по-късно.</p>}
         <Field label={kind === 'other' ? breed : `${breed}, ако знаеш`} placeholder={kind === 'other' ? 'например чинчила' : undefined} maxLength={60} {...bind('breed')} />
         <div className={weighed ? 'grid grid-cols-[3fr_2fr] gap-3' : 'grid'}>
           <Field label="Роден ден" type="date" max={todayIso()} {...bind('born')} />

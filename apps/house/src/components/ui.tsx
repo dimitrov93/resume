@@ -81,7 +81,6 @@ export const closeAround = (e: React.MouseEvent<HTMLElement>) => e.currentTarget
 
 export const confirmDelete = (question: string) => confirm(`${question} Това не може да се върне.`)
 
-/** Form in a sheet: blocks double submits and closes only when saving worked. */
 /** What is wrong with the first field that can't be saved, in our words: the browser's own message does not always show in a sheet. */
 function wrongField(form: HTMLFormElement) {
   const field = [...form.elements].find((el): el is HTMLInputElement => el instanceof HTMLInputElement && !el.validity.valid)
@@ -92,24 +91,40 @@ function wrongField(form: HTMLFormElement) {
   return { field, text }
 }
 
-export function SheetForm({ save, remove, label = 'Запиши', children }: { save: () => Promise<boolean>; label?: string; remove?: () => Promise<boolean>; children: React.ReactNode }) {
+/** The big line for the name of a new pet or child. It is empty until someone writes, so after a try to save it turns red (`data-tried`). */
+export function NameField(input: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input aria-label="Име" placeholder="Как се казва?" autoComplete="off" required maxLength={40} {...input} className="name-field" />
+}
+
+const Dots = () => <span aria-hidden className="hops">{[0, 1, 2].map((i) => <span key={i} style={{ animationDelay: `${i * 0.13}s` }} />)}</span>
+
+/** Form in a sheet: blocks double submits, shows on its button that it is saving, marks what is not filled in and closes only when saving worked. */
+export function SheetForm({ save, remove, label = 'Запиши', working, children }: { save: () => Promise<boolean>; label?: string; /** On the button while it saves. */ working?: React.ReactNode; remove?: () => Promise<boolean>; children: React.ReactNode }) {
   const { say } = useHomes()
   const busy = useRef(false)
+  const [saving, setSaving] = useState(false)
+  const [tried, setTried] = useState(false)
   const run = (el: HTMLElement, job: () => Promise<boolean>) => {
     if (busy.current) return
     busy.current = true
+    setSaving(job === save)
     void job()
       .then((ok) => ok && el.closest('dialog')?.close())
-      .finally(() => (busy.current = false))
+      .finally(() => {
+        busy.current = false
+        setSaving(false)
+      })
   }
   return (
     <form
       noValidate
+      data-tried={tried || undefined}
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         const wrong = wrongField(e.currentTarget)
         if (wrong) {
+          setTried(true)
           say(wrong.text)
           return wrong.field.focus()
         }
@@ -117,7 +132,7 @@ export function SheetForm({ save, remove, label = 'Запиши', children }: { 
       }}
     >
       {children}
-      <button className="main-btn">{label}</button>
+      <button className="main-btn" aria-busy={saving}>{saving ? <><span className="sr-only">Записва се</span>{working ?? <Dots />}</> : label}</button>
       {remove && (
         <button
           type="button"

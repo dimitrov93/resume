@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Face, KidView } from '@/components/kids/KidPicture'
 import { Dropdown, Group, KidPick } from '@/components/kids/parts'
 import { PhotoPick } from '@/components/receipts/PhotoPick'
-import { Area, Field, Sheet, SheetForm } from '@/components/ui'
+import { Area, Field, NameField, Sheet, SheetForm } from '@/components/ui'
 import { todayIso } from '@/lib/dates'
 import { shrink } from '@/lib/files'
 import { CUTS, HAIRS, MEMORIES, ROLES, SHIRTS, SKINS, titled } from '@/lib/kids'
@@ -193,7 +193,7 @@ export function KidForm({ kid, onAdded, onDrop, onClose }: { kid?: Kid; onAdded?
   return (
     <Sheet title={kid ? 'Данни' : 'Ново дете'} onClose={onClose} stage={<KidView kid={{ ...look, born: born || null }} className="bottom-3 h-[188px]" />}>
       <SheetForm save={save} label={kid ? undefined : 'Добави'}>
-        <Field label="Име" placeholder="Как се казва?" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        <NameField value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Роден ден" type="date" max={todayIso()} value={born} onChange={(e) => setBorn(e.target.value)} />
         <Field label="Градина или училище" placeholder="група, клас" maxLength={60} value={place} onChange={(e) => setPlace(e.target.value)} />
         <Group label="Прическа" className="grid grid-cols-4 gap-2">

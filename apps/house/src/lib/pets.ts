@@ -49,6 +49,14 @@ export const CARE: Record<CareKind, { label: string; names: { label: string; nam
   grooming: { label: 'Къпане и нокти', names: [{ label: 'Къпане', name: 'Къпане' }, { label: 'Нокти', name: 'Нокти' }, { label: 'Подстригване', name: 'Подстригване' }], every: 1, hint: 'каквото искаш да запомниш' },
 }
 const EVERY: Record<number, string> = { 0: 'Не', 1: 'Всеки месец', 3: '3 месеца', 6: '6 месеца', 12: 'Всяка година' }
+/** What a pet with a passport is asked about until it is written once, in the words of the page. */
+const FIRST: { kind: CareKind; title: string }[] = [
+  { kind: 'vaccine', title: 'Ваксини' },
+  { kind: 'drops', title: 'Капки за бълхи и кърлежи' },
+  { kind: 'pill', title: 'Обезпара\u00adзитяване' },
+]
+export const notWritten = (data: Pick<Data, 'pet_care'>, pet: Pick<Pet, 'id' | 'kind'>) =>
+  PETS[pet.kind].passport ? FIRST.filter(({ kind }) => !data.pet_care.some((c) => c.pet_id === pet.id && c.kind === kind)) : []
 /** The choices for how often, with the one that is set now even when it is not among them. */
 export const everyOptions = (now: number) => [...new Set([0, 1, 3, 6, 12, now])].sort((a, b) => a - b).map((value) => ({ value, label: EVERY[value] ?? `${value} месеца` }))
 
