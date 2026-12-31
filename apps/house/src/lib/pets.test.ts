@@ -4,7 +4,7 @@ import test from 'node:test'
 import { petReminderText } from '../../supabase/functions/remind-pets/text.ts'
 import { SCHEMA } from '../../supabase/functions/read-pet/prompt.ts'
 import { foundCare, foundFacts, type PetReading } from './petPaper.ts'
-import { COATS, PETS, aboutPet, addMonths, age, courseDay, dueTone, everyOptions, isRunning, petsToday, readKilos, weightsOf, whenDue } from './pets.ts'
+import { COATS, PETS, aboutPet, addMonths, age, courseDay, dueTone, everyOptions, isRunning, notWritten, petsToday, readKilos, weightsOf, whenDue } from './pets.ts'
 import type { Pet, PetCare, PetCourse, PetLog } from './types.ts'
 
 const TODAY = '2026-12-30'
@@ -95,4 +95,9 @@ test('the database takes every kind and colour of a pet', () => {
   const allowed = (column: string) => [...sql.match(new RegExp(`${column} in \\(([^)]+)`))![1].matchAll(/\w+/g)].map(String).sort()
   assert.deepEqual(allowed('kind'), Object.keys(PETS).sort())
   assert.deepEqual(allowed('coat'), Object.keys(COATS).sort())
+})
+
+test('a pet with a passport is asked for what was never written', () => {
+  assert.deepEqual(notWritten({ pet_care: [care({}), care({ pet_id: 'other', kind: 'pill' })] }, pet).map((c) => c.kind), ['vaccine', 'pill'])
+  assert.deepEqual(notWritten({ pet_care: [] }, { id: 'p', kind: 'fish' }), [])
 })
