@@ -130,6 +130,8 @@ export type PetCourse = { id: string; pet_id: string; name: string; dose: string
 export type PetDose = { id: string; course_id: string; day: string; slot: number; given_by: string | null; given_at: string }
 /** What was done; a weighing has `kg`. */
 export type PetLog = { id: string; pet_id: string; happened_on: string; what: string; kg: number | null; done_by: string | null }
+/** Food that was bought: `price` in euro and `kg` are for all of it, null when not known. */
+export type PetFood = { id: string; pet_id: string; name: string; bought_on: string; kg: number | null; price: number | null }
 export type KidCut = 'tails' | 'short' | 'long' | 'curly'
 export type KidHair = 'brown' | 'black' | 'blond' | 'red'
 export type KidSkin = 'light' | 'tan' | 'dark'
@@ -231,6 +233,7 @@ export type Tables = {
   pet_courses: PetCourse
   pet_doses: PetDose
   pet_log: PetLog
+  pet_food: PetFood
   kids: Kid
   kid_items: KidItem
   kid_doses: KidDose

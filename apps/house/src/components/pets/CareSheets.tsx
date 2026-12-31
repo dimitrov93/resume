@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Icon, type IconName } from '@/components/Icon'
-import { CARE_LOOK, MEDICINE_LOOK, SCALE_LOOK } from '@/components/pets/care'
+import { CARE_LOOK, FOOD_LOOK, MEDICINE_LOOK, SCALE_LOOK } from '@/components/pets/care'
 import { Chips, Field, Sheet, SheetForm, Tile, TwoLines } from '@/components/ui'
 import { addDays, shortDate, todayIso } from '@/lib/dates'
 import { CARE, careTitle, everyOptions, kilos, nextDue, readKilos, whenDue } from '@/lib/pets'
@@ -11,7 +11,7 @@ import { keysOf } from '@/lib/text'
 import type { CareKind, Pet, PetCare, PetCourse } from '@/lib/types'
 import { usePets } from '@/lib/usePets'
 
-export type NewEntry = CareKind | 'medicine' | 'weight'
+export type NewEntry = CareKind | 'medicine' | 'food' | 'weight'
 
 /** The first step of the yellow button: what is being written. */
 export function PickEntry({ pet, onPick, onClose }: { pet: Pet; onPick: (entry: NewEntry) => void; onClose: () => void }) {
@@ -27,6 +27,7 @@ export function PickEntry({ pet, onPick, onClose }: { pet: Pet; onPick: (entry: 
         {keysOf(CARE).slice(0, 3).map((k) => tile(k, CARE[k].label, CARE_LOOK[k]))}
         {tile('medicine', 'Лекарство', MEDICINE_LOOK)}
         {keysOf(CARE).slice(3).map((k) => tile(k, CARE[k].label, CARE_LOOK[k]))}
+        {tile('food', 'Храна', FOOD_LOOK)}
         {pet.kind !== 'fish' && tile('weight', 'Килограми', SCALE_LOOK)}
       </div>
     </Sheet>
